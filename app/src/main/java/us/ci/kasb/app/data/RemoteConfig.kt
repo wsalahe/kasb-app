@@ -46,12 +46,34 @@ data class AppNotice(
 )
 
 @Serializable
+data class AppAdReward(
+    val enabled: Boolean = false,
+    val points: Long = 0,
+    val note: Localized = Localized(),
+)
+
+// The ads section the site added. It is opt-in: nothing opens by itself, and the app never credits
+// points for it. The page itself is the site's own /ads page inside the app's WebView.
+@Serializable
+data class AppAds(
+    val enabled: Boolean = false,
+    val path: String = "/ads",
+    val label: Localized = Localized(),
+    val title: Localized = Localized(),
+    val subtitle: Localized = Localized(),
+    val cta: Localized = Localized(),
+    val empty: Localized = Localized(),
+    val reward: AppAdReward = AppAdReward(),
+)
+
+@Serializable
 data class AppConfig(
     @SerialName("config_version") val configVersion: Int = 0,
     val tabs: List<AppTab> = emptyList(),
     @SerialName("payout_methods") val payoutMethods: List<AppPayoutMethod> = emptyList(),
     val notices: List<AppNotice> = emptyList(),
     val labels: Map<String, Localized> = emptyMap(),
+    val ads: AppAds? = null,
 )
 
 // What the app actually reads at runtime. Server value first, compiled value second, and a blank
@@ -63,7 +85,21 @@ data class RemoteConfig(
     val notices: List<AppNotice> = emptyList(),
     val labels: Map<String, Localized> = emptyMap(),
     val pointsPerDollar: Long = 1000,
+    val baseUrl: String = "",
+    val ads: AppAds? = null,
 ) {
+    // The ads page is only ever our own host and only when the server enables it, so a payload
+    // cannot point the WebView at somewhere else.
+    fun adsUrl(): String? {
+        val adsConfig = ads ?: return null
+        if (!adsConfig.enabled) return null
+        val host = baseUrl.trim().trimEnd('/')
+        if (!host.startsWith("https://kasb.us.ci")) return null
+        val path = adsConfig.path.trim().ifBlank { "/ads" }
+        if (!path.startsWith("/") || path.startsWith("//")) return null
+        return host + path
+    }
+
     fun label(key: String, arabic: Boolean, fallback: String): String =
         labels[key]?.text(arabic)?.takeIf { it.isNotBlank() } ?: fallback
 
@@ -100,6 +136,11 @@ data class RemoteConfig(
                 (n.endsAt == 0L || n.endsAt > nowSeconds)
         }
 
+    // The Settings rate row exists only when the server sends a points_rate label. Absent means
+    // the row is hidden, and adding the label to the payload brings it back without a new build.
+    fun rateRowLabel(arabic: Boolean): String? =
+        labels["points_rate"]?.text(arabic)?.takeIf { it.isNotBlank() }
+
     fun rateLabel(arabic: Boolean, fallback: String): String {
         labels["points_rate"]?.text(arabic)?.takeIf { it.isNotBlank() }?.let { return it }
         if (pointsPerDollar <= 0 || pointsPerDollar == 1000L) return fallback
@@ -119,6 +160,8 @@ data class RemoteConfig(
                 notices = app?.notices.orEmpty(),
                 labels = app?.labels.orEmpty(),
                 pointsPerDollar = cfg.pointsPerDollar,
+                baseUrl = cfg.baseUrl,
+                ads = app?.ads,
             )
         }
     }

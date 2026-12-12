@@ -47,6 +47,7 @@ sealed class Screen {
     data object Learn : Screen()
     data class Article(val slug: String) : Screen()
     data object Faq : Screen()
+    data object Ads : Screen()
     data object Forgot : Screen()
     data class Legal(val kind: String) : Screen()
 }
@@ -77,6 +78,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // on every screen that shows data; never cached in the build.
     var config by mutableStateOf(RemoteConfig.EMPTY); private set
     var syncing by mutableStateOf(false); private set
+    // True only while the first load of account data is running, so a screen can tell "nothing
+    // here yet" apart from "nothing here".
+    var loading by mutableStateOf(false); private set
     var lastSyncAt by mutableStateOf(0L); private set
     private var lastSyncAttempt = 0L
     private var checkingVersion = false
@@ -94,7 +98,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         applyMe(me.value.user, me.value.balanceCents, me.value.points)
                         signedIn = true
                         screen = Screen.Dashboard
+                        loading = true
                         if (loadAll()) lastSyncAt = System.currentTimeMillis()
+                        loading = false
                     }
                     is Api.Res.Err -> {
                         prefs.token = null
@@ -372,6 +378,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() = sync(force = true)
 
+    fun openAds() {
+        error = null
+        screen = Screen.Ads
+    }
+
     fun openWall(slug: String, title: String) {
         wallUrl = ""
         error = null
@@ -574,7 +585,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "unavailable" to us.ci.kasb.app.data.Localized("Not available yet", "مش متاح دلوقتي"),
                 "open" to us.ci.kasb.app.data.Localized("Open", "افتح"),
             ),
+            ads = us.ci.kasb.app.data.AppAds(
+                enabled = true,
+                path = "/ads",
+                label = us.ci.kasb.app.data.Localized("Ads", "إعلانات"),
+                title = us.ci.kasb.app.data.Localized("Ads", "إعلانات"),
+                subtitle = us.ci.kasb.app.data.Localized(
+                    "Open an ad here whenever you want to. It is your choice, and it is separate from earning points.",
+                    "افتح إعلان من هنا وقت ما تحب. الموضوع اختياري، ومنفصل عن كسب النقاط.",
+                ),
+                cta = us.ci.kasb.app.data.Localized("Open an ad", "افتح إعلان"),
+                empty = us.ci.kasb.app.data.Localized("No ad is available right now.", "مفيش إعلان متاح دلوقتي."),
+                reward = us.ci.kasb.app.data.AppAdReward(
+                    enabled = false,
+                    points = 0,
+                    note = us.ci.kasb.app.data.Localized(
+                        "Opening an ad does not earn points.",
+                        "فتح الإعلان مش بيضيف نقاط.",
+                    ),
+                ),
+            ),
         ),
+        baseUrl = "https://kasb.us.ci",
     )
 
     private companion object {

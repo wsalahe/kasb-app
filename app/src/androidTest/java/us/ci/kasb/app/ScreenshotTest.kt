@@ -35,6 +35,7 @@ import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.StrAr
 import us.ci.kasb.app.ui.Lang
 import us.ci.kasb.app.ui.StrEn
+import us.ci.kasb.app.ui.screens.AdsScreen
 import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
 import us.ci.kasb.app.ui.screens.FaqScreen
@@ -172,6 +173,23 @@ class ScreenshotTest {
         model.applyPreviewState()
         render { ProfileScreen(model) }
         capture("10_profile")
+    }
+
+    @Test
+    fun adsScreen() {
+        val model = vm()
+        model.applyPreviewState(Screen.Ads)
+        render { AdsScreen(model) }
+        capture("30_ads")
+    }
+
+    @Test
+    fun settingsArabicWithoutRateRow() {
+        val model = vm()
+        model.chooseLang(Lang.AR)
+        model.applyPreviewState()
+        render(arabic = true) { SettingsScreen(model) }
+        capture("31_settings_ar")
     }
 
     @Test
@@ -367,6 +385,39 @@ class ScreenshotTest {
         assertEquals("Open", empty.label("open", false, "Open"))
         assertEquals(listOf("vodafone_cash", "paypal", "bank_transfer"), empty.payoutOrder(listOf("vodafone_cash", "paypal", "bank_transfer")))
         assertEquals("1,000 points = $1", empty.rateLabel(false, "1,000 points = $1"))
+        // The Settings rate row is hidden unless the payload carries a points_rate label.
+        assertEquals(null, empty.rateRowLabel(false))
+        assertEquals(null, config.rateRowLabel(false))
+        val withRate = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(
+                us.ci.kasb.app.data.ConfigResponse.serializer(),
+                """{"app":{"labels":{"points_rate":{"en":"1,000 points = $1","ar":"١٠٠٠ نقطة = ١ دولار"}}}}""",
+            )
+        val shown = us.ci.kasb.app.data.RemoteConfig.from(withRate)
+        assertEquals("1,000 points = $1", shown.rateRowLabel(false))
+        assertEquals("١٠٠٠ نقطة = ١ دولار", shown.rateRowLabel(true))
+
+        // The ads section is opt-in, points-free, and only ever opens our own host.
+        val withAds = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(
+            us.ci.kasb.app.data.ConfigResponse.serializer(),
+            """{"base_url":"https://kasb.us.ci","app":{"config_version":2,"ads":{"enabled":true,"path":"/ads",
+               "title":{"en":"Ads","ar":"إعلانات"},"cta":{"en":"Open an ad","ar":"افتح إعلان"},
+               "reward":{"enabled":false,"points":0,"note":{"en":"No points","ar":"مفيش نقاط"}}}}}""",
+        )
+        val adsConfig = us.ci.kasb.app.data.RemoteConfig.from(withAds)
+        assertEquals("https://kasb.us.ci/ads", adsConfig.adsUrl())
+        assertEquals(false, adsConfig.ads?.reward?.enabled)
+        assertEquals(0L, adsConfig.ads?.reward?.points)
+        assertEquals("Open an ad", adsConfig.ads?.cta?.text(false))
+        // A payload cannot point the ads page anywhere but our host.
+        val offHost = us.ci.kasb.app.data.RemoteConfig.from(
+            withAds.copy(baseUrl = "https://example.com"),
+        )
+        assertEquals(null, offHost.adsUrl())
+        val disabled = us.ci.kasb.app.data.RemoteConfig.from(
+            withAds.copy(app = withAds.app?.copy(ads = withAds.app?.ads?.copy(enabled = false))),
+        )
+        assertEquals(null, disabled.adsUrl())
     }
 
     @Test
