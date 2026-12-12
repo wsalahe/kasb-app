@@ -67,11 +67,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var wallUrl by mutableStateOf(""); private set
     var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
     var signedIn by mutableStateOf(false); private set
-    var updateTag by mutableStateOf(""); private set
-    var updateUrl by mutableStateOf(""); private set
+    internal var updateGate by mutableStateOf<UpdateGate>(UpdateGate.Checking); private set
+    private var checkingVersion = false
+    private var started = false
 
-    fun start() {
-        checkForUpdate()
+    private fun start() {
+        if (started) return
+        started = true
         viewModelScope.launch {
             delay(700)
             when (val cfg = api.config()) {
@@ -97,36 +99,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // The update check compares dotted numeric versions, not strings: "1.10.0" beats "1.9.0", a
-    // leading "v" is ignored, and anything unparseable counts as zero. It offers an update only
-    // when the release is newer, carries an APK asset, is not a prerelease, and has not already
-    // been offered for this same tag on this install. A failed check is silent, so no loop.
     fun checkForUpdate() {
+        if (checkingVersion) return
+        checkingVersion = true
+        updateGate = UpdateGate.Checking
         viewModelScope.launch {
-            val result = api.latestRelease()
-            if (result !is Api.Res.Ok) return@launch
-            val release = result.value
-            if (release.prerelease) return@launch
-            val apk = release.assets.firstOrNull { it.name.endsWith(".apk") } ?: return@launch
-            val remote = versionCode(release.tagName)
-            val installed = versionCode(BuildConfig.VERSION_NAME)
-            if (remote <= installed) return@launch
-            if (prefs.lastUpdatePrompt == release.tagName) return@launch
-            prefs.lastUpdatePrompt = release.tagName
-            updateTag = release.tagName
-            updateUrl = apk.downloadUrl.ifBlank { release.htmlUrl }
+            val minimum = (api.latestRelease() as? Api.Res.Ok)?.value?.let(UpdatePolicy::fromRelease)
+            val installed = checkNotNull(UpdatePolicy.version(BuildConfig.VERSION_NAME))
+            val wall = System.currentTimeMillis()
+            val elapsed = android.os.SystemClock.elapsedRealtime()
+            updateGate = if (minimum != null) {
+                prefs.rememberMinimum(minimum, wall, elapsed)
+                UpdatePolicy.decide(installed, minimum, 0, 0)
+            } else {
+                prefs.cachedUpdateGate(installed, wall, elapsed)
+            }
+            checkingVersion = false
+            if (updateGate == UpdateGate.Ready) start()
         }
-    }
-
-    private fun versionCode(version: String): Int {
-        val parts = version.trim().removePrefix("v").split(".", "-", "+", " ")
-        var code = 0
-        for (i in 0..2) {
-            val piece = parts.getOrNull(i)?.takeWhile { it.isDigit() } ?: ""
-            val number = piece.toIntOrNull() ?: 0
-            code = code * 1000 + number.coerceIn(0, 999)
-        }
-        return code
     }
 
     fun finishOnboarding() {

@@ -9,6 +9,9 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.test.espresso.Espresso.pressBackUnconditionally
+import us.ci.kasb.app.data.ReleaseDto
+import us.ci.kasb.app.data.ReleaseAsset
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -301,5 +304,30 @@ class ScreenshotTest {
             assertEquals(29, picker.dayOfMonth)
         }
         onView(withId(android.R.id.button2)).perform(click())
+    }
+    @Test
+    fun raisedMinimumBlocksAppAndBack() {
+        val installed = checkNotNull(UpdatePolicy.version(BuildConfig.VERSION_NAME))
+        val required = UpdatePolicy.fromRelease(ReleaseDto(
+            tagName = "v1.3.0",
+            assets = listOf(ReleaseAsset("app-release.apk", "https://github.com/wsalahe/kasb-app/releases/download/v1.3.0/app-release.apk")),
+        ))!!
+        val blocked = UpdatePolicy.decide(installed, required, 0, 0)
+        assertTrue(blocked is UpdateGate.Required)
+        assertEquals(blocked, UpdatePolicy.decide(installed, required, Long.MAX_VALUE, Long.MAX_VALUE))
+        assertEquals(UpdateGate.Ready, UpdatePolicy.decide(required.version, required, 0, 0))
+        assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(required.version, required, 901_000, 901_000))
+        assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(installed, null, 0, 0))
+        render {
+            AppVersionGate(blocked, onRetry = { error("Required update cannot be skipped") }) {
+                androidx.compose.material3.Text("Underlying account screen")
+            }
+        }
+        rule.onNodeWithText("Underlying account screen").assertDoesNotExist()
+        rule.onNodeWithText("Update required").assertIsDisplayed()
+        pressBackUnconditionally()
+        rule.onNodeWithText("Update required").assertIsDisplayed()
+        rule.onNodeWithText("Underlying account screen").assertDoesNotExist()
+        capture("24_required_update")
     }
 }

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -52,11 +52,16 @@ class MainActivity : ComponentActivity() {
             ) {
                 KasbTheme(arabic = arabic) {
                     Surface(Modifier.fillMaxSize(), color = Kasb.Ink) {
-                        KasbApp(vm)
+                        AppVersionGate(vm.updateGate, onRetry = vm::checkForUpdate) { KasbApp(vm) }
                     }
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.checkForUpdate()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -68,7 +73,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun KasbApp(vm: AppViewModel) {
-    LaunchedEffect(Unit) { vm.start() }
     val screen = vm.screen
     BackHandler(enabled = screen !is Screen.Splash && screen !is Screen.Onboarding) { vm.back() }
     when (screen) {
@@ -90,5 +94,16 @@ fun KasbApp(vm: AppViewModel) {
         is Screen.Faq -> FaqScreen(vm)
         is Screen.Forgot -> ForgotScreen(vm)
         is Screen.Legal -> LegalScreen(vm, screen.kind)
+    }
+}
+
+@Composable
+internal fun AppVersionGate(gate: UpdateGate, onRetry: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberSaveableStateHolder()
+    BackHandler(enabled = gate != UpdateGate.Ready) { }
+    when (gate) {
+        UpdateGate.Ready -> state.SaveableStateProvider("app") { content() }
+        UpdateGate.Checking -> SplashScreen()
+        else -> us.ci.kasb.app.ui.screens.RequiredUpdateScreen(gate, onRetry)
     }
 }

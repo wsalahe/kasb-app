@@ -69,7 +69,12 @@ class Api(private val base: String, private val prefs: Prefs) {
         return Res.Err(errorCode(status, text), status)
     }
 
-    // The update check talks to GitHub, not to Kasb, and it is allowed to fail silently.
+    private val updateClient = client.newBuilder()
+        .callTimeout(8, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
+        .build()
+
+    // Only the public release metadata goes to GitHub; no Kasb authentication headers.
     suspend fun latestRelease(): Res<ReleaseDto> = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
@@ -77,7 +82,7 @@ class Api(private val base: String, private val prefs: Prefs) {
                 .header("Accept", "application/vnd.github+json")
                 .get()
                 .build()
-            client.newCall(request).execute().use { response ->
+            updateClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     Res.Err("http_${response.code}", response.code)
                 } else {

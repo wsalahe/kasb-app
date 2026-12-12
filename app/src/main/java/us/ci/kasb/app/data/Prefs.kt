@@ -69,9 +69,18 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("onboarded", false)
         set(value) { sp.edit().putBoolean("onboarded", value).apply() }
 
-    var lastUpdatePrompt: String
-        get() = sp.getString("last_update_prompt", "") ?: ""
-        set(value) { sp.edit().putString("last_update_prompt", value).apply() }
+    internal fun rememberMinimum(minimum: us.ci.kasb.app.ReleaseMinimum, wallMs: Long, elapsedMs: Long) {
+        sp.edit().putString("update_tag", minimum.tag).putString("update_url", minimum.url)
+            .putLong("update_wall", wallMs).putLong("update_elapsed", elapsedMs).apply()
+    }
+
+    internal fun cachedUpdateGate(installed: Long, wallMs: Long, elapsedMs: Long): us.ci.kasb.app.UpdateGate {
+        val minimum = us.ci.kasb.app.UpdatePolicy.fromTagAndUrl(
+            sp.getString("update_tag", "").orEmpty(), sp.getString("update_url", "").orEmpty(),
+        )
+        return us.ci.kasb.app.UpdatePolicy.decide(installed, minimum,
+            wallMs - sp.getLong("update_wall", 0), elapsedMs - sp.getLong("update_elapsed", 0))
+    }
 
     var pendingInvite: String
         get() = sp.getString("invite", "") ?: ""

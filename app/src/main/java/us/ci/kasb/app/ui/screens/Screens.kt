@@ -304,16 +304,6 @@ fun DashboardScreen(vm: AppViewModel) {
             }
         },
     ) {
-        if (vm.updateTag.isNotEmpty()) {
-            Panel(Modifier.padding(bottom = 12.dp)) {
-                Text(s.updateAvailable, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                Text(vm.updateTag, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
-                Spacer(Modifier.height(10.dp))
-                PrimaryButton(s.updateNow, {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(vm.updateUrl)))
-                })
-            }
-        }
         Messages(vm)
         Panel {
             Text(s.availableToWithdraw, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)

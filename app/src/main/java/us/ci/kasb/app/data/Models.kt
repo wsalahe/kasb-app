@@ -192,5 +192,6 @@ data class ReleaseDto(
     @SerialName("tag_name") val tagName: String = "",
     @SerialName("html_url") val htmlUrl: String = "",
     val prerelease: Boolean = false,
+    val draft: Boolean = false,
     val assets: List<ReleaseAsset> = emptyList(),
 )
