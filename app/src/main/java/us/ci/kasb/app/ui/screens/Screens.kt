@@ -66,6 +66,7 @@ import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.data.AppTab
 import us.ci.kasb.app.data.Localized
 import us.ci.kasb.app.data.TabFilter
+import us.ci.kasb.app.ui.AdBanner
 import us.ci.kasb.app.ui.NoticeNote
 import us.ci.kasb.app.ui.Str
 import us.ci.kasb.app.ui.Panel
@@ -379,20 +380,16 @@ fun DashboardScreen(vm: AppViewModel) {
         }
         vm.config.ads?.takeIf { it.enabled }?.let { ads ->
             Spacer(Modifier.height(12.dp))
-            Panel {
-                Text(
-                    ads.title.text(vm.lang.arabic).ifBlank { s.adsTitle },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Kasb.Text,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    ads.subtitle.text(vm.lang.arabic).ifBlank { s.adsSubtitle },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Kasb.Muted,
-                )
-                Spacer(Modifier.height(12.dp))
-                GhostButton(ads.cta.text(vm.lang.arabic).ifBlank { s.adsCta }, { vm.openAds() })
+            Panel(Modifier.clickable { vm.openAds() }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        ads.title.text(vm.lang.arabic).ifBlank { s.adsTitle },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Kasb.Text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text("\u203a", style = MaterialTheme.typography.titleMedium, color = Kasb.Muted)
+                }
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -1077,87 +1074,28 @@ fun SettingsScreen(vm: AppViewModel) {
     }
 }
 
-// The ads section is opt-in and never earns anything: he taps to open the site's own /ads page
-// inside the app, and the page itself is the only thing that can show an ad.
+// The ads screen shows the same in-flow banner as the rest of the app. Nothing opens by itself,
+// there is no button to press, and the app never credits anything for an ad.
 @Composable
 fun AdsScreen(vm: AppViewModel) {
     val s = LocalStr.current
     val arabic = vm.lang.arabic
     val ads = vm.config.ads
-    val url = vm.config.adsUrl()
-    var showPage by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
     val title = ads?.title?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsTitle
     val subtitle = ads?.subtitle?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsSubtitle
-    val cta = ads?.cta?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsCta
     val emptyText = ads?.empty?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsEmpty
     val note = ads?.reward?.note?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsNoPoints
-
-    if (showPage && url != null) {
-        Column(Modifier.fillMaxSize().background(Kasb.Ink)) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
-                }
-                IconButton(onClick = { showPage = false }) {
-                    Icon(Icons.Filled.Close, contentDescription = s.close, tint = Kasb.Text)
-                }
-            }
-            if (failed) {
-                Box(Modifier.padding(16.dp)) { ErrorNote(emptyText) }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { context ->
-                        WebView(context).apply {
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.allowFileAccess = false
-                            settings.allowContentAccess = false
-                            settings.useWideViewPort = true
-                            settings.setSupportZoom(false)
-                            webChromeClient = WebChromeClient()
-                            webViewClient = object : WebViewClient() {
-                                override fun shouldOverrideUrlLoading(
-                                    view: WebView?,
-                                    request: WebResourceRequest?,
-                                ): Boolean {
-                                    val target = request?.url ?: return true
-                                    return target.host != "kasb.us.ci"
-                                }
-
-                                override fun onReceivedError(
-                                    view: WebView?,
-                                    request: WebResourceRequest?,
-                                    error: WebResourceError?,
-                                ) {
-                                    failed = true
-                                }
-                            }
-                            loadUrl(url)
-                        }
-                    },
-                )
-            }
-        }
-        return
-    }
-
     KasbScaffold(title = title, onBack = { vm.back() }) {
         Spacer(Modifier.height(10.dp))
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-        Spacer(Modifier.height(16.dp))
-        if (url == null) {
-            Panel { Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
+        Spacer(Modifier.height(12.dp))
+        val slot = vm.config.bannerFor("ads", "end_of_content")
+        if (slot != null) {
+            AdBanner(slot)
         } else {
-            PrimaryButton(cta, { failed = false; showPage = true })
-            Spacer(Modifier.height(10.dp))
-            Text(note, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            Panel { Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
         }
+        Spacer(Modifier.height(6.dp))
+        Text(note, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
     }
 }

@@ -55,6 +55,24 @@ data class AppAdReward(
 // The ads section the site added. It is opt-in: nothing opens by itself, and the app never credits
 // points for it. The page itself is the site's own /ads page inside the app's WebView.
 @Serializable
+data class AdPlacement(val screen: String = "", val position: String = "end_of_content")
+
+// The in-flow banner the site serves. The creative is a script unit inside a fixed-size frame on
+// our own domain; the app never builds an ad itself and never overlays one.
+@Serializable
+data class AppAdBanner(
+    val enabled: Boolean = false,
+    val screens: List<String> = emptyList(),
+    val position: String = "end_of_content",
+    val placements: List<AdPlacement> = emptyList(),
+    val url: String = "/ad-slot",
+    @SerialName("width_dp") val widthDp: Int = 300,
+    @SerialName("height_dp") val heightDp: Int = 250,
+    @SerialName("reserve_height_dp") val reserveHeightDp: Int = 270,
+    @SerialName("never_on") val neverOn: List<String> = emptyList(),
+)
+
+@Serializable
 data class AppAds(
     val enabled: Boolean = false,
     val path: String = "/ads",
@@ -64,6 +82,7 @@ data class AppAds(
     val cta: Localized = Localized(),
     val empty: Localized = Localized(),
     val reward: AppAdReward = AppAdReward(),
+    val banner: AppAdBanner? = null,
 )
 
 @Serializable
@@ -88,6 +107,30 @@ data class RemoteConfig(
     val baseUrl: String = "",
     val ads: AppAds? = null,
 ) {
+    // The banner is only ever our own host, only where the payload allows it, and only when it is
+    // switched on. Everything else returns null and the screen draws nothing at all.
+    fun bannerFor(screen: String, position: String): BannerSlot? {
+        val banner = ads?.banner ?: return null
+        if (!banner.enabled) return null
+        if (screen in banner.neverOn) return null
+        if (banner.screens.isNotEmpty() && screen !in banner.screens) return null
+        val positions = banner.placements.filter { it.screen == screen }.map { it.position }
+        val allowed = if (positions.isEmpty()) listOf(banner.position) else positions
+        if (position !in allowed) return null
+        val host = baseUrl.trim().trimEnd('/')
+        if (!host.startsWith("https://kasb.us.ci")) return null
+        val path = banner.url.trim().ifBlank { "/ad-slot" }
+        if (!path.startsWith("/") || path.startsWith("//")) return null
+        return BannerSlot(
+            url = host + path,
+            host = "kasb.us.ci",
+            path = path,
+            widthDp = banner.widthDp.coerceIn(120, 480),
+            heightDp = banner.heightDp.coerceIn(50, 600),
+            reserveDp = banner.reserveHeightDp.coerceIn(banner.heightDp.coerceIn(50, 600), 700),
+        )
+    }
+
     // The ads page is only ever our own host and only when the server enables it, so a payload
     // cannot point the WebView at somewhere else.
     fun adsUrl(): String? {
@@ -170,3 +213,14 @@ data class RemoteConfig(
 private fun arabicDigits(s: String): String = s.map { c ->
     if (c in '0'..'9') ('\u0660'.code + (c - '0')).toChar() else c
 }.joinToString("")
+
+// What a screen needs to draw one banner: the frame URL, the frame size, and the height to hold
+// open while it loads so the page does not jump.
+data class BannerSlot(
+    val url: String,
+    val host: String,
+    val path: String,
+    val widthDp: Int,
+    val heightDp: Int,
+    val reserveDp: Int,
+)

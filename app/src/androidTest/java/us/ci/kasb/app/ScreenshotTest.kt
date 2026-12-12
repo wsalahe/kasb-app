@@ -176,6 +176,22 @@ class ScreenshotTest {
     }
 
     @Test
+    fun articleShowsBannerAfterThirdParagraph() {
+        val model = vm()
+        model.applyPreviewState(Screen.Article("how-points-work"))
+        render { ArticleScreen(model, "how-points-work") }
+        capture("32_article_ad")
+    }
+
+    @Test
+    fun learnShowsBannerAtTheEnd() {
+        val model = vm()
+        model.applyPreviewState(Screen.Learn)
+        render { LearnScreen(model) }
+        capture("33_learn_ad")
+    }
+
+    @Test
     fun adsScreen() {
         val model = vm()
         model.applyPreviewState(Screen.Ads)
@@ -418,6 +434,32 @@ class ScreenshotTest {
             withAds.copy(app = withAds.app?.copy(ads = withAds.app?.ads?.copy(enabled = false))),
         )
         assertEquals(null, disabled.adsUrl())
+
+        // The banner renders only where the payload allows it, and never on the screens it lists
+        // as never_on.
+        val bannerPayload = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(
+            us.ci.kasb.app.data.ConfigResponse.serializer(),
+            """{"base_url":"https://kasb.us.ci","app":{"ads":{"banner":{"enabled":true,"url":"/ad-slot",
+               "screens":["learn","article","faq","ads","terms","privacy"],
+               "placements":[{"screen":"article","position":"after_paragraph_3"},{"screen":"article","position":"end_of_content"},{"screen":"learn","position":"end_of_content"}],
+               "width_dp":300,"height_dp":250,"reserve_height_dp":270,
+               "never_on":["login","signup","verify","forgot","reset","withdraw","offers","wall","admin"]}}}}""",
+        )
+        val withBanner = us.ci.kasb.app.data.RemoteConfig.from(bannerPayload)
+        val learnSlot = checkNotNull(withBanner.bannerFor("learn", "end_of_content"))
+        assertEquals("https://kasb.us.ci/ad-slot", learnSlot.url)
+        assertEquals(300, learnSlot.widthDp)
+        assertEquals(250, learnSlot.heightDp)
+        assertEquals(270, learnSlot.reserveDp)
+        assertEquals(null, withBanner.bannerFor("learn", "after_paragraph_3"))
+        assertTrue(withBanner.bannerFor("article", "end_of_content") != null)
+        assertTrue(withBanner.bannerFor("article", "after_paragraph_3") != null)
+        assertEquals(null, withBanner.bannerFor("offers", "end_of_content"))
+        assertEquals(null, withBanner.bannerFor("withdraw", "end_of_content"))
+        val bannerOff = us.ci.kasb.app.data.RemoteConfig.from(
+            bannerPayload.copy(app = bannerPayload.app?.copy(ads = bannerPayload.app?.ads?.copy(banner = bannerPayload.app?.ads?.banner?.copy(enabled = false)))),
+        )
+        assertEquals(null, bannerOff.bannerFor("learn", "end_of_content"))
     }
 
     @Test

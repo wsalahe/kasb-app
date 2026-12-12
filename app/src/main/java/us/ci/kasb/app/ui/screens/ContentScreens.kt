@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import us.ci.kasb.app.AppViewModel
 import us.ci.kasb.app.Screen
 import us.ci.kasb.app.content.Content
+import us.ci.kasb.app.ui.AdBanner
 import us.ci.kasb.app.ui.GhostButton
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.KasbScaffold
@@ -68,6 +69,7 @@ fun LearnScreen(vm: AppViewModel) {
                 Text(s.readArticle, style = MaterialTheme.typography.bodySmall, color = Kasb.Text, fontWeight = FontWeight.Bold)
             }
         }
+        vm.config.bannerFor("learn", "end_of_content")?.let { slot -> AdBanner(slot) }
     }
 }
 
@@ -83,6 +85,7 @@ fun ArticleScreen(vm: AppViewModel, slug: String) {
             return@KasbScaffold
         }
         val body = if (arabic) article.bodyAr else article.bodyEn
+        var paragraphs = 0
         body.split("\n").forEach { line ->
             if (line.isNotBlank()) {
                 val isHeading = line.length < 70 && !line.startsWith("- ")
@@ -92,9 +95,14 @@ fun ArticleScreen(vm: AppViewModel, slug: String) {
                     color = if (isHeading) Kasb.Text else Kasb.Muted,
                     modifier = Modifier.padding(bottom = if (isHeading) 6.dp else 12.dp),
                 )
+                paragraphs += 1
+                if (paragraphs == 3) {
+                    vm.config.bannerFor("article", "after_paragraph_3")?.let { slot -> AdBanner(slot) }
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
+        vm.config.bannerFor("article", "end_of_content")?.let { slot -> AdBanner(slot) }
         GhostButton(s.backToLearn, { vm.back() })
     }
 }
@@ -114,6 +122,7 @@ fun FaqScreen(vm: AppViewModel) {
                 Text(answer, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
             }
         }
+        vm.config.bannerFor("faq", "end_of_content")?.let { slot -> AdBanner(slot) }
     }
 }
 
@@ -154,6 +163,7 @@ fun LegalScreen(vm: AppViewModel, kind: String) {
             runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
                 android.net.Uri.parse("https://kasb.us.ci$language/$document"))) }
         })
+        vm.config.bannerFor(if (privacy) "privacy" else "terms", "end_of_content")?.let { slot -> AdBanner(slot) }
     }
 }
 

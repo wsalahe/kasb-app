@@ -1,6 +1,11 @@
 package us.ci.kasb.app.ui
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,10 +60,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import us.ci.kasb.app.data.BannerSlot
 import java.util.Locale
 
 fun money(cents: Long): String = "$" + String.format(Locale.US, "%.2f", cents / 100.0)
@@ -369,5 +376,68 @@ fun QrImage(text: String, size: Int = 512, modifier: Modifier = Modifier) {
             contentDescription = null,
             modifier = modifier.size(180.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp),
         )
+    }
+}
+
+// One in-flow ad banner. It is a fixed-size frame on our own domain holding the network's own
+// unit; the app never draws an ad and never covers the screen with one. A click that leaves the
+// frame opens in the browser, not inside the app.
+@Composable
+fun AdBanner(slot: BannerSlot) {
+    val s = LocalStr.current
+    val context = LocalContext.current
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            s.adLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = Kasb.Muted,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        Box(
+            Modifier.width(slot.widthDp.dp).height(slot.reserveDp.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            AndroidView(
+                modifier = Modifier.width(slot.widthDp.dp).height(slot.heightDp.dp),
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.setSupportZoom(false)
+                        settings.builtInZoomControls = false
+                        settings.loadWithOverviewMode = false
+                        settings.useWideViewPort = false
+                        webViewClient = object : WebViewClient() {
+                            private fun handle(url: Uri?): Boolean {
+                                val target = url ?: return true
+                                val ours = target.host == slot.host && target.path.orEmpty().startsWith(slot.path)
+                                if (ours) return false
+                                runCatching {
+                                    ctx.startActivity(
+                                        Intent(Intent.ACTION_VIEW, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                                return true
+                            }
+
+                            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
+                                handle(request?.url)
+
+                            @Suppress("DEPRECATION")
+                            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean =
+                                handle(url?.let { Uri.parse(it) })
+                        }
+                        loadUrl(slot.url)
+                    }
+                },
+                onRelease = { view -> runCatching { view.stopLoading(); view.destroy() } },
+            )
+        }
     }
 }
