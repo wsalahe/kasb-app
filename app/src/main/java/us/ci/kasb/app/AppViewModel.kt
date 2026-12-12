@@ -105,7 +105,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         screen = if (signedIn) Screen.Dashboard else Screen.Login
     }
 
-    fun setLang(next: Lang) {
+    fun chooseLang(next: Lang) {
         lang = next
         prefs.lang = next.code
     }

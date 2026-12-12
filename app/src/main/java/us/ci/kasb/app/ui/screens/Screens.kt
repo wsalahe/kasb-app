@@ -182,7 +182,7 @@ fun LoginScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = Kasb.Muted,
                 modifier = Modifier.clickable {
-                    vm.setLang(if (vm.lang.arabic) us.ci.kasb.app.ui.Lang.EN else us.ci.kasb.app.ui.Lang.AR)
+                    vm.chooseLang(if (vm.lang.arabic) us.ci.kasb.app.ui.Lang.EN else us.ci.kasb.app.ui.Lang.AR)
                 }.padding(8.dp),
             )
         }
@@ -718,9 +718,9 @@ fun SettingsScreen(vm: AppViewModel) {
             Text(s.language, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth()) {
-                TabPill(s.english, !vm.lang.arabic, Modifier.weight(1f)) { vm.setLang(us.ci.kasb.app.ui.Lang.EN) }
+                TabPill(s.english, !vm.lang.arabic, Modifier.weight(1f)) { vm.chooseLang(us.ci.kasb.app.ui.Lang.EN) }
                 Spacer(Modifier.width(10.dp))
-                TabPill(s.arabic, vm.lang.arabic, Modifier.weight(1f)) { vm.setLang(us.ci.kasb.app.ui.Lang.AR) }
+                TabPill(s.arabic, vm.lang.arabic, Modifier.weight(1f)) { vm.chooseLang(us.ci.kasb.app.ui.Lang.AR) }
             }
         }
         Spacer(Modifier.height(16.dp))
