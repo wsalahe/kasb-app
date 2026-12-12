@@ -360,6 +360,8 @@ fun DashboardScreen(vm: AppViewModel) {
                 Tile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF334155), Color(0xFF0F172A))) { vm.go(Screen.Profile) }
             }
         }
+        Spacer(Modifier.height(4.dp))
+        GhostButton(s.learn, { vm.go(Screen.Learn) })
         SectionTitle(s.recentActivity)
         Panel {
             if (vm.ledger.isEmpty()) {
@@ -889,16 +891,20 @@ fun SettingsScreen(vm: AppViewModel) {
         }
         Spacer(Modifier.height(16.dp))
         Panel {
+            Text(s.learn, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            Spacer(Modifier.height(8.dp))
+            GhostButton(s.learn, { vm.go(Screen.Learn) })
+            Spacer(Modifier.height(10.dp))
+            GhostButton(s.faq, { vm.go(Screen.Faq) })
+        }
+        Spacer(Modifier.height(16.dp))
+        Panel {
             Text(s.legal, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth()) {
-                GhostButton(s.terms, {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://kasb.us.ci/terms")))
-                }, Modifier.weight(1f))
+                GhostButton(s.terms, { vm.go(Screen.Legal("terms")) }, Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
-                GhostButton(s.privacy, {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://kasb.us.ci/privacy")))
-                }, Modifier.weight(1f))
+                GhostButton(s.privacy, { vm.go(Screen.Legal("privacy")) }, Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(16.dp))

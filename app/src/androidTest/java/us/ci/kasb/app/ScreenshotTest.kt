@@ -15,8 +15,13 @@ import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.KasbTheme
 import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.StrAr
+import us.ci.kasb.app.ui.Lang
 import us.ci.kasb.app.ui.StrEn
+import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
+import us.ci.kasb.app.ui.screens.FaqScreen
+import us.ci.kasb.app.ui.screens.LearnScreen
+import us.ci.kasb.app.ui.screens.LegalScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
 import us.ci.kasb.app.ui.screens.LoginScreen
 import us.ci.kasb.app.ui.screens.OnboardingScreen
@@ -179,5 +184,46 @@ class ScreenshotTest {
         val model = vm()
         render(arabic = true) { SignupScreen(model) }
         capture("14_signup_ar")
+    }
+
+    @Test
+    fun learn() {
+        val model = vm()
+        model.applyPreviewState()
+        render { LearnScreen(model) }
+        capture("15_learn")
+    }
+
+    @Test
+    fun article() {
+        val model = vm()
+        model.applyPreviewState()
+        render { ArticleScreen(model, "how-points-work") }
+        capture("16_article")
+    }
+
+    @Test
+    fun faq() {
+        val model = vm()
+        model.applyPreviewState()
+        render { FaqScreen(model) }
+        capture("17_faq")
+    }
+
+    @Test
+    fun terms() {
+        val model = vm()
+        model.applyPreviewState()
+        render { LegalScreen(model, "terms") }
+        capture("18_terms")
+    }
+
+    @Test
+    fun articleArabic() {
+        val model = vm()
+        model.applyPreviewState()
+        model.chooseLang(Lang.AR)
+        render(arabic = true) { ArticleScreen(model, "how-points-work") }
+        capture("19_article_ar")
     }
 }

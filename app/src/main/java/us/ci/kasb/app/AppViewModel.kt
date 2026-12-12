@@ -39,6 +39,10 @@ sealed class Screen {
     data object Profile : Screen()
     data object Settings : Screen()
     data object Ledger : Screen()
+    data object Learn : Screen()
+    data class Article(val slug: String) : Screen()
+    data object Faq : Screen()
+    data class Legal(val kind: String) : Screen()
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {

@@ -19,7 +19,11 @@ import us.ci.kasb.app.ui.KasbTheme
 import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.StrAr
 import us.ci.kasb.app.ui.StrEn
+import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
+import us.ci.kasb.app.ui.screens.FaqScreen
+import us.ci.kasb.app.ui.screens.LearnScreen
+import us.ci.kasb.app.ui.screens.LegalScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
 import us.ci.kasb.app.ui.screens.LoginScreen
 import us.ci.kasb.app.ui.screens.OffersScreen
@@ -80,5 +84,9 @@ fun KasbApp(vm: AppViewModel) {
         is Screen.Profile -> ProfileScreen(vm)
         is Screen.Settings -> SettingsScreen(vm)
         is Screen.Ledger -> LedgerScreen(vm)
+        is Screen.Learn -> LearnScreen(vm)
+        is Screen.Article -> ArticleScreen(vm, screen.slug)
+        is Screen.Faq -> FaqScreen(vm)
+        is Screen.Legal -> LegalScreen(vm, screen.kind)
     }
 }
