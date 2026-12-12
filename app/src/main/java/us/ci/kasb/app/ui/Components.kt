@@ -493,25 +493,29 @@ fun AdBanner(slot: BannerSlot, onFill: ((Boolean) -> Unit)? = null) {
 // the word "undefined" behind. Nothing here decides what an ad is: it only answers "is this hole
 // filled", so a caller can fall back to something useful instead of showing an empty box.
 private const val FILL_PROBE_JS = """(function(){
-  try {
-    var text = (document.body && document.body.innerText || '').trim();
-    if (!text) {
-      var frames = document.querySelectorAll('iframe');
-      for (var i = 0; i < frames.length; i++) {
-        try {
-          var doc = frames[i].contentDocument;
-          var t = (doc && doc.body && doc.body.innerText || '').trim();
-          if (t) { text = t; break; }
-        } catch (e) {}
+  function scan(doc, depth) {
+    if (!doc || depth > 4) return false;
+    var nodes = doc.querySelectorAll('iframe,img,canvas,video');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var r = el.getBoundingClientRect();
+      if (r.width > 20 && r.height > 20) {
+        if (el.tagName === 'IFRAME') {
+          var inner = null;
+          try { inner = el.contentDocument; } catch (e) { return true; }
+          if (inner === null) return true;
+          if (scan(inner, depth + 1)) return true;
+        } else {
+          return true;
+        }
       }
     }
-    var imgs = 0;
-    var list = document.images || [];
-    for (var j = 0; j < list.length; j++) {
-      if (list[j].naturalWidth > 20 && list[j].naturalHeight > 20) imgs++;
-    }
-    var filled = imgs > 0 || (text.length > 0 && text.toLowerCase() !== 'undefined');
-    return filled ? 'filled' : 'empty';
+    return false;
+  }
+  try {
+    var text = (document.body && document.body.innerText || '').trim().toLowerCase();
+    var emptyText = text.length === 0 || text === 'undefined';
+    return (!emptyText || scan(document, 0)) ? 'filled' : 'empty';
   } catch (e) {
     return 'empty';
   }
