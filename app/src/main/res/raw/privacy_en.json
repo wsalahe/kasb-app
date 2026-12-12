@@ -1,0 +1,106 @@
+[
+  {
+    "heading": false,
+    "text": "Kasb, kasb.us.ci. Last updated 12 December 2026."
+  },
+  {
+    "heading": false,
+    "text": "Kasb is run by Waleed Salah Mohamed Abdelaal, an individual based in Dakahlia, Egypt. This page explains what we collect, why, who else sees it, and what you can ask us to do about it. Questions go to support@kasb.us.ci."
+  },
+  {
+    "heading": true,
+    "text": "What we collect"
+  },
+  {
+    "heading": false,
+    "text": "What you give us. Your email address, phone number, date of birth, country, username, password (stored only as a hash, never as text), and a profile photo if you upload one."
+  },
+  {
+    "heading": false,
+    "text": "Payout details, only when you ask for a withdrawal. The withdrawal form can ask for a wallet number, a PayPal email, or a bank account holder name, bank name, account number or IBAN and country. We keep whatever you enter there."
+  },
+  {
+    "heading": false,
+    "text": "What your device tells us. Your IP address, the browser and device string it sends, and the approximate location that can be inferred from the IP address. We keep these for account security and to detect duplicate accounts."
+  },
+  {
+    "heading": false,
+    "text": "What you do on Kasb. Points credited and spent, ledger entries, offers and surveys confirmed for you, referral relationships, sign-in sessions, and a short internal audit record of security-relevant actions."
+  },
+  {
+    "heading": false,
+    "text": "Messages you send us. Anything you write to support@kasb.us.ci."
+  },
+  {
+    "heading": true,
+    "text": "Why we use it"
+  },
+  {
+    "heading": false,
+    "text": "To run your account and sign you in; to credit points and keep the ledger accurate; to review and pay withdrawals; to prevent fraud, duplicate accounts and abuse; to send you the emails you need, such as verification and password resets; to keep the service secure and working; and to meet our legal obligations."
+  },
+  {
+    "heading": true,
+    "text": "Who else sees it"
+  },
+  {
+    "heading": false,
+    "text": "We use a small number of service providers who process data on our behalf: Cloudflare for hosting, DNS and email routing; Brevo for transactional email; and the offer and survey networks that confirm completions, which receive an identifier for your account and the result of the completion, not your password. Advertising networks may set cookies and collect device data to serve ads, under their own policies. We do not sell your personal data, and we do not share it with anyone for their own marketing."
+  },
+  {
+    "heading": true,
+    "text": "Cookies"
+  },
+  {
+    "heading": false,
+    "text": "We set a session cookie to keep you signed in, and an invite cookie that remembers a referral code for 30 days so the person who invited you is credited. Advertising networks may set their own cookies. We do not build a cross-site advertising profile of you."
+  },
+  {
+    "heading": true,
+    "text": "How long we keep it"
+  },
+  {
+    "heading": false,
+    "text": "Account data stays while your account exists. After an account is closed we keep what we need for fraud prevention, accounting and legal obligations for as long as those purposes require, then delete it. Server and security logs are kept for a shorter period."
+  },
+  {
+    "heading": true,
+    "text": "Your choices"
+  },
+  {
+    "heading": false,
+    "text": "You can ask us for a copy of your data, ask us to correct it, ask us to delete it, or object to how we use it. Write to support@kasb.us.ci and we will answer. We may keep records we are required to keep, and we may need to keep enough to prevent someone reopening a closed account to commit fraud."
+  },
+  {
+    "heading": true,
+    "text": "Security"
+  },
+  {
+    "heading": false,
+    "text": "Passwords are stored as hashes, traffic is encrypted in transit, and access to the database is limited to what running the service requires."
+  },
+  {
+    "heading": true,
+    "text": "Children"
+  },
+  {
+    "heading": false,
+    "text": "Kasb is for people aged 18 and over. We do not knowingly hold data about anyone younger."
+  },
+  {
+    "heading": true,
+    "text": "Changes"
+  },
+  {
+    "heading": false,
+    "text": "If we change how we handle data we will publish the new version here with a new date. Material changes will be announced on the site."
+  },
+  {
+    "heading": true,
+    "text": "Contact"
+  },
+  {
+    "heading": false,
+    "text": "support@kasb.us.ci"
+  }
+]

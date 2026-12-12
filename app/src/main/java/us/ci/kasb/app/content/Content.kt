@@ -49,8 +49,4 @@ object Content {
         FaqItem("Does Kasb charge anything?", "No. No joining fee, no subscription, no withdrawal fee, no deposit. If anything asks you for money and claims to be Kasb, it is not us.", "هل يطلب كسب أي مال؟", "لا. لا رسم انضمام، ولا اشتراك، ولا رسم سحب، ولا إيداع. وأي شيء يطلب منك مالًا ويزعم أنه كسب ليس لنا."),
     )
 
-    const val termsEn: String = "Kasb is a rewards platform. Earnings depend on completing offers from third-party ad networks.\nOne account per person\nEvery request is reviewed by hand before it is paid."
-    const val termsAr: String = ""
-    const val privacyEn: String = "Kasb is a rewards platform. Earnings depend on completing offers from third-party ad networks.\nOne account per person\nEvery request is reviewed by hand before it is paid."
-    const val privacyAr: String = ""
 }

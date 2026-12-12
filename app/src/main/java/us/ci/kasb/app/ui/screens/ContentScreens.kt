@@ -10,14 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
 import us.ci.kasb.app.AppViewModel
@@ -120,33 +119,41 @@ fun FaqScreen(vm: AppViewModel) {
 
 @Composable
 fun LegalScreen(vm: AppViewModel, kind: String) {
-    val s = LocalStr.current
+    val strings = LocalStr.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val arabic = vm.lang.arabic
-    val title = if (kind == "privacy") s.privacy else s.terms
-    val english = if (kind == "privacy") Content.privacyEn else Content.termsEn
-    val translated = if (kind == "privacy") Content.privacyAr else Content.termsAr
-    val body = if (arabic && translated.isNotBlank()) translated else english
-    KasbScaffold(title = title, onBack = { vm.back() }) {
-        Spacer(Modifier.height(6.dp))
-        if (arabic && translated.isBlank()) {
-            Panel(Modifier.padding(bottom = 12.dp)) {
-                Text(s.legalEnglishOnly, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+    val privacy = kind == "privacy"
+    val resource = when {
+        privacy && arabic -> us.ci.kasb.app.R.raw.privacy_ar
+        privacy -> us.ci.kasb.app.R.raw.privacy_en
+        arabic -> us.ci.kasb.app.R.raw.terms_ar
+        else -> us.ci.kasb.app.R.raw.terms_en
+    }
+    val paragraphs = remember(resource) {
+        context.resources.openRawResource(resource).bufferedReader().use { reader ->
+            val json = org.json.JSONArray(reader.readText())
+            List(json.length()) { index ->
+                val item = json.getJSONObject(index)
+                item.getBoolean("heading") to item.getString("text")
             }
         }
+    }
+    KasbScaffold(title = if (privacy) strings.privacy else strings.terms, onBack = { vm.back() }) {
+        Spacer(Modifier.height(8.dp))
         Panel {
-            body.split("\n").forEach { line ->
-                if (line.isNotBlank()) {
-                    Text(
-                        line,
-                        style = if (arabic && translated.isNotBlank()) MaterialTheme.typography.bodyLarge
-                            else MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
-                        textAlign = if (arabic && translated.isNotBlank()) TextAlign.Right else TextAlign.Left,
-                        color = Kasb.Muted,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    )
-                }
+            paragraphs.forEach { (heading, text) ->
+                Text(text, style = if (heading) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                    color = if (heading) Kasb.Text else Kasb.Muted,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
             }
         }
+        Spacer(Modifier.height(16.dp))
+        GhostButton(if (arabic) "افتح النسخة على الموقع" else "Open the current version on the website", {
+            val language = if (arabic) "/ar" else ""
+            val document = if (privacy) "privacy" else "terms"
+            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://kasb.us.ci$language/$document"))) }
+        })
     }
 }
 

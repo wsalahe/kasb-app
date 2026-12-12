@@ -903,7 +903,7 @@ fun SettingsScreen(vm: AppViewModel) {
         }
         Spacer(Modifier.height(16.dp))
         Panel {
-            KeyValue(s.version, "1.0.0")
+            KeyValue(s.version, us.ci.kasb.app.BuildConfig.VERSION_NAME)
             KeyValue(s.pointsRate, s.pointsRate)
         }
         Spacer(Modifier.height(16.dp))
