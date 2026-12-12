@@ -97,6 +97,14 @@
   },
   {
     "heading": true,
+    "text": "Deleting your account"
+  },
+  {
+    "heading": false,
+    "text": "You can delete your account yourself, without asking us, at https://kasb.us.ci/account/delete. You will be asked for your password again, because deleting an account should not be possible from a session someone else got hold of. What is deleted, what is kept and why, and how long a backup can still hold a copy, are all set out on that page. If a withdrawal is waiting to be reviewed, the account cannot be deleted until it has been paid or rejected, so that money you have earned is never cancelled silently."
+  },
+  {
+    "heading": true,
     "text": "Contact"
   },
   {
