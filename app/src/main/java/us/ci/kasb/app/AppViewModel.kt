@@ -51,9 +51,10 @@ sealed class Screen {
     data class Legal(val kind: String) : Screen()
 }
 
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+class AppViewModel internal constructor(app: Application, apiBase: String) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, BuildConfig.API_BASE)
     private val prefs = Prefs(app)
-    private val api = Api(BuildConfig.API_BASE, prefs)
+    private val api = Api(apiBase, prefs)
 
     var lang by mutableStateOf(Lang.from(prefs.lang)); private set
     var screen by mutableStateOf<Screen>(Screen.Splash); private set

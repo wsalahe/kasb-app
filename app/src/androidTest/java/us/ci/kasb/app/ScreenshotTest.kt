@@ -5,6 +5,14 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import us.ci.kasb.app.data.LedgerEntry
+import us.ci.kasb.app.data.Prefs
+import us.ci.kasb.app.ui.screens.ReconnectScreen
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -251,5 +259,34 @@ class ScreenshotTest {
         model.chooseLang(Lang.AR)
         render(arabic = true) { ForgotScreen(model) }
         capture("22_forgot_ar")
+    }
+    @Test
+    fun offlineColdStartKeepsSessionAndShowsReadOnlySnapshot() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
+        val prefs = Prefs(app)
+        val token = "fictional-instrumentation-token-not-a-credential"
+        try {
+            prefs.token = token
+            prefs.cacheSnapshot(640, listOf(LedgerEntry(1, "offer_credit", 640, 6400, "discard this", 1797085000)))
+            val snapshot = prefs.readSnapshot()
+            assertNotNull(snapshot)
+            assertEquals("", snapshot!!.entries.single().note)
+            val model = AppViewModel(app, "https://offline-kasb-test.invalid")
+            model.chooseLang(Lang.EN)
+            render {
+                androidx.compose.runtime.LaunchedEffect(Unit) { model.start() }
+                if (model.screen == Screen.Reconnect) ReconnectScreen(model)
+            }
+            rule.waitUntil(35_000) { model.screen == Screen.Reconnect }
+            rule.onNodeWithText("Saved balance and activity").assertIsDisplayed()
+            rule.onNodeWithText("Last updated:", substring = true).assertIsDisplayed()
+            assertEquals(token, prefs.token)
+            capture("23_offline_snapshot")
+            prefs.token = "different-fictional-instrumentation-token"
+            assertNull(prefs.readSnapshot())
+        } finally {
+            prefs.token = null
+        }
+        assertNull(prefs.readSnapshot())
     }
 }
