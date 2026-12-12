@@ -571,6 +571,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 available = true,
                 wallUrl = "https://kasb.us.ci/",
                 external = true,
+                rewardCents = 320,
+                iconUrl = "",
             ),
         )
         withdrawals = listOf(

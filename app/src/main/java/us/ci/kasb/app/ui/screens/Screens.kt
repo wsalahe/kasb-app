@@ -449,13 +449,35 @@ private fun NetworkCard(
     net: NetworkDto,
     openLabel: String,
     unavailableLabel: String,
+    pointsLabel: String,
     onOpen: () -> Unit,
 ) {
     Panel(Modifier.padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // Only an https icon the network supplied is drawn. No icon, no placeholder: an empty
+            // space is more honest than a logo the app made up.
+            if (net.iconUrl.startsWith("https://")) {
+                coil.compose.AsyncImage(
+                    model = net.iconUrl,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)),
+                )
+                Spacer(Modifier.width(12.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(net.name, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                Text(net.kind, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                // The reward is the server's own cents figure, printed with the app's points
+                // formatter, so the number on the card is the number that lands in the balance.
+                if (net.rewardCents > 0) {
+                    Text(
+                        pointsText(net.rewardCents) + " " + pointsLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Kasb.Good,
+                    )
+                } else {
+                    Text(net.kind, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                }
             }
             if (net.available) {
                 Box(
@@ -559,6 +581,7 @@ fun OffersScreen(vm: AppViewModel) {
                     net = net,
                     openLabel = vm.config.label("open", arabic, s.open),
                     unavailableLabel = vm.config.label("unavailable", arabic, s.unavailable),
+                    pointsLabel = s.points,
                 ) { vm.openWall(net.slug, net.name, net.external) }
             }
         }

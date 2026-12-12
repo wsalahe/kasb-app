@@ -72,6 +72,11 @@ data class NetworkDto(
     // Some networks cannot complete their redirect and cookie chain inside an in-app frame, so the
     // server marks them and the app hands them to the phone's own browser instead.
     val external: Boolean = false,
+    // What this offer pays, in cents of the user's balance, computed by the server. The app shows it
+    // as points and never does its own arithmetic on it. Zero or absent means show no number.
+    @SerialName("reward_cents") val rewardCents: Long = 0,
+    // Only an https icon the network itself supplied is ever drawn; anything else is no image.
+    @SerialName("icon_url") val iconUrl: String = "",
 )
 
 @Serializable

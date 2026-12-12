@@ -534,6 +534,39 @@ class ScreenshotTest {
             """{"slug":"offer-2","name":"عرض ٢","kind":"surveys","available":true,"wall_url":"https://example.net/wall"}""",
         )
         assertEquals(false, framed.external)
+
+        // The reward is the server's cents figure and nothing else: printed through the app's own
+        // points formatter, absent when it is missing or zero, and only an https icon is drawn.
+        val withReward = json.decodeFromString(
+            us.ci.kasb.app.data.NetworkDto.serializer(),
+            """{"slug":"offer-1","name":"عرض ١","kind":"surveys","available":true,"wall_url":"https://example.net/w",
+               "external":true,"reward_cents":320,"icon_url":"https://cdn.example.net/i.png"}""",
+        )
+        assertEquals(320L, withReward.rewardCents)
+        assertEquals("3,200", us.ci.kasb.app.ui.pointsText(withReward.rewardCents))
+        assertEquals("https://cdn.example.net/i.png", withReward.iconUrl)
+        val noReward = json.decodeFromString(
+            us.ci.kasb.app.data.NetworkDto.serializer(),
+            """{"slug":"offer-2","name":"عرض ٢","kind":"surveys","available":true,"wall_url":"https://example.net/w"}""",
+        )
+        assertEquals(0L, noReward.rewardCents)
+        assertEquals("", noReward.iconUrl)
+        val zeroReward = json.decodeFromString(
+            us.ci.kasb.app.data.NetworkDto.serializer(),
+            """{"slug":"offer-3","name":"عرض ٣","kind":"surveys","available":true,"wall_url":"https://example.net/w","reward_cents":0,"icon_url":"http://cdn.example.net/i.png"}""",
+        )
+        assertEquals(0L, zeroReward.rewardCents)
+        // Plain http icons are not drawn; the app only takes an https icon the network supplied.
+        assertEquals(false, zeroReward.iconUrl.startsWith("https://"))
+    }
+
+    @Test
+    fun offersCardShowsTheServerReward() {
+        val model = vm()
+        model.applyPreviewState(Screen.Offers)
+        render { OffersScreen(model) }
+        rule.onNodeWithText("Surveys").performClick()
+        capture("36_offers_reward")
     }
 
     @Test
