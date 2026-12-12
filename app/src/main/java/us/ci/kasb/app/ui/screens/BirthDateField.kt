@@ -84,9 +84,9 @@ private fun showBirthDatePicker(
         setLocale(locale)
         setLayoutDirection(locale)
     }
-    val localized = android.view.ContextThemeWrapper(
-        context.createConfigurationContext(configuration), android.R.style.Theme_Material_Dialog_Alert,
-    )
+    // Keep the activity as the base context so the dialog has a real window token.
+    val localized = android.view.ContextThemeWrapper(context, android.R.style.Theme_Material_Dialog_Alert)
+    localized.applyOverrideConfiguration(configuration)
     // Use the same UTC calendar day as the server's age calculation. DatePicker bounds
     // are then set in the phone's local timezone, preserving that calendar date.
     val todayUtc = GregorianCalendar(TimeZone.getTimeZone("UTC"))
