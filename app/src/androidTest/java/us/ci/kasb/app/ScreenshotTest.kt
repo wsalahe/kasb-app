@@ -45,7 +45,7 @@ class ScreenshotTest {
         Thread.sleep(350)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val bitmap: Bitmap = instrumentation.uiAutomation.takeScreenshot()
-        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots")
+        val dir = File(instrumentation.targetContext.filesDir, "screenshots")
         dir.mkdirs()
         FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
