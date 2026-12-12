@@ -116,10 +116,12 @@ data class RemoteConfig(
         val banner = ads?.banner ?: return null
         if (!banner.enabled) return null
         if (screen in banner.neverOn) return null
-        val listed = screen in banner.screens || banner.placements.any { it.screen == screen }
+        // An empty screens list and no placements means the payload set no whitelist at all, so
+        // never_on is the only thing that decides. A list that exists is authoritative.
+        val noWhitelist = banner.screens.isEmpty() && banner.placements.isEmpty()
+        val listed = noWhitelist || screen in banner.screens || banner.placements.any { it.screen == screen }
         val dashboardAllowed = screen == "dashboard" && banner.dashboard
         if (!listed && !dashboardAllowed) return null
-        if (!listed && banner.screens.isNotEmpty() && screen != "dashboard") return null
         val positions = banner.placements.filter { it.screen == screen }.map { it.position }
         val allowed = if (positions.isEmpty()) listOf(banner.position) else positions
         if (position !in allowed) return null
