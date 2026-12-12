@@ -414,7 +414,9 @@ fun AdBanner(slot: BannerSlot, onFill: ((Boolean) -> Unit)? = null) {
                     if (settled) return
                     view.evaluateJavascript(FILL_PROBE_JS) { raw ->
                         if (settled) return@evaluateJavascript
-                        if (raw != null && raw.contains("\"filled\":true")) {
+                        // evaluateJavascript hands back a JSON string, so the answer is compared as
+                        // a bare word rather than as JSON inside JSON.
+                        if (raw != null && raw.contains("filled")) {
                             finish(true)
                         } else {
                             probes += 1
@@ -509,8 +511,8 @@ private const val FILL_PROBE_JS = """(function(){
       if (list[j].naturalWidth > 20 && list[j].naturalHeight > 20) imgs++;
     }
     var filled = imgs > 0 || (text.length > 0 && text.toLowerCase() !== 'undefined');
-    return JSON.stringify({filled: filled, imgs: imgs, text: text.slice(0, 40)});
+    return filled ? 'filled' : 'empty';
   } catch (e) {
-    return JSON.stringify({filled: false, imgs: 0, text: ''});
+    return 'empty';
   }
 })()"""
