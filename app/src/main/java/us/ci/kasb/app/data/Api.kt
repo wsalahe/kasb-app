@@ -75,29 +75,18 @@ class Api(private val base: String, private val prefs: Prefs) {
         .retryOnConnectionFailure(false)
         .build()
 
-    // Only the public release metadata goes to GitHub; no Kasb authentication headers.
-    suspend fun latestRelease(): Res<ReleaseDto> = withContext(Dispatchers.IO) {
+    // Public first-party metadata; this request never carries a session token.
+    internal suspend fun latestVersion(): AppVersionDto? = withContext(Dispatchers.IO) {
         try {
-            val request = Request.Builder()
-                .url("https://api.github.com/repos/wsalahe/kasb-app/releases/latest")
-                .header("Accept", "application/vnd.github+json")
-                .get()
-                .build()
-            updateClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    Res.Err("http_${response.code}", response.code)
-                } else {
-                    val body = response.body?.string() ?: ""
-                    try {
-                        Res.Ok(json.decodeFromString(ReleaseDto.serializer(), body))
-                    } catch (e: Exception) {
-                        Res.Err("parse", response.code)
-                    }
-                }
+            val request = Request.Builder().url(base + "/app-version")
+                .header("Accept", "application/json").get().build()
+            updateClient.newBuilder().followRedirects(false).build().newCall(request).execute().use { response ->
+                val body = response.body
+                if (!response.isSuccessful || body == null || body.source().request(4097)) null
+                else json.decodeFromString(AppVersionDto.serializer(), body.string())
             }
-        } catch (e: Exception) {
-            Res.Err("network", 0)
-        }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { null }
     }
 
     suspend fun config(): Res<ConfigResponse> = call("GET", "/config", null, false) {

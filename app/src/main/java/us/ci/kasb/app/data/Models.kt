@@ -182,18 +182,12 @@ data class StatusResponse(val status: String = "")
 data class ErrorBody(val error: String = "", val message: String? = null)
 
 @Serializable
-data class ReleaseAsset(
-    val name: String = "",
-    @SerialName("browser_download_url") val downloadUrl: String = "",
-)
-
-@Serializable
-data class ReleaseDto(
-    @SerialName("tag_name") val tagName: String = "",
-    @SerialName("html_url") val htmlUrl: String = "",
-    val prerelease: Boolean = false,
-    val draft: Boolean = false,
-    val assets: List<ReleaseAsset> = emptyList(),
+internal data class AppVersionDto(
+    @SerialName("version_name") val versionName: String,
+    @SerialName("version_code") val versionCode: Int,
+    @SerialName("min_version_code") val minVersionCode: Int,
+    @SerialName("download_url") val downloadUrl: String,
+    val size: Long,
 )
 
 @Serializable

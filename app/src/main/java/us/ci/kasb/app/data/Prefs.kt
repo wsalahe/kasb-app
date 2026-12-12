@@ -69,18 +69,19 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("onboarded", false)
         set(value) { sp.edit().putBoolean("onboarded", value).apply() }
 
-    internal fun rememberMinimum(minimum: us.ci.kasb.app.ReleaseMinimum, wallMs: Long, elapsedMs: Long) {
-        sp.edit().putString("update_tag", minimum.tag).putString("update_url", minimum.url)
-            .putLong("update_wall", wallMs).putLong("update_elapsed", elapsedMs).apply()
+    internal fun rememberMinimum(info: AppVersionDto, wallMs: Long, elapsedMs: Long) {
+        sp.edit().putString("first_party_version", kotlinx.serialization.json.Json.encodeToString(AppVersionDto.serializer(), info))
+            .putLong("first_party_wall", wallMs).putLong("first_party_elapsed", elapsedMs).apply()
     }
 
-    internal fun cachedUpdateGate(installed: Long, wallMs: Long, elapsedMs: Long): us.ci.kasb.app.UpdateGate {
-        val minimum = us.ci.kasb.app.UpdatePolicy.fromTagAndUrl(
-            sp.getString("update_tag", "").orEmpty(), sp.getString("update_url", "").orEmpty(),
-        )
-        return us.ci.kasb.app.UpdatePolicy.decide(installed, minimum,
-            wallMs - sp.getLong("update_wall", 0), elapsedMs - sp.getLong("update_elapsed", 0))
-    }
+    internal fun cachedMinimum(): AppVersionDto? = runCatching {
+        val data = sp.getString("first_party_version", null) ?: return null
+        us.ci.kasb.app.UpdatePolicy.validate(kotlinx.serialization.json.Json.decodeFromString(AppVersionDto.serializer(), data))
+    }.getOrNull()
+
+    internal fun cachedUpdateGate(installed: Int, wallMs: Long, elapsedMs: Long): us.ci.kasb.app.UpdateGate =
+        us.ci.kasb.app.UpdatePolicy.decide(installed, cachedMinimum(),
+            wallMs - sp.getLong("first_party_wall", 0), elapsedMs - sp.getLong("first_party_elapsed", 0))
 
     var pendingInvite: String
         get() = sp.getString("invite", "") ?: ""

@@ -305,6 +305,15 @@ fun DashboardScreen(vm: AppViewModel) {
             }
         },
     ) {
+        vm.optionalUpdate?.let { version ->
+            Panel(Modifier.padding(bottom = 12.dp)) {
+                Text("${s.updateAvailable}: $version", color = Kasb.Text)
+                Spacer(Modifier.height(8.dp))
+                GhostButton(s.updateNow, {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(us.ci.kasb.app.UpdatePolicy.APK_URL))) }
+                })
+            }
+        }
         Messages(vm)
         Panel {
             Text(s.availableToWithdraw, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)

@@ -70,6 +70,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
     var signedIn by mutableStateOf(false); private set
     internal var updateGate by mutableStateOf<UpdateGate>(UpdateGate.Checking); private set
+    internal var optionalUpdate by mutableStateOf<String?>(null); private set
     private var checkingVersion = false
     private var started = false
 
@@ -106,8 +107,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         checkingVersion = true
         updateGate = UpdateGate.Checking
         viewModelScope.launch {
-            val minimum = (api.latestRelease() as? Api.Res.Ok)?.value?.let(UpdatePolicy::fromRelease)
-            val installed = checkNotNull(UpdatePolicy.version(BuildConfig.VERSION_NAME))
+            val minimum = api.latestVersion()?.let(UpdatePolicy::validate)
+            val installed = BuildConfig.VERSION_CODE
             val wall = System.currentTimeMillis()
             val elapsed = android.os.SystemClock.elapsedRealtime()
             updateGate = if (minimum != null) {
@@ -116,6 +117,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 prefs.cachedUpdateGate(installed, wall, elapsed)
             }
+            optionalUpdate = if (updateGate == UpdateGate.Ready) {
+                (minimum ?: prefs.cachedMinimum())?.takeIf { it.versionCode > installed }?.versionName
+            } else null
             checkingVersion = false
             if (updateGate == UpdateGate.Ready) start()
         }

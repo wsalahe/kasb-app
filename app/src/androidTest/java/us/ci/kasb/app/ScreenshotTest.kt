@@ -15,8 +15,7 @@ import us.ci.kasb.app.data.DeleteAccountResult
 import us.ci.kasb.app.ui.screens.DeleteAccountScreen
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.espresso.Espresso.pressBackUnconditionally
-import us.ci.kasb.app.data.ReleaseDto
-import us.ci.kasb.app.data.ReleaseAsset
+import us.ci.kasb.app.data.AppVersionDto
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -312,16 +311,15 @@ class ScreenshotTest {
     }
     @Test
     fun raisedMinimumBlocksAppAndBack() {
-        val installed = checkNotNull(UpdatePolicy.version(BuildConfig.VERSION_NAME))
-        val required = UpdatePolicy.fromRelease(ReleaseDto(
-            tagName = "v1.3.0",
-            assets = listOf(ReleaseAsset("app-release.apk", "https://github.com/wsalahe/kasb-app/releases/download/v1.3.0/app-release.apk")),
-        ))!!
+        val installed = BuildConfig.VERSION_CODE
+        val required = checkNotNull(UpdatePolicy.validate(AppVersionDto("1.3.0", 10300, 10300, UpdatePolicy.APK_URL, 12000000)))
+        assertEquals(installed, UpdatePolicy.versionCode(BuildConfig.VERSION_NAME))
+        assertEquals(UpdateGate.Ready, UpdatePolicy.decide(installed, required.copy(minVersionCode = 0), 0, 0))
         val blocked = UpdatePolicy.decide(installed, required, 0, 0)
         assertTrue(blocked is UpdateGate.Required)
         assertEquals(blocked, UpdatePolicy.decide(installed, required, Long.MAX_VALUE, Long.MAX_VALUE))
-        assertEquals(UpdateGate.Ready, UpdatePolicy.decide(required.version, required, 0, 0))
-        assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(required.version, required, 901_000, 901_000))
+        assertEquals(UpdateGate.Ready, UpdatePolicy.decide(required.versionCode, required, 0, 0))
+        assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(required.versionCode, required, 901_000, 901_000))
         assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(installed, null, 0, 0))
         render {
             AppVersionGate(blocked, onRetry = { error("Required update cannot be skipped") }) {

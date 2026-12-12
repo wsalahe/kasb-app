@@ -22,8 +22,6 @@ import us.ci.kasb.app.ui.KasbScaffold
 import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.PrimaryButton
 
-private const val APK_URL = "https://github.com/wsalahe/kasb-app/releases/latest/download/app-release.apk"
-
 @Composable
 internal fun RequiredUpdateScreen(gate: UpdateGate, onRetry: () -> Unit) {
     val s = LocalStr.current
@@ -38,7 +36,7 @@ internal fun RequiredUpdateScreen(gate: UpdateGate, onRetry: () -> Unit) {
         if (required != null) {
             PrimaryButton(s.updateNow, {
                 couldNotOpen = try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL)))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(required.url)))
                     false
                 } catch (_: ActivityNotFoundException) {
                     true
