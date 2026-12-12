@@ -216,6 +216,8 @@ class ScreenshotTest {
         model.bannerSlotOverride = fixtureSlot(filledFixture())
         render { DashboardScreen(model) }
         Thread.sleep(5000)
+        // The line under the banner only exists when the slot reported itself filled.
+        rule.onNodeWithText("All ads").performScrollTo().assertIsDisplayed()
         capture("34_dashboard_banner_filled")
     }
 
@@ -226,6 +228,9 @@ class ScreenshotTest {
         model.bannerSlotOverride = fixtureSlot("data:text/html,<html><body></body></html>")
         render { DashboardScreen(model) }
         Thread.sleep(6000)
+        // An empty slot must fall back to the plain row, and must not leave the banner line behind.
+        rule.onNodeWithText("Ads").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("All ads").assertDoesNotExist()
         capture("35_dashboard_banner_fallback")
     }
 
