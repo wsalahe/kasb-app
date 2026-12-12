@@ -14,6 +14,7 @@ import us.ci.kasb.app.data.EmailRequest
 import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.LoginRequest
 import us.ci.kasb.app.data.NetworkDto
+import us.ci.kasb.app.data.ForgotRequest
 import us.ci.kasb.app.data.PasswordRequest
 import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.data.ReferralResponse
@@ -42,6 +43,7 @@ sealed class Screen {
     data object Learn : Screen()
     data class Article(val slug: String) : Screen()
     data object Faq : Screen()
+    data object Forgot : Screen()
     data class Legal(val kind: String) : Screen()
 }
 
@@ -262,6 +264,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 is Api.Res.Err -> error = result.code
             }
             busy = false
+        }
+    }
+
+    fun requestPasswordReset(email: String) {
+        if (busy || screen != Screen.Forgot) return
+        viewModelScope.launch {
+            busy = true
+            error = null
+            notice = null
+            val result = api.forgot(ForgotRequest(email.trim(), lang.code))
+            busy = false
+            if (screen != Screen.Forgot) return@launch
+            when (result) {
+                is Api.Res.Ok -> notice = "reset_requested"
+                is Api.Res.Err -> error = result.code
+            }
         }
     }
 

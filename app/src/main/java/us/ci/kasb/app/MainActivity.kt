@@ -22,6 +22,7 @@ import us.ci.kasb.app.ui.StrEn
 import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
 import us.ci.kasb.app.ui.screens.FaqScreen
+import us.ci.kasb.app.ui.screens.ForgotScreen
 import us.ci.kasb.app.ui.screens.LearnScreen
 import us.ci.kasb.app.ui.screens.LegalScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
@@ -87,6 +88,7 @@ fun KasbApp(vm: AppViewModel) {
         is Screen.Learn -> LearnScreen(vm)
         is Screen.Article -> ArticleScreen(vm, screen.slug)
         is Screen.Faq -> FaqScreen(vm)
+        is Screen.Forgot -> ForgotScreen(vm)
         is Screen.Legal -> LegalScreen(vm, screen.kind)
     }
 }
