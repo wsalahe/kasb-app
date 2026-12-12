@@ -45,7 +45,22 @@ class ScreenshotTest {
         Thread.sleep(350)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val bitmap: Bitmap = instrumentation.uiAutomation.takeScreenshot()
-        val dir = File(instrumentation.targetContext.filesDir, "screenshots")
+        val context = instrumentation.targetContext
+        // Public Pictures/Kasb first: the test run uninstalls the app afterwards, so a pull from the
+        // app sandbox after that is impossible. Falls back to app storage on older devices.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "$name.png")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Kasb")
+            }
+            val uri = context.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) {
+                context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                return
+            }
+        }
+        val dir = File(context.filesDir, "screenshots")
         dir.mkdirs()
         FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
