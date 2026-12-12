@@ -104,10 +104,12 @@ jobs:
           emulator-boot-timeout: 900
           script: |
             gradle --no-daemon connectedDebugAndroidTest
-            adb exec-out run-as us.ci.kasb.app tar cf - -C /data/data/us.ci.kasb.app files/screenshots > shots.tar
             mkdir -p screenshots
-            tar xf shots.tar -C screenshots --strip-components=2
-            ls -la screenshots | head -20
+            adb shell run-as us.ci.kasb.app ls -la files/screenshots
+            for f in $(adb shell run-as us.ci.kasb.app ls files/screenshots | tr -d '\r'); do
+              adb exec-out run-as us.ci.kasb.app cat "files/screenshots/$f" > "screenshots/$f"
+            done
+            ls -la screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
