@@ -559,7 +559,7 @@ fun OffersScreen(vm: AppViewModel) {
                     net = net,
                     openLabel = vm.config.label("open", arabic, s.open),
                     unavailableLabel = vm.config.label("unavailable", arabic, s.unavailable),
-                ) { vm.openWall(net.slug, net.name) }
+                ) { vm.openWall(net.slug, net.name, net.external) }
             }
         }
     }

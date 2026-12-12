@@ -69,6 +69,9 @@ data class NetworkDto(
     val kind: String = "",
     val available: Boolean = false,
     @SerialName("wall_url") val wallUrl: String = "",
+    // Some networks cannot complete their redirect and cookie chain inside an in-app frame, so the
+    // server marks them and the app hands them to the phone's own browser instead.
+    val external: Boolean = false,
 )
 
 @Serializable
@@ -83,6 +86,7 @@ data class WallDto(
     val name: String = "",
     val kind: String = "",
     @SerialName("wall_url") val wallUrl: String = "",
+    val external: Boolean = false,
 )
 
 @Serializable

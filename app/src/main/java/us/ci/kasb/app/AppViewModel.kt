@@ -393,9 +393,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Ads
     }
 
-    fun openWall(slug: String, title: String) {
-        wallUrl = ""
+    fun openWall(slug: String, title: String, external: Boolean = false) {
         error = null
+        if (external) {
+            // The network needs the phone's own browser: it has to follow redirects and set cookies
+            // that an in-app frame cannot carry. The app only resolves the URL and hands it over.
+            viewModelScope.launch {
+                when (val result = api.wall(slug)) {
+                    is Api.Res.Ok -> {
+                        val url = result.value.wallUrl
+                        if (!url.startsWith("https://")) {
+                            error = "offer_unavailable"
+                        } else if (!openExternally(url)) {
+                            error = "no_browser"
+                        }
+                    }
+                    is Api.Res.Err -> error = result.code
+                }
+            }
+            return
+        }
+        wallUrl = ""
         screen = Screen.Wall(slug, title)
         viewModelScope.launch {
             when (val result = api.wall(slug)) {
@@ -403,6 +421,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 is Api.Res.Err -> error = result.code
             }
         }
+    }
+
+    private fun openExternally(url: String): Boolean = try {
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        getApplication<Application>().startActivity(intent)
+        true
+    } catch (e: Exception) {
+        false
     }
 
     fun requestWithdraw(amountDollars: String, method: String, details: Map<String, String>) {
@@ -534,8 +561,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // The same shape the API returns today: CPX is the only network in the table that is
         // enabled, and it has no wall URL until its publisher review clears, so nothing here is
         // presented as open. AdGem and Lootably are deliberately absent: neither is available.
+        // Mirrors what /api/v1/offers returns now: the label is the server's own text and the wall
+        // is marked external, so it opens in the phone's browser rather than the in-app frame.
         networks = listOf(
-            NetworkDto("cpx", "CPX Research", "surveys", false, ""),
+            NetworkDto(
+                slug = "offer-1",
+                name = "عرض ١",
+                kind = "surveys",
+                available = true,
+                wallUrl = "https://kasb.us.ci/",
+                external = true,
+            ),
         )
         withdrawals = listOf(
             WithdrawalDto(1, 1500, 15000, "paypal", "PayPal waleed@example.com", "pending", "", 1797060000, 0),

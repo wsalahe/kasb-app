@@ -519,6 +519,24 @@ class ScreenshotTest {
     }
 
     @Test
+    fun offersCarryTheExternalFlagAndTheServerLabel() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val network = json.decodeFromString(
+            us.ci.kasb.app.data.NetworkDto.serializer(),
+            """{"slug":"offer-1","name":"عرض ١","kind":"surveys","available":true,"wall_url":"https://example.net/wall","external":true}""",
+        )
+        assertTrue(network.external)
+        assertEquals("عرض ١", network.name)
+        assertEquals("https://example.net/wall", network.wallUrl)
+        // A payload without the flag keeps the in-app frame.
+        val framed = json.decodeFromString(
+            us.ci.kasb.app.data.NetworkDto.serializer(),
+            """{"slug":"offer-2","name":"عرض ٢","kind":"surveys","available":true,"wall_url":"https://example.net/wall"}""",
+        )
+        assertEquals(false, framed.external)
+    }
+
+    @Test
     fun raisedMinimumBlocksAppAndBack() {
         val installed = BuildConfig.VERSION_CODE
         val required = checkNotNull(UpdatePolicy.validate(AppVersionDto("1.3.0", 10300, 10300, UpdatePolicy.APK_URL, 12000000)))
