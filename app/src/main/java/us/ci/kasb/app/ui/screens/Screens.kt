@@ -23,6 +23,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -81,7 +82,13 @@ private fun Messages(vm: AppViewModel) {
         Spacer(Modifier.height(10.dp))
     }
     if (note != null) {
-        NoticeNote(if (note == "withdraw_requested") s.withdrawSent else s.resendDone)
+        NoticeNote(
+            when (note) {
+                "withdraw_requested" -> s.withdrawSent
+                "password_changed" -> s.passwordChanged
+                else -> s.resendDone
+            },
+        )
         Spacer(Modifier.height(10.dp))
     }
 }
@@ -541,6 +548,12 @@ fun WithdrawScreen(vm: AppViewModel) {
     KasbScaffold(title = s.withdrawTitle, subtitle = s.withdrawSub, onBack = { vm.back() }) {
         Spacer(Modifier.height(10.dp))
         Messages(vm)
+        val unlocked = vm.balanceCents >= vm.minWithdrawCents
+        val progress = if (vm.minWithdrawCents > 0) {
+            (vm.balanceCents.toFloat() / vm.minWithdrawCents.toFloat()).coerceIn(0f, 1f)
+        } else 1f
+        val percent = (progress * 100).toInt()
+        val remaining = (vm.minWithdrawCents - vm.balanceCents).coerceAtLeast(0)
         Panel {
             Text(s.availableToWithdraw, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Text(
@@ -549,8 +562,37 @@ fun WithdrawScreen(vm: AppViewModel) {
                 color = Kasb.Text,
             )
             KeyValue(s.minWithdrawal, money(vm.minWithdrawCents))
+            Spacer(Modifier.height(10.dp))
+            LinearProgressIndicator(
+                progress = progress,
+                modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(999.dp)),
+                color = if (unlocked) Kasb.Good else Kasb.Violet,
+                trackColor = Kasb.Card2,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "$percent% · " + money(remaining) + " " + s.leftToUnlock,
+                style = MaterialTheme.typography.bodySmall,
+                color = Kasb.Muted,
+            )
         }
         Spacer(Modifier.height(16.dp))
+        if (!unlocked) {
+            Panel {
+                Text(s.withdrawLockedTitle, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                Spacer(Modifier.height(6.dp))
+                Text(s.withdrawLockedBody, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton(s.offers, { vm.go(Screen.Offers) })
+            }
+            SectionTitle(s.myRequests)
+            if (vm.withdrawals.isEmpty()) {
+                Panel { Text(s.noRequests, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
+            } else {
+                vm.withdrawals.forEach { w -> WithdrawalRow(w) }
+            }
+            return@KasbScaffold
+        }
         KasbField(s.amount, amount, { amount = it }, keyboard = KeyboardType.Decimal)
         Spacer(Modifier.height(16.dp))
         Text(s.method, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
@@ -709,8 +751,13 @@ fun ReferralScreen(vm: AppViewModel) {
 @Composable
 fun ProfileScreen(vm: AppViewModel) {
     val s = LocalStr.current
+    val clip = LocalClipboardManager.current
     val user = vm.user
     var editing by remember { mutableStateOf(false) }
+    var changingPassword by remember { mutableStateOf(false) }
+    var copiedLink by remember { mutableStateOf(false) }
+    var current by remember { mutableStateOf("") }
+    var fresh by remember { mutableStateOf("") }
     var name by remember(user?.username) { mutableStateOf(user?.username ?: "") }
     KasbScaffold(title = s.profileTitle, onBack = { vm.back() }) {
         Spacer(Modifier.height(10.dp))
@@ -740,6 +787,25 @@ fun ProfileScreen(vm: AppViewModel) {
             KeyValue(s.yourCode, user?.referralCode ?: "-")
         }
         Spacer(Modifier.height(16.dp))
+        Panel {
+            Text(s.yourInviteLink, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            Spacer(Modifier.height(4.dp))
+            Text(vm.referral?.link ?: "-", style = MaterialTheme.typography.bodyMedium, color = Kasb.Text)
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth()) {
+                GhostButton(
+                    if (copiedLink) s.copied else s.copy,
+                    {
+                        vm.referral?.link?.let { clip.setText(AnnotatedString(it)) }
+                        copiedLink = true
+                    },
+                    Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(10.dp))
+                GhostButton(s.referral, { vm.go(Screen.Referral) }, Modifier.weight(1f))
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         if (editing) {
             KasbField(s.changeUsername, name, { name = it })
             Spacer(Modifier.height(12.dp))
@@ -750,6 +816,30 @@ fun ProfileScreen(vm: AppViewModel) {
             }
         } else {
             GhostButton(s.changeUsername, { editing = true })
+        }
+        Spacer(Modifier.height(16.dp))
+        if (changingPassword) {
+            Panel {
+                Text(s.changePassword, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                Spacer(Modifier.height(10.dp))
+                KasbField(s.currentPassword, current, { current = it }, password = true)
+                Spacer(Modifier.height(12.dp))
+                KasbField(s.newPassword, fresh, { fresh = it }, password = true, hint = s.passwordHint)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    PrimaryButton(s.save, {
+                        vm.changePassword(current, fresh) {
+                            changingPassword = false
+                            current = ""
+                            fresh = ""
+                        }
+                    }, Modifier.weight(1f), busy = vm.busy)
+                    Spacer(Modifier.width(10.dp))
+                    GhostButton(s.cancel, { changingPassword = false }, Modifier.weight(1f))
+                }
+            }
+        } else {
+            GhostButton(s.changePassword, { changingPassword = true })
         }
         Spacer(Modifier.height(12.dp))
         GhostButton(s.settings, { vm.go(Screen.Settings) })

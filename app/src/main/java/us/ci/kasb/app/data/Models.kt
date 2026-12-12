@@ -170,6 +170,9 @@ data class WithdrawRequest(
 )
 
 @Serializable
+data class PasswordRequest(val current: String, val new: String)
+
+@Serializable
 data class StatusResponse(val status: String = "")
 
 @Serializable

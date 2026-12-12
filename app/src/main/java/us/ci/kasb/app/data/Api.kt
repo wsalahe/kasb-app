@@ -122,6 +122,10 @@ class Api(private val base: String, private val prefs: Prefs) {
         json.decodeFromString(MeResponse.serializer(), it)
     }
 
+    suspend fun changePassword(req: PasswordRequest): Res<StatusResponse> = call(
+        "POST", "/me/password", json.encodeToString(PasswordRequest.serializer(), req), true
+    ) { json.decodeFromString(StatusResponse.serializer(), it) }
+
     suspend fun balance(): Res<BalanceResponse> = call("GET", "/balance", null, true) {
         json.decodeFromString(BalanceResponse.serializer(), it)
     }

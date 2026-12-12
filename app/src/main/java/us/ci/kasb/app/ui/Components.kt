@@ -252,7 +252,7 @@ fun Tile(title: String, subtitle: String, colors: List<Color>, onClick: () -> Un
     Column(
         Modifier
             .fillMaxWidth()
-            .height(112.dp)
+            .height(128.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Brush.linearGradient(colors))
             .clickable(onClick = onClick)
@@ -260,7 +260,13 @@ fun Tile(title: String, subtitle: String, colors: List<Color>, onClick: () -> Un
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xCCFFFFFF), maxLines = 2)
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = Color(0xCCFFFFFF),
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -14,6 +14,7 @@ import us.ci.kasb.app.data.EmailRequest
 import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.LoginRequest
 import us.ci.kasb.app.data.NetworkDto
+import us.ci.kasb.app.data.PasswordRequest
 import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.data.ReferralResponse
 import us.ci.kasb.app.data.SignupRequest
@@ -306,6 +307,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     points = result.value.points
                     (api.withdrawals() as? Api.Res.Ok)?.let { withdrawals = it.value.withdrawals }
                     (api.ledger() as? Api.Res.Ok)?.let { ledger = it.value.entries }
+                }
+                is Api.Res.Err -> error = result.code
+            }
+            busy = false
+        }
+    }
+
+    fun changePassword(current: String, new: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            busy = true
+            error = null
+            when (val result = api.changePassword(PasswordRequest(current, new))) {
+                is Api.Res.Ok -> {
+                    notice = "password_changed"
+                    onDone()
                 }
                 is Api.Res.Err -> error = result.code
             }
