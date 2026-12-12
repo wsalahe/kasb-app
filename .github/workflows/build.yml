@@ -107,6 +107,7 @@ jobs:
             mkdir -p screenshots
             adb shell ls -la /sdcard/Pictures/Kasb || true
             adb pull /sdcard/Pictures/Kasb/. ./screenshots
+            bash scripts/capture-launcher.sh
             ls -la screenshots
       - uses: actions/upload-artifact@v4
         if: always()

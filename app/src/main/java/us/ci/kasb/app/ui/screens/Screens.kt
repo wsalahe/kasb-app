@@ -298,6 +298,7 @@ fun DashboardScreen(vm: AppViewModel) {
     KasbScaffold(
         title = "Kasb",
         subtitle = s.tagline,
+        branded = true,
         actions = {
             IconButton(onClick = { vm.go(Screen.Settings) }) {
                 Icon(Icons.Filled.Settings, contentDescription = s.settings, tint = Kasb.Text)

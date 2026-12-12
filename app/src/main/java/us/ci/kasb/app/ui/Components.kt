@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -63,17 +62,11 @@ fun formatDate(epochSeconds: Long): String {
 
 @Composable
 fun KasbMark(size: Dp = 44.dp) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(percent = 50)).background(Color.White),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            "K",
-            color = Kasb.Ink,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Black,
-        )
-    }
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(us.ci.kasb.app.R.drawable.kasb_mark),
+        contentDescription = null,
+        modifier = Modifier.size(size),
+    )
 }
 
 @Composable
@@ -82,6 +75,7 @@ fun KasbScaffold(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable (() -> Unit)? = null,
+    branded: Boolean = false,
     bottom: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -96,6 +90,10 @@ fun KasbScaffold(
                 }
             } else {
                 Spacer(Modifier.width(8.dp))
+            }
+            if (branded) {
+                KasbMark(42.dp)
+                Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall, color = Kasb.Text)
