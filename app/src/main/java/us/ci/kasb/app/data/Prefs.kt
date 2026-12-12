@@ -2,17 +2,64 @@ package us.ci.kasb.app.data
 
 import android.content.Context
 import android.provider.Settings
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
 import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("kasb", Context.MODE_PRIVATE)
     private val appContext = context.applicationContext
 
+    // The session token never sits in plain text on disk. It is sealed with an AES-256-GCM key
+    // that lives in the Android Keystore and cannot be exported, so a copy of the app's files
+    // does not hand over a session. Backups are off in the manifest as well; this covers the rest.
     var token: String?
-        get() = sp.getString("token", null)
-        set(value) {
-            sp.edit().apply { if (value == null) remove("token") else putString("token", value) }.apply()
+        get() = sp.getString("token_sealed", null)?.let { sealed ->
+            try {
+                val raw = Base64.decode(sealed, Base64.NO_WRAP)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, keyStoreKey(), javax.crypto.spec.GCMParameterSpec(128, raw, 0, 12))
+                String(cipher.doFinal(raw, 12, raw.size - 12))
+            } catch (e: Exception) {
+                null
+            }
         }
+        set(value) {
+            val editor = sp.edit()
+            if (value == null) {
+                editor.remove("token_sealed")
+            } else {
+                try {
+                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                    cipher.init(Cipher.ENCRYPT_MODE, keyStoreKey())
+                    val sealed = cipher.iv + cipher.doFinal(value.toByteArray())
+                    editor.putString("token_sealed", Base64.encodeToString(sealed, Base64.NO_WRAP))
+                } catch (e: Exception) {
+                    editor.remove("token_sealed")
+                }
+            }
+            editor.apply()
+        }
+
+    private fun keyStoreKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = store.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry
+        if (existing != null) return existing.secretKey
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+        )
+        return generator.generateKey()
+    }
 
     var lang: String
         get() = sp.getString("lang", "en") ?: "en"
@@ -30,8 +77,6 @@ class Prefs(context: Context) {
         get() = sp.getString("invite", "") ?: ""
         set(value) { sp.edit().putString("invite", value).apply() }
 
-    // One random token per install, hashed on the server, so the one-account-per-phone rule
-    // behaves the way it does on the web.
     val deviceToken: String
         get() {
             val existing = sp.getString("device_token", null)
@@ -52,4 +97,8 @@ class Prefs(context: Context) {
             }
             return "android:${id}:${android.os.Build.MANUFACTURER}:${android.os.Build.MODEL}"
         }
+
+    private companion object {
+        const val KEY_ALIAS = "kasb_session_v1"
+    }
 }

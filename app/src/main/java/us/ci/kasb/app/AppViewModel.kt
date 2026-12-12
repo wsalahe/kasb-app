@@ -159,7 +159,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun handleDeepLink(uri: Uri?) {
         if (uri == null) return
         val segment = uri.lastPathSegment ?: return
-        if (uri.path?.startsWith("/install") == true && segment.isNotBlank()) setInvite(segment)
+        if (uri.path?.startsWith("/install") != true) return
+        // An invite code is a short alphanumeric token and nothing else. Anything with other
+        // characters is ignored rather than stored, so a link cannot stuff a payload into the app.
+        // The server validates the code again and ignores an unknown one.
+        val cleaned = segment.trim().uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }
+        if (cleaned.isEmpty() || cleaned.length > 40) return
+        setInvite(cleaned)
     }
 
     fun signup(
@@ -320,8 +326,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             error = null
             when (val result = api.changePassword(PasswordRequest(current, new))) {
                 is Api.Res.Ok -> {
-                    notice = "password_changed"
+                    // A password change ends the session on this device too: the token is dropped,
+                    // every other device's token was revoked server side, and the user signs in
+                    // again with the new password.
+                    prefs.token = null
+                    signedIn = false
+                    user = null
+                    balanceCents = 0
+                    points = 0
                     onDone()
+                    error = null
+                    notice = "password_changed"
+                    screen = Screen.Login
                 }
                 is Api.Res.Err -> error = result.code
             }

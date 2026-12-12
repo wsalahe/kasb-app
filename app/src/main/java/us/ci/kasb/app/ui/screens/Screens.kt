@@ -5,7 +5,9 @@ import android.net.Uri
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebSettings
 import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -513,10 +515,30 @@ fun WallScreen(vm: AppViewModel, slug: String, title: String) {
                         WebView(context).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            // The wall is a third-party page. It gets no file access, no content
+                            // access, no location, no popups, no mixed content and no JavaScript
+                            // bridge: this app never calls addJavascriptInterface.
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
+                            settings.setGeolocationEnabled(false)
+                            settings.javaScriptCanOpenWindowsAutomatically = false
+                            settings.setSupportMultipleWindows(false)
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             settings.loadWithOverviewMode = true
                             settings.useWideViewPort = true
+                            settings.setSupportZoom(false)
                             webChromeClient = WebChromeClient()
                             webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                ): Boolean {
+                                    val target = request?.url ?: return true
+                                    // https only. file:, content:, intent:, javascript: and http are
+                                    // refused, so a wall cannot pivot the app elsewhere.
+                                    return target.scheme?.lowercase() != "https"
+                                }
+
                                 override fun onReceivedError(
                                     view: WebView?,
                                     request: WebResourceRequest?,
@@ -527,6 +549,11 @@ fun WallScreen(vm: AppViewModel, slug: String, title: String) {
                             }
                             loadUrl(vm.wallUrl)
                         }
+                    },
+                    onRelease = { view ->
+                        view.stopLoading()
+                        view.loadUrl("about:blank")
+                        view.destroy()
                     },
                 )
             }
