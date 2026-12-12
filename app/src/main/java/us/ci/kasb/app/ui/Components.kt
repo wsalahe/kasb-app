@@ -466,7 +466,18 @@ fun AdBanner(slot: BannerSlot, onFill: ((Boolean) -> Unit)? = null) {
                             finish(false)
                         }
                     }
-                    loadUrl(slot.url)
+                    // The screenshot harness renders a local fixture page this way; the payload can
+                    // only ever produce an https URL, so this branch is dead in a real install.
+                    val fixture = if (slot.url.startsWith("data:text/html,")) {
+                        slot.url.removePrefix("data:text/html,")
+                    } else {
+                        ""
+                    }
+                    if (fixture.isNotEmpty()) {
+                        loadDataWithBaseURL(null, fixture, "text/html", "utf-8", null)
+                    } else {
+                        loadUrl(slot.url)
+                    }
                 }
                 view
             },

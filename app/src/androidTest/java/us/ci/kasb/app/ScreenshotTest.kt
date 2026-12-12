@@ -205,8 +205,8 @@ class ScreenshotTest {
     private fun filledFixture(): String =
         "data:text/html,<html><body style='margin:0'>" +
             "<img src=\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='250'>" +
-            "<rect width='300' height='250' fill='%2315151c'/>" +
-            "<text x='150' y='130' fill='%23ffffff' font-family='sans-serif' font-size='16' text-anchor='middle'>Test creative</text>" +
+            "<rect width='300' height='250' fill='black'/>" +
+            "<text x='150' y='130' fill='white' font-family='sans-serif' font-size='16' text-anchor='middle'>Test creative</text>" +
             "</svg>\" width='300' height='250'></body></html>"
 
     @Test
