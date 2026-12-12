@@ -226,4 +226,11 @@ class ScreenshotTest {
         render(arabic = true) { ArticleScreen(model, "how-points-work") }
         capture("19_article_ar")
     }
+    @Test
+    fun privacyArabic() {
+        val model = vm()
+        model.chooseLang(Lang.AR)
+        render(arabic = true) { LegalScreen(model, "privacy") }
+        capture("20_privacy_ar")
+    }
 }

@@ -1,10 +1,7 @@
 package us.ci.kasb.app.ui.screens
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -134,10 +131,6 @@ fun LegalScreen(vm: AppViewModel, kind: String) {
                     )
                 }
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Top) {
-            Text(s.legalNote, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
         }
     }
 }
