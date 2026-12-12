@@ -14,9 +14,7 @@ import us.ci.kasb.app.data.EmailRequest
 import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.LoginRequest
 import us.ci.kasb.app.data.NetworkDto
-import us.ci.kasb.app.data.ForgotRequest
 import us.ci.kasb.app.data.PasswordRequest
-import us.ci.kasb.app.data.ResetRequest
 import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.data.ReferralResponse
 import us.ci.kasb.app.data.SignupRequest
@@ -44,7 +42,6 @@ sealed class Screen {
     data object Learn : Screen()
     data class Article(val slug: String) : Screen()
     data object Faq : Screen()
-    data class Forgot(val email: String = "", val codeSent: Boolean = false) : Screen()
     data class Legal(val kind: String) : Screen()
 }
 
@@ -261,39 +258,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     signedIn = true
                     screen = Screen.Dashboard
                     loadAll()
-                }
-                is Api.Res.Err -> error = result.code
-            }
-            busy = false
-        }
-    }
-
-    fun forgotPassword(email: String) {
-        viewModelScope.launch {
-            busy = true
-            error = null
-            when (val result = api.forgot(ForgotRequest(email.trim(), lang.code))) {
-                is Api.Res.Ok -> {
-                    notice = "code_sent"
-                    screen = Screen.Forgot(email.trim(), codeSent = true)
-                }
-                is Api.Res.Err -> error = result.code
-            }
-            busy = false
-        }
-    }
-
-    fun resetPassword(email: String, code: String, password: String) {
-        viewModelScope.launch {
-            busy = true
-            error = null
-            when (val result = api.reset(ResetRequest(email.trim(), code.trim(), password))) {
-                is Api.Res.Ok -> {
-                    prefs.token = null
-                    signedIn = false
-                    error = null
-                    notice = "password_changed"
-                    screen = Screen.Login
                 }
                 is Api.Res.Err -> error = result.code
             }

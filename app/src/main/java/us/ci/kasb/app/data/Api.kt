@@ -122,14 +122,6 @@ class Api(private val base: String, private val prefs: Prefs) {
         json.decodeFromString(MeResponse.serializer(), it)
     }
 
-    suspend fun forgot(req: ForgotRequest): Res<StatusResponse> = call(
-        "POST", "/auth/forgot", json.encodeToString(ForgotRequest.serializer(), req), false
-    ) { json.decodeFromString(StatusResponse.serializer(), it) }
-
-    suspend fun reset(req: ResetRequest): Res<StatusResponse> = call(
-        "POST", "/auth/reset", json.encodeToString(ResetRequest.serializer(), req), false
-    ) { json.decodeFromString(StatusResponse.serializer(), it) }
-
     suspend fun changePassword(req: PasswordRequest): Res<StatusResponse> = call(
         "POST", "/me/password", json.encodeToString(PasswordRequest.serializer(), req), true
     ) { json.decodeFromString(StatusResponse.serializer(), it) }

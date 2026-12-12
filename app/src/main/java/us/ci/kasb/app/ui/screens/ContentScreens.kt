@@ -11,22 +11,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import us.ci.kasb.app.AppViewModel
 import us.ci.kasb.app.Screen
 import us.ci.kasb.app.content.Content
 import us.ci.kasb.app.ui.GhostButton
-import us.ci.kasb.app.ui.KasbField
-import us.ci.kasb.app.ui.PrimaryButton
-import us.ci.kasb.app.ui.errorFor
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.KasbScaffold
 import us.ci.kasb.app.ui.LocalStr
@@ -151,37 +143,3 @@ fun LegalScreen(vm: AppViewModel, kind: String) {
 }
 
 private fun Modifier.clickableCard(onClick: () -> Unit): Modifier = this.clickable(onClick = onClick)
-
-@Composable
-fun ForgotScreen(vm: AppViewModel, email: String, codeSent: Boolean) {
-    val s = LocalStr.current
-    var address by remember { mutableStateOf(email) }
-    var code by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    KasbScaffold(title = if (codeSent) s.resetTitle else s.forgotTitle, onBack = { vm.go(Screen.Login) }) {
-        Spacer(Modifier.height(8.dp))
-        if (vm.error != null) {
-            us.ci.kasb.app.ui.ErrorNote(s.errorFor(vm.error))
-            Spacer(Modifier.height(10.dp))
-        }
-        if (vm.notice == "code_sent") {
-            us.ci.kasb.app.ui.NoticeNote(s.codeSent)
-            Spacer(Modifier.height(10.dp))
-        }
-        Text(if (codeSent) s.resetSub else s.forgotSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-        Spacer(Modifier.height(16.dp))
-        if (!codeSent) {
-            KasbField(s.email, address, { address = it }, keyboard = KeyboardType.Email)
-            Spacer(Modifier.height(20.dp))
-            PrimaryButton(s.sendCode, { vm.forgotPassword(address) }, busy = vm.busy)
-        } else {
-            KasbField(s.code, code, { code = it }, keyboard = KeyboardType.Number)
-            Spacer(Modifier.height(14.dp))
-            KasbField(s.newPassword, password, { password = it }, password = true, hint = s.passwordHint)
-            Spacer(Modifier.height(20.dp))
-            PrimaryButton(s.resetButton, { vm.resetPassword(address, code, password) }, busy = vm.busy)
-            Spacer(Modifier.height(10.dp))
-            GhostButton(s.resend, { vm.forgotPassword(address) })
-        }
-    }
-}

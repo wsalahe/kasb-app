@@ -173,12 +173,6 @@ data class WithdrawRequest(
 data class PasswordRequest(val current: String, val new: String)
 
 @Serializable
-data class ForgotRequest(val email: String, val lang: String = "en")
-
-@Serializable
-data class ResetRequest(val email: String, val code: String, val password: String)
-
-@Serializable
 data class StatusResponse(val status: String = "")
 
 @Serializable

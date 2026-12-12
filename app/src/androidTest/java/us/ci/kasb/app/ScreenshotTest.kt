@@ -20,7 +20,6 @@ import us.ci.kasb.app.ui.StrEn
 import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
 import us.ci.kasb.app.ui.screens.FaqScreen
-import us.ci.kasb.app.ui.screens.ForgotScreen
 import us.ci.kasb.app.ui.screens.LearnScreen
 import us.ci.kasb.app.ui.screens.LegalScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
@@ -226,12 +225,5 @@ class ScreenshotTest {
         model.chooseLang(Lang.AR)
         render(arabic = true) { ArticleScreen(model, "how-points-work") }
         capture("19_article_ar")
-    }
-
-    @Test
-    fun forgot() {
-        val model = vm()
-        render { ForgotScreen(model, "", false) }
-        capture("20_forgot")
     }
 }
