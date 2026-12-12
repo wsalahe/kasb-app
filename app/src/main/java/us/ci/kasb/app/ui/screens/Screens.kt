@@ -349,29 +349,30 @@ fun DashboardScreen(vm: AppViewModel) {
             }
         }
         SectionTitle(s.offers)
+        // Surveys first: it is the first thing anyone sees, and it is what he asked to lead with.
+        Row(Modifier.fillMaxWidth()) {
+            Box(Modifier.weight(1f)) {
+                Tile(s.surveys, s.surveysSub, listOf(Kasb.Good, Color(0xFF1E9C86))) { vm.go(Screen.Offers) }
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f)) {
+                Tile(s.videos, s.videosSub, listOf(Color(0xFFE879F9), Color(0xFF7E22CE))) { vm.go(Screen.Offers) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
                 Tile(s.offers, s.offersSub, listOf(Kasb.Violet, Color(0xFF4C2FD6))) { vm.go(Screen.Offers) }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
-                Tile(s.surveys, s.surveysSub, listOf(Kasb.Good, Color(0xFF1E9C86))) { vm.go(Screen.Offers) }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.weight(1f)) {
                 Tile(s.withdraw, money(vm.balanceCents), listOf(Kasb.Warn, Color(0xFFD97706))) { vm.go(Screen.Withdraw) }
             }
-            Spacer(Modifier.width(12.dp))
-            Box(Modifier.weight(1f)) {
-                Tile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF3B82F6), Color(0xFF1E3A8A))) { vm.go(Screen.Referral) }
-            }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
-                Tile(s.videos, s.videosSub, listOf(Color(0xFFE879F9), Color(0xFF7E22CE))) { vm.go(Screen.Offers) }
+                Tile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF3B82F6), Color(0xFF1E3A8A))) { vm.go(Screen.Referral) }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
