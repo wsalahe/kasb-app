@@ -21,7 +21,13 @@ else:
 PY
 )
 adb exec-out screencap -p > screenshots/25_launcher_k_drawer.png
-# Long press and drag from the drawer to place a shortcut on the Android home screen.
-adb shell input swipe "$x" "$y" "$x" "$y" 950
+# Hold, then drag from the app drawer onto the Android home surface.
+adb shell "input motionevent DOWN $x $y; sleep 1; input motionevent MOVE $x $((y+80)); sleep 0.25; input motionevent MOVE $((width/2)) $((height/2)); sleep 0.4; input motionevent UP $((width/2)) $((height/2))"
 sleep 1
-adb exec-out screencap -p > screenshots/26_launcher_k_longpress.png
+adb shell input keyevent KEYCODE_HOME
+sleep 1
+adb shell uiautomator dump /sdcard/kasb-home.xml
+adb pull /sdcard/kasb-home.xml /tmp/kasb-home.xml
+if grep -Eq '(text|content-desc)="Kasb"' /tmp/kasb-home.xml; then
+    adb exec-out screencap -p > screenshots/26_launcher_k_home.png
+fi
