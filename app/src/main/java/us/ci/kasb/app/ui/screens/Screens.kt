@@ -172,7 +172,16 @@ fun LoginScreen(vm: AppViewModel) {
         KasbField(s.password, password, { password = it }, password = true, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
         Spacer(Modifier.height(22.dp))
         PrimaryButton(s.signIn, { vm.login(identifier, password) }, busy = vm.busy)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Text(
+                s.forgotPassword,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Kasb.Muted,
+                modifier = Modifier.clickable { vm.go(Screen.Forgot()) }.padding(6.dp),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Text(s.noAccount, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
             Spacer(Modifier.width(6.dp))
