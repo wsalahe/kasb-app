@@ -113,6 +113,10 @@ class Api(private val base: String, private val prefs: Prefs) {
         json.decodeFromString(StatusResponse.serializer(), it)
     }
 
+    internal suspend fun refresh(): Res<RefreshResponse> = call("POST", "/auth/refresh", null, true) {
+        json.decodeFromString(RefreshResponse.serializer(), it)
+    }
+
     suspend fun me(): Res<MeResponse> = call("GET", "/me", null, true) {
         json.decodeFromString(MeResponse.serializer(), it)
     }

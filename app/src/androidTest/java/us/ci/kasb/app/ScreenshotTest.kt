@@ -561,6 +561,18 @@ class ScreenshotTest {
     }
 
     @Test
+    fun refreshResponseCarriesTheNewToken() {
+        val parsed = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(
+                us.ci.kasb.app.data.RefreshResponse.serializer(),
+                """{"status":"refreshed","token":"0123456789abcdef0123456789abcdef","expires_at":1800000000,"previous_token_expires_at":1799996400}""",
+            )
+        assertEquals("refreshed", parsed.status)
+        assertEquals("0123456789abcdef0123456789abcdef", parsed.token)
+        assertEquals(1800000000L, parsed.expiresAt)
+    }
+
+    @Test
     fun onlyARejectedTokenEndsTheSession() {
         val model = vm()
         assertTrue(model.endsSession("unauthorized"))

@@ -191,6 +191,15 @@ data class PasswordRequest(val current: String, val new: String)
 @Serializable
 data class StatusResponse(val status: String = "")
 
+// POST /api/v1/auth/refresh. The old token keeps working for an hour after this, so a failed save
+// does not sign anyone out on the spot.
+@Serializable
+internal data class RefreshResponse(
+    val status: String = "",
+    val token: String = "",
+    @SerialName("expires_at") val expiresAt: Long = 0,
+)
+
 @Serializable
 data class ErrorBody(val error: String = "", val message: String? = null)
 

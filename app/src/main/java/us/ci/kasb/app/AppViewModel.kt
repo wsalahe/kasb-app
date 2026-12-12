@@ -102,12 +102,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 signedIn = true
                 screen = Screen.Dashboard
                 loading = true
-                when (val me = api.me()) {
-                    is Api.Res.Ok -> {
-                        applyMe(me.value.user, me.value.balanceCents, me.value.points)
-                        if (loadAll()) lastSyncAt = System.currentTimeMillis()
+                // Extend the session first: a new 30-day token replaces the old one, and the old one
+                // stays valid for an hour afterwards, so a failed save costs nothing.
+                var tokenRejected = false
+                when (val fresh = api.refresh()) {
+                    is Api.Res.Ok -> if (fresh.value.token.isNotBlank()) prefs.token = fresh.value.token
+                    is Api.Res.Err -> if (endsSession(fresh.code)) {
+                        endSession(fresh.code)
+                        tokenRejected = true
                     }
-                    is Api.Res.Err -> if (endsSession(me.code)) endSession(me.code)
+                }
+                if (!tokenRejected) {
+                    when (val me = api.me()) {
+                        is Api.Res.Ok -> {
+                            applyMe(me.value.user, me.value.balanceCents, me.value.points)
+                            if (loadAll()) lastSyncAt = System.currentTimeMillis()
+                        }
+                        is Api.Res.Err -> if (endsSession(me.code)) endSession(me.code)
+                    }
                 }
                 loading = false
             } else {
