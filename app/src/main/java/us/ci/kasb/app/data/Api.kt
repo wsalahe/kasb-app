@@ -1,5 +1,7 @@
 package us.ci.kasb.app.data
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -23,8 +25,10 @@ class Api(private val base: String, private val prefs: Prefs) {
     }
     private val media = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(12, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
         .build()
 
     private suspend fun raw(method: String, path: String, body: String?, auth: Boolean): Pair<Int, String> =
@@ -36,6 +40,8 @@ class Api(private val base: String, private val prefs: Prefs) {
                 client.newCall(builder.build()).execute().use { response ->
                     Pair(response.code, response.body?.string() ?: "")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Pair(0, "")
             }
@@ -58,7 +64,12 @@ class Api(private val base: String, private val prefs: Prefs) {
         auth: Boolean,
         decode: (String) -> T,
     ): Res<T> {
-        val (status, text) = raw(method, path, body, auth)
+        var reply = raw(method, path, body, auth)
+        if (method == "GET" && (reply.first == 0 || reply.first in listOf(502, 503, 504))) {
+            delay(600)
+            reply = raw(method, path, body, auth)
+        }
+        val (status, text) = reply
         if (status in 200..299) {
             return try {
                 Res.Ok(decode(text))
@@ -125,6 +136,10 @@ class Api(private val base: String, private val prefs: Prefs) {
     suspend fun forgot(req: ForgotRequest): Res<StatusResponse> = call(
         "POST", "/auth/forgot", json.encodeToString(ForgotRequest.serializer(), req), false
     ) { json.decodeFromString(StatusResponse.serializer(), it) }
+
+    suspend fun updateUsername(username: String): Res<MeResponse> = call(
+        "PATCH", "/me", json.encodeToString(UsernameRequest.serializer(), UsernameRequest(username)), true
+    ) { json.decodeFromString(MeResponse.serializer(), it) }
 
     suspend fun changePassword(req: PasswordRequest): Res<StatusResponse> = call(
         "POST", "/me/password", json.encodeToString(PasswordRequest.serializer(), req), true

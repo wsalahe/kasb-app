@@ -194,3 +194,14 @@ data class ReleaseDto(
     val prerelease: Boolean = false,
     val assets: List<ReleaseAsset> = emptyList(),
 )
+
+@Serializable
+data class UsernameRequest(val username: String)
+
+@Serializable
+data class AccountSnapshot(
+    val tokenBinding: String,
+    val updatedAt: Long,
+    val balanceCents: Long,
+    val entries: List<LedgerEntry>,
+)

@@ -6,6 +6,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import java.security.MessageDigest
+import kotlinx.serialization.json.Json
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -32,7 +34,7 @@ class Prefs(context: Context) {
         set(value) {
             val editor = sp.edit()
             if (value == null) {
-                editor.remove("token_sealed")
+                editor.remove("token_sealed").remove("account_snapshot")
             } else {
                 try {
                     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -40,11 +42,42 @@ class Prefs(context: Context) {
                     val sealed = cipher.iv + cipher.doFinal(value.toByteArray())
                     editor.putString("token_sealed", Base64.encodeToString(sealed, Base64.NO_WRAP))
                 } catch (e: Exception) {
-                    editor.remove("token_sealed")
+                    editor.remove("token_sealed").remove("account_snapshot")
                 }
             }
             editor.apply()
         }
+
+    private fun binding(token: String): String = Base64.encodeToString(
+        MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP,
+    )
+
+    fun readSnapshot(): AccountSnapshot? {
+        val current = token ?: return null
+        val encoded = sp.getString("account_snapshot", null) ?: return null
+        return runCatching {
+            val raw = Base64.decode(encoded, Base64.NO_WRAP)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, keyStoreKey(), javax.crypto.spec.GCMParameterSpec(128, raw, 0, 12))
+            cipher.updateAAD("kasb.account-snapshot.v1".toByteArray())
+            val decoded = cipher.doFinal(raw, 12, raw.size - 12).toString(Charsets.UTF_8)
+            Json.decodeFromString(AccountSnapshot.serializer(), decoded).takeIf { it.tokenBinding == binding(current) }
+        }.getOrNull()
+    }
+
+    fun cacheSnapshot(balanceCents: Long, entries: List<LedgerEntry>) {
+        val current = token ?: return
+        runCatching {
+            val snapshot = AccountSnapshot(binding(current), System.currentTimeMillis(), balanceCents,
+                entries.take(20).map { it.copy(note = "") })
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, keyStoreKey())
+            cipher.updateAAD("kasb.account-snapshot.v1".toByteArray())
+            val bytes = Json.encodeToString(AccountSnapshot.serializer(), snapshot).toByteArray(Charsets.UTF_8)
+            val sealed = Base64.encodeToString(cipher.iv + cipher.doFinal(bytes), Base64.NO_WRAP)
+            sp.edit().putString("account_snapshot", sealed).apply()
+        }
+    }
 
     private fun keyStoreKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

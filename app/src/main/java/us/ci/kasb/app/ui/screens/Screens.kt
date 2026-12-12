@@ -918,3 +918,29 @@ fun SettingsScreen(vm: AppViewModel) {
         GhostButton(s.signOut, { vm.logout() })
     }
 }
+
+@Composable
+fun ReconnectScreen(vm: AppViewModel) {
+    val s = LocalStr.current
+    val snapshot = vm.snapshot
+    KasbScaffold(title = s.reconnectTitle, subtitle = s.reconnectBody) {
+        Spacer(Modifier.height(12.dp))
+        PrimaryButton(s.retryConnection, { vm.retrySession() }, busy = vm.busy)
+        Spacer(Modifier.height(12.dp))
+        GhostButton(s.signOut, { vm.logout() })
+        if (snapshot != null) {
+            Spacer(Modifier.height(16.dp))
+            Panel {
+                val stamp = java.text.DateFormat.getDateTimeInstance(
+                    java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT,
+                    java.util.Locale.forLanguageTag(vm.lang.code),
+                ).format(java.util.Date(snapshot.updatedAt))
+                Text(s.offlineBalance, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                Text("${s.lastUpdated}: $stamp", color = Kasb.Muted)
+                Spacer(Modifier.height(8.dp))
+                Text(money(snapshot.balanceCents), style = MaterialTheme.typography.titleLarge, color = Kasb.Text)
+                snapshot.entries.forEach { LedgerLine(it) }
+            }
+        }
+    }
+}

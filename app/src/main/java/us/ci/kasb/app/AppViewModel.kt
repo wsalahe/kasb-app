@@ -7,8 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import us.ci.kasb.app.data.AccountSnapshot
 import us.ci.kasb.app.data.Api
 import us.ci.kasb.app.data.EmailRequest
 import us.ci.kasb.app.data.LedgerEntry
@@ -44,6 +47,7 @@ sealed class Screen {
     data class Article(val slug: String) : Screen()
     data object Faq : Screen()
     data object Forgot : Screen()
+    data object Reconnect : Screen()
     data class Legal(val kind: String) : Screen()
 }
 
@@ -67,6 +71,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var wallUrl by mutableStateOf(""); private set
     var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
     var signedIn by mutableStateOf(false); private set
+    var snapshot by mutableStateOf<AccountSnapshot?>(null); private set
     var updateTag by mutableStateOf(""); private set
     var updateUrl by mutableStateOf(""); private set
 
@@ -87,8 +92,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         loadAll()
                     }
                     is Api.Res.Err -> {
-                        prefs.token = null
-                        screen = if (prefs.onboarded) Screen.Login else Screen.Onboarding
+                        if (me.status == 401) {
+                            prefs.token = null
+                            snapshot = null
+                            screen = Screen.Login
+                        } else {
+                            snapshot = prefs.readSnapshot()
+                            screen = Screen.Reconnect
+                        }
                     }
                 }
             } else {
@@ -129,6 +140,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return code
     }
 
+    fun retrySession() {
+        if (busy || screen != Screen.Reconnect) return
+        viewModelScope.launch {
+            busy = true
+            when (val me = api.me()) {
+                is Api.Res.Ok -> {
+                    applyMe(me.value.user, me.value.balanceCents, me.value.points)
+                    signedIn = true
+                    screen = Screen.Dashboard
+                    loadAll()
+                }
+                is Api.Res.Err -> if (me.status == 401) {
+                    prefs.token = null
+                    snapshot = null
+                    screen = Screen.Login
+                }
+            }
+            busy = false
+        }
+    }
+
     fun finishOnboarding() {
         prefs.onboarded = true
         error = null
@@ -144,7 +176,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun back() {
         error = null
         notice = null
-        screen = if (signedIn) Screen.Dashboard else Screen.Login
+        if (screen != Screen.Reconnect) screen = if (signedIn) Screen.Dashboard else Screen.Login
     }
 
     fun chooseLang(next: Lang) {
@@ -287,6 +319,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             api.logout()
             prefs.token = null
+            snapshot = null
             signedIn = false
             user = null
             balanceCents = 0
@@ -352,6 +385,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // every other device's token was revoked server side, and the user signs in
                     // again with the new password.
                     prefs.token = null
+                    snapshot = null
                     signedIn = false
                     user = null
                     balanceCents = 0
@@ -371,9 +405,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             busy = true
             error = null
-            when (val me = api.me()) {
+            when (val me = api.updateUsername(next.trim())) {
                 is Api.Res.Ok -> {
                     user = me.value.user
+                    referral = null
+                    val fresh = api.referral()
+                    if (fresh is Api.Res.Ok) referral = fresh.value
                     onDone()
                 }
                 is Api.Res.Err -> error = me.code
@@ -385,14 +422,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun loadAll() {
         val me = api.me()
         if (me is Api.Res.Ok) applyMe(me.value.user, me.value.balanceCents, me.value.points)
-        val balance = api.balance()
+        val (balance, entries) = coroutineScope {
+            val a = async { api.balance() }
+            val b = async { api.ledger() }
+            a.await() to b.await()
+        }
         if (balance is Api.Res.Ok) {
             balanceCents = balance.value.balanceCents
             points = balance.value.points
             minWithdrawCents = balance.value.minWithdrawCents
         }
-        val entries = api.ledger()
         if (entries is Api.Res.Ok) ledger = entries.value.entries
+        if (balance is Api.Res.Ok && entries is Api.Res.Ok && signedIn && user != null) {
+            prefs.cacheSnapshot(balance.value.balanceCents, entries.value.entries)
+            snapshot = prefs.readSnapshot()
+        }
         val offers = api.offers()
         if (offers is Api.Res.Ok) networks = offers.value.networks
         val ref = api.referral()
