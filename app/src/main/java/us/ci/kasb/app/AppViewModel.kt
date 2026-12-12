@@ -79,10 +79,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         checkForUpdate()
         viewModelScope.launch {
             delay(700)
-            when (val cfg = api.config()) {
-                is Api.Res.Ok -> minWithdrawCents = cfg.value.minWithdrawCents
-                is Api.Res.Err -> Unit
-            }
             if (prefs.token != null) {
                 when (val me = api.me()) {
                     is Api.Res.Ok -> {
@@ -104,6 +100,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } else {
                 screen = if (prefs.onboarded) Screen.Login else Screen.Onboarding
+                val cfg = api.config()
+                if (cfg is Api.Res.Ok) minWithdrawCents = cfg.value.minWithdrawCents
             }
         }
     }
@@ -144,14 +142,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (busy || screen != Screen.Reconnect) return
         viewModelScope.launch {
             busy = true
+            val token = prefs.token
             when (val me = api.me()) {
                 is Api.Res.Ok -> {
+                    if (screen != Screen.Reconnect || token != prefs.token) return@launch
                     applyMe(me.value.user, me.value.balanceCents, me.value.points)
                     signedIn = true
                     screen = Screen.Dashboard
                     loadAll()
                 }
-                is Api.Res.Err -> if (me.status == 401) {
+                is Api.Res.Err -> if (me.status == 401 && screen == Screen.Reconnect && token == prefs.token) {
                     prefs.token = null
                     snapshot = null
                     screen = Screen.Login
@@ -316,20 +316,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun logout() {
-        viewModelScope.launch {
-            api.logout()
-            prefs.token = null
-            snapshot = null
-            signedIn = false
-            user = null
-            balanceCents = 0
-            points = 0
-            ledger = emptyList()
-            networks = emptyList()
-            withdrawals = emptyList()
-            referral = null
-            screen = Screen.Login
-        }
+        val token = prefs.token
+        prefs.token = null
+        snapshot = null
+        signedIn = false
+        user = null
+        balanceCents = 0
+        points = 0
+        ledger = emptyList()
+        networks = emptyList()
+        withdrawals = emptyList()
+        referral = null
+        busy = false
+        screen = Screen.Login
+        if (token != null) viewModelScope.launch { api.logout(token) }
     }
 
     fun refresh() {
@@ -420,29 +420,44 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun loadAll() {
+        val token = prefs.token ?: return
         val me = api.me()
+        if (token != prefs.token || !signedIn) return
+        if (me is Api.Res.Err) {
+            if (me.status == 401) logout()
+            else error = me.code
+            return
+        }
         if (me is Api.Res.Ok) applyMe(me.value.user, me.value.balanceCents, me.value.points)
-        val (balance, entries) = coroutineScope {
+        coroutineScope {
             val a = async { api.balance() }
             val b = async { api.ledger() }
-            a.await() to b.await()
+            val c = async { api.offers() }
+            val d = async { api.referral() }
+            val e = async { api.withdrawals() }
+            val balance = a.await()
+            val entries = b.await()
+            if (token != prefs.token || !signedIn) return@coroutineScope
+            if (balance is Api.Res.Ok) {
+                balanceCents = balance.value.balanceCents
+                points = balance.value.points
+                minWithdrawCents = balance.value.minWithdrawCents
+            }
+            if (entries is Api.Res.Ok) ledger = entries.value.entries
+            if (balance is Api.Res.Ok && entries is Api.Res.Ok && user != null) {
+                prefs.cacheSnapshot(balance.value.balanceCents, entries.value.entries)
+                snapshot = prefs.readSnapshot()
+            } else {
+                error = "network"
+            }
+            val offers = c.await()
+            val ref = d.await()
+            val wds = e.await()
+            if (token != prefs.token || !signedIn) return@coroutineScope
+            if (offers is Api.Res.Ok) networks = offers.value.networks
+            if (ref is Api.Res.Ok) referral = ref.value
+            if (wds is Api.Res.Ok) withdrawals = wds.value.withdrawals
         }
-        if (balance is Api.Res.Ok) {
-            balanceCents = balance.value.balanceCents
-            points = balance.value.points
-            minWithdrawCents = balance.value.minWithdrawCents
-        }
-        if (entries is Api.Res.Ok) ledger = entries.value.entries
-        if (balance is Api.Res.Ok && entries is Api.Res.Ok && signedIn && user != null) {
-            prefs.cacheSnapshot(balance.value.balanceCents, entries.value.entries)
-            snapshot = prefs.readSnapshot()
-        }
-        val offers = api.offers()
-        if (offers is Api.Res.Ok) networks = offers.value.networks
-        val ref = api.referral()
-        if (ref is Api.Res.Ok) referral = ref.value
-        val wds = api.withdrawals()
-        if (wds is Api.Res.Ok) withdrawals = wds.value.withdrawals
     }
 
     // Screenshot runs need every screen filled in without touching a live account. This is the

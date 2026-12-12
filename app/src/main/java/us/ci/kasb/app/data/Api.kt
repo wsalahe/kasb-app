@@ -125,8 +125,15 @@ class Api(private val base: String, private val prefs: Prefs) {
         "POST", "/auth/login", json.encodeToString(LoginRequest.serializer(), req), false
     ) { json.decodeFromString(AuthResponse.serializer(), it) }
 
-    suspend fun logout(): Res<StatusResponse> = call("POST", "/auth/logout", null, true) {
-        json.decodeFromString(StatusResponse.serializer(), it)
+    suspend fun logout(token: String) = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(base + "/auth/logout")
+            .header("Authorization", "Bearer $token")
+            .post("".toRequestBody(media)).build()
+        try {
+            client.newCall(request).execute().close()
+        } catch (ex: java.io.IOException) {
+            // The local token is already cleared. Do not auto-retry writes.
+        }
     }
 
     suspend fun me(): Res<MeResponse> = call("GET", "/me", null, true) {
