@@ -110,3 +110,23 @@ jobs:
           name: kasb-screenshots
           path: screenshots/
           if-no-files-found: error
+
+  # A red run has two very different meanings, and the mail does not say which. This job writes
+  # that distinction into the run summary so nobody has to open the jobs to find out.
+  summary:
+    runs-on: ubuntu-latest
+    needs: [apk, screenshots]
+    if: always()
+    steps:
+      - name: Explain what a red run means
+        run: |
+          {
+            echo "### What a red run here means"
+            echo ""
+            echo "| job | result | a failure in this job means |"
+            echo "| --- | --- | --- |"
+            echo "| apk | ${{ needs.apk.result }} | the build is broken: the app did not compile, shrink or sign |"
+            echo "| screenshots | ${{ needs.screenshots.result }} | a UI test failed: the app built, but a screen or flow assertion did not hold |"
+            echo ""
+            echo "A red run is not automatically a broken build. Check which job failed."
+          } >> "$GITHUB_STEP_SUMMARY"
