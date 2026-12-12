@@ -16,6 +16,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
 import us.ci.kasb.app.AppViewModel
 import us.ci.kasb.app.Screen
@@ -135,9 +138,11 @@ fun LegalScreen(vm: AppViewModel, kind: String) {
                 if (line.isNotBlank()) {
                     Text(
                         line,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = if (arabic && translated.isNotBlank()) MaterialTheme.typography.bodyLarge
+                            else MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                        textAlign = if (arabic && translated.isNotBlank()) TextAlign.Right else TextAlign.Left,
                         color = Kasb.Muted,
-                        modifier = Modifier.padding(bottom = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                     )
                 }
             }

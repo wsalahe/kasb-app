@@ -190,6 +190,7 @@ class ScreenshotTest {
     @Test
     fun learn() {
         val model = vm()
+        model.chooseLang(Lang.EN)
         model.applyPreviewState()
         render { LearnScreen(model) }
         capture("15_learn")
@@ -198,6 +199,7 @@ class ScreenshotTest {
     @Test
     fun article() {
         val model = vm()
+        model.chooseLang(Lang.EN)
         model.applyPreviewState()
         render { ArticleScreen(model, "how-points-work") }
         capture("16_article")
@@ -206,6 +208,7 @@ class ScreenshotTest {
     @Test
     fun faq() {
         val model = vm()
+        model.chooseLang(Lang.EN)
         model.applyPreviewState()
         render { FaqScreen(model) }
         capture("17_faq")
@@ -214,6 +217,7 @@ class ScreenshotTest {
     @Test
     fun terms() {
         val model = vm()
+        model.chooseLang(Lang.EN)
         model.applyPreviewState()
         render { LegalScreen(model, "terms") }
         capture("18_terms")
@@ -237,7 +241,15 @@ class ScreenshotTest {
     @Test
     fun forgot() {
         val model = vm()
+        model.chooseLang(Lang.EN)
         render { ForgotScreen(model) }
         capture("21_forgot")
+    }
+    @Test
+    fun forgotArabic() {
+        val model = vm()
+        model.chooseLang(Lang.AR)
+        render(arabic = true) { ForgotScreen(model) }
+        capture("22_forgot_ar")
     }
 }
