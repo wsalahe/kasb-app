@@ -582,7 +582,8 @@ class ScreenshotTest {
         val model = vm()
         model.applyPreviewState(Screen.Offers)
         render { OffersScreen(model) }
-        rule.onNodeWithText("Surveys").performClick()
+        // Surveys is the first tab now, so the screen opens on it and no click is needed.
+        rule.onNodeWithText("3,200 points").assertIsDisplayed()
         capture("36_offers_reward")
     }
 
