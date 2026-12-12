@@ -349,7 +349,8 @@ class ScreenshotTest {
         assertEquals("عروض", config.tabTitle(config.tabs[0], true, "Offers"))
         assertEquals("Server subtitle", config.tabSubtitle(config.tabs[0], false, "compiled"))
         assertEquals("Start", config.label("open", false, "Open"))
-        assertEquals("Soon", config.label("unavailable", true, "مش متاح دلوقتي"))
+        assertEquals("قريب", config.label("unavailable", true, "مش متاح دلوقتي"))
+        assertEquals("Soon", config.label("unavailable", false, "Not available"))
         // Server order is kept for methods this build can collect details for, and a method it
         // cannot collect for is not offered.
         assertEquals(listOf("paypal", "vodafone_cash"), config.payoutOrder(listOf("vodafone_cash", "paypal", "bank_transfer")))
