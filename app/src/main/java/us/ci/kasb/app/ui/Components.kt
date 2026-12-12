@@ -385,7 +385,6 @@ fun QrImage(text: String, size: Int = 512, modifier: Modifier = Modifier) {
 @Composable
 fun AdBanner(slot: BannerSlot) {
     val s = LocalStr.current
-    val context = LocalContext.current
     Column(
         Modifier.fillMaxWidth().padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -396,48 +395,47 @@ fun AdBanner(slot: BannerSlot) {
             color = Kasb.Muted,
             modifier = Modifier.padding(bottom = 4.dp),
         )
-        Box(
-            Modifier.width(slot.widthDp.dp).height(slot.reserveDp.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            AndroidView(
-                modifier = Modifier.width(slot.widthDp.dp).height(slot.heightDp.dp),
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.allowFileAccess = false
-                        settings.allowContentAccess = false
-                        settings.setSupportZoom(false)
-                        settings.builtInZoomControls = false
-                        settings.loadWithOverviewMode = false
-                        settings.useWideViewPort = false
-                        webViewClient = object : WebViewClient() {
-                            private fun handle(url: Uri?): Boolean {
-                                val target = url ?: return true
-                                val ours = target.host == slot.host && target.path.orEmpty().startsWith(slot.path)
-                                if (ours) return false
-                                runCatching {
-                                    ctx.startActivity(
-                                        Intent(Intent.ACTION_VIEW, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }
-                                return true
+        // The WebView is the ad's own top level page, sized from the payload. It is never an iframe
+        // inside another page and never floats over the content: it sits in the flow, exactly where
+        // the screen places it, holding its height open while the network fills it.
+        AndroidView(
+            modifier = Modifier.width(slot.widthDp.dp).height(slot.reserveDp.dp),
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.setSupportZoom(false)
+                    settings.builtInZoomControls = false
+                    settings.loadWithOverviewMode = false
+                    settings.useWideViewPort = false
+                    webViewClient = object : WebViewClient() {
+                        private fun handle(url: Uri?): Boolean {
+                            val target = url ?: return true
+                            val ours = target.host == slot.host && target.path.orEmpty().startsWith(slot.path)
+                            if (ours) return false
+                            // A click that leaves the frame opens in the browser, not in the app.
+                            runCatching {
+                                ctx.startActivity(
+                                    Intent(Intent.ACTION_VIEW, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
                             }
-
-                            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
-                                handle(request?.url)
-
-                            @Suppress("DEPRECATION")
-                            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean =
-                                handle(url?.let { Uri.parse(it) })
+                            return true
                         }
-                        loadUrl(slot.url)
+
+                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
+                            handle(request?.url)
+
+                        @Suppress("DEPRECATION")
+                        override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean =
+                            handle(url?.let { Uri.parse(it) })
                     }
-                },
-                onRelease = { view -> runCatching { view.stopLoading(); view.destroy() } },
-            )
-        }
+                    loadUrl(slot.url)
+                }
+            },
+            onRelease = { view -> runCatching { view.stopLoading(); view.destroy() } },
+        )
     }
 }
