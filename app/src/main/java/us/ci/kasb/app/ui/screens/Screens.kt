@@ -378,17 +378,30 @@ fun DashboardScreen(vm: AppViewModel) {
                 Tile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF334155), Color(0xFF0F172A))) { vm.go(Screen.Profile) }
             }
         }
-        vm.config.ads?.takeIf { it.enabled }?.let { ads ->
+        val adsConfig = vm.config.ads?.takeIf { it.enabled }
+        if (adsConfig != null) {
+            val slot = vm.dashboardBannerSlot()
+            var filled by remember(slot?.url) { mutableStateOf<Boolean?>(null) }
             Spacer(Modifier.height(12.dp))
-            Panel(Modifier.clickable { vm.openAds() }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        ads.title.text(vm.lang.arabic).ifBlank { s.adsTitle },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Kasb.Text,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text("\u203a", style = MaterialTheme.typography.titleMedium, color = Kasb.Muted)
+            if (slot != null && filled != false) {
+                // The banner keeps its own click-through to the advertiser; the line under it is a
+                // separate way into the ads page, not a wrapper around the creative.
+                AdBanner(slot) { value -> filled = value }
+                TextButton(onClick = { vm.openAds() }) {
+                    Text(s.adsAll, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                }
+            } else {
+                // Enabled but nothing filled the slot: keep the entry point instead of a blank hole.
+                Panel(Modifier.clickable { vm.openAds() }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            adsConfig.title.text(vm.lang.arabic).ifBlank { s.adsTitle },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Kasb.Text,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text("\u203a", style = MaterialTheme.typography.titleMedium, color = Kasb.Muted)
+                    }
                 }
             }
         }

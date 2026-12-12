@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import us.ci.kasb.app.data.Api
+import us.ci.kasb.app.data.BannerSlot
 import us.ci.kasb.app.data.ConfigResponse
 import us.ci.kasb.app.data.EmailRequest
 import us.ci.kasb.app.data.DeleteAccountResult
@@ -83,6 +84,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var loading by mutableStateOf(false); private set
     var lastSyncAt by mutableStateOf(0L); private set
     private var lastSyncAttempt = 0L
+    // Debug builds only: lets the screenshot harness exercise a filled slot and an empty one
+    // without depending on what the ad network serves.
+    internal var bannerSlotOverride by mutableStateOf<BannerSlot?>(null)
     private var checkingVersion = false
     private var started = false
 
@@ -377,6 +381,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refresh() = sync(force = true)
+
+    // The dashboard slot: the payload's own gate, or the harness override in a debug build.
+    fun dashboardBannerSlot(): BannerSlot? {
+        val override = if (BuildConfig.DEBUG) bannerSlotOverride else null
+        return override ?: config.bannerFor("dashboard", "end_of_content")
+    }
 
     fun openAds() {
         error = null

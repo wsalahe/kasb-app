@@ -70,6 +70,9 @@ data class AppAdBanner(
     @SerialName("height_dp") val heightDp: Int = 250,
     @SerialName("reserve_height_dp") val reserveHeightDp: Int = 270,
     @SerialName("never_on") val neverOn: List<String> = emptyList(),
+    // Two ways the server can allow the dashboard slot: add "dashboard" to screens or placements,
+    // or send this flag. Either one is enough, and neither invents a placement the server did not.
+    val dashboard: Boolean = false,
 )
 
 @Serializable
@@ -113,7 +116,10 @@ data class RemoteConfig(
         val banner = ads?.banner ?: return null
         if (!banner.enabled) return null
         if (screen in banner.neverOn) return null
-        if (banner.screens.isNotEmpty() && screen !in banner.screens) return null
+        val listed = screen in banner.screens || banner.placements.any { it.screen == screen }
+        val dashboardAllowed = screen == "dashboard" && banner.dashboard
+        if (!listed && !dashboardAllowed) return null
+        if (!listed && banner.screens.isNotEmpty() && screen != "dashboard") return null
         val positions = banner.placements.filter { it.screen == screen }.map { it.position }
         val allowed = if (positions.isEmpty()) listOf(banner.position) else positions
         if (position !in allowed) return null

@@ -191,6 +191,44 @@ class ScreenshotTest {
         capture("33_learn_ad")
     }
 
+    private fun fixtureSlot(url: String) = us.ci.kasb.app.data.BannerSlot(
+        url = url,
+        host = "kasb.us.ci",
+        path = "/ad-slot",
+        widthDp = 300,
+        heightDp = 250,
+        reserveDp = 270,
+    )
+
+    // Fixture creative: a local image, not a real ad. It exists so the filled layout can be seen
+    // without depending on what the network serves during a test run.
+    private fun filledFixture(): String =
+        "data:text/html,<html><body style='margin:0'>" +
+            "<img src=\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='250'>" +
+            "<rect width='300' height='250' fill='%2315151c'/>" +
+            "<text x='150' y='130' fill='%23ffffff' font-family='sans-serif' font-size='16' text-anchor='middle'>Test creative</text>" +
+            "</svg>\" width='300' height='250'></body></html>"
+
+    @Test
+    fun dashboardBannerFilled() {
+        val model = vm()
+        model.applyPreviewState()
+        model.bannerSlotOverride = fixtureSlot(filledFixture())
+        render { DashboardScreen(model) }
+        Thread.sleep(5000)
+        capture("34_dashboard_banner_filled")
+    }
+
+    @Test
+    fun dashboardBannerFallsBackWhenTheSlotStaysEmpty() {
+        val model = vm()
+        model.applyPreviewState()
+        model.bannerSlotOverride = fixtureSlot("data:text/html,<html><body></body></html>")
+        render { DashboardScreen(model) }
+        Thread.sleep(6000)
+        capture("35_dashboard_banner_fallback")
+    }
+
     @Test
     fun adsScreen() {
         val model = vm()
@@ -460,6 +498,19 @@ class ScreenshotTest {
             bannerPayload.copy(app = bannerPayload.app?.copy(ads = bannerPayload.app?.ads?.copy(banner = bannerPayload.app?.ads?.banner?.copy(enabled = false)))),
         )
         assertEquals(null, bannerOff.bannerFor("learn", "end_of_content"))
+        // The dashboard slot needs its own permission from the payload: a dashboard placement or
+        // the dashboard flag. Without either, the dashboard keeps its plain row.
+        assertEquals(null, withBanner.bannerFor("dashboard", "end_of_content"))
+        val dashboardBanner = us.ci.kasb.app.data.RemoteConfig.from(
+            bannerPayload.copy(
+                app = bannerPayload.app?.copy(
+                    ads = bannerPayload.app?.ads?.copy(
+                        banner = bannerPayload.app?.ads?.banner?.copy(dashboard = true),
+                    ),
+                ),
+            ),
+        )
+        assertTrue(dashboardBanner.bannerFor("dashboard", "end_of_content") != null)
     }
 
     @Test

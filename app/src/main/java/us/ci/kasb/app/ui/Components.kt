@@ -383,8 +383,9 @@ fun QrImage(text: String, size: Int = 512, modifier: Modifier = Modifier) {
 // unit; the app never draws an ad and never covers the screen with one. A click that leaves the
 // frame opens in the browser, not inside the app.
 @Composable
-fun AdBanner(slot: BannerSlot) {
+fun AdBanner(slot: BannerSlot, onFill: ((Boolean) -> Unit)? = null) {
     val s = LocalStr.current
+    val currentOnFill by rememberUpdatedState(onFill)
     Column(
         Modifier.fillMaxWidth().padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -401,7 +402,27 @@ fun AdBanner(slot: BannerSlot) {
         AndroidView(
             modifier = Modifier.width(slot.widthDp.dp).height(slot.reserveDp.dp),
             factory = { ctx ->
-                WebView(ctx).apply {
+                val view = WebView(ctx)
+                var settled = false
+                var probes = 0
+                fun finish(filled: Boolean) {
+                    if (settled) return
+                    settled = true
+                    currentOnFill?.invoke(filled)
+                }
+                fun probe() {
+                    if (settled) return
+                    view.evaluateJavascript(FILL_PROBE_JS) { raw ->
+                        if (settled) return@evaluateJavascript
+                        if (raw != null && raw.contains("\"filled\":true")) {
+                            finish(true)
+                        } else {
+                            probes += 1
+                            if (probes >= 3) finish(false) else view.postDelayed({ probe() }, 1300)
+                        }
+                    }
+                }
+                view.apply {
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
@@ -431,11 +452,54 @@ fun AdBanner(slot: BannerSlot) {
                         @Suppress("DEPRECATION")
                         override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean =
                             handle(url?.let { Uri.parse(it) })
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            super.onPageFinished(view, url)
+                            if (currentOnFill != null) view?.postDelayed({ probe() }, 700)
+                        }
+
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: android.webkit.WebResourceError?,
+                        ) {
+                            finish(false)
+                        }
                     }
                     loadUrl(slot.url)
                 }
+                view
             },
             onRelease = { view -> runCatching { view.stopLoading(); view.destroy() } },
         )
     }
 }
+
+// Says whether the slot actually shows something. It looks at the frame's own text and images, and
+// inside a same-origin child frame, because a unit that fails to fill often leaves an empty frame or
+// the word "undefined" behind. Nothing here decides what an ad is: it only answers "is this hole
+// filled", so a caller can fall back to something useful instead of showing an empty box.
+private const val FILL_PROBE_JS = """(function(){
+  try {
+    var text = (document.body && document.body.innerText || '').trim();
+    if (!text) {
+      var frames = document.querySelectorAll('iframe');
+      for (var i = 0; i < frames.length; i++) {
+        try {
+          var doc = frames[i].contentDocument;
+          var t = (doc && doc.body && doc.body.innerText || '').trim();
+          if (t) { text = t; break; }
+        } catch (e) {}
+      }
+    }
+    var imgs = 0;
+    var list = document.images || [];
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].naturalWidth > 20 && list[j].naturalHeight > 20) imgs++;
+    }
+    var filled = imgs > 0 || (text.length > 0 && text.toLowerCase() !== 'undefined');
+    return JSON.stringify({filled: filled, imgs: imgs, text: text.slice(0, 40)});
+  } catch (e) {
+    return JSON.stringify({filled: false, imgs: 0, text: ''});
+  }
+})()"""
