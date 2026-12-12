@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -206,7 +207,7 @@ fun SignupScreen(vm: AppViewModel) {
     var email by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var dob by remember { mutableStateOf("") }
+    var dob by rememberSaveable { mutableStateOf("") }
     var country by remember { mutableStateOf("EG") }
     var phone by remember { mutableStateOf("") }
     var invite by remember { mutableStateOf(vm.pendingInvite) }
@@ -220,7 +221,7 @@ fun SignupScreen(vm: AppViewModel) {
         Spacer(Modifier.height(14.dp))
         KasbField(s.password, password, { password = it }, password = true, hint = s.passwordHint)
         Spacer(Modifier.height(14.dp))
-        KasbField(s.dateOfBirth, dob, { dob = it }, placeholder = s.dateOfBirthHint)
+        BirthDateField(dob, { dob = it }, arabic = s === us.ci.kasb.app.ui.StrAr)
         Spacer(Modifier.height(14.dp))
         KasbField(s.country, country, { country = it })
         Spacer(Modifier.height(14.dp))
@@ -233,7 +234,7 @@ fun SignupScreen(vm: AppViewModel) {
             Text(s.ageConfirm, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
         }
         Spacer(Modifier.height(18.dp))
-        PrimaryButton(s.signUp, { vm.signup(email, username, password, dob, country, phone, invite, ageOk) }, busy = vm.busy)
+        PrimaryButton(s.signUp, { vm.signup(email, username, password, dob, country, phone, invite, ageOk) }, enabled = dob.isNotBlank(), busy = vm.busy)
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Text(s.haveAccount, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)

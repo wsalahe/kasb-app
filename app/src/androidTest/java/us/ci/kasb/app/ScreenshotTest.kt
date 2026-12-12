@@ -5,6 +5,17 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
+import android.widget.DatePicker
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -251,5 +262,44 @@ class ScreenshotTest {
         model.chooseLang(Lang.AR)
         render(arabic = true) { ForgotScreen(model) }
         capture("22_forgot_ar")
+    }
+    @Test
+    fun signupDatePickerRestoresSelection() {
+        val model = vm()
+        model.chooseLang(Lang.EN)
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent {
+            CompositionLocalProvider(LocalStr provides StrEn, LocalLayoutDirection provides LayoutDirection.Ltr) {
+                KasbTheme(arabic = false) { SignupScreen(model) }
+            }
+        }
+        rule.onNodeWithText("Choose date of birth").performClick()
+        onView(isAssignableFrom(DatePicker::class.java)).check { view, exception ->
+            if (exception != null) throw exception
+            val picker = view as DatePicker
+            val todayUtc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+            assertEquals(todayUtc.get(java.util.Calendar.YEAR) - 25, picker.year)
+            val maximum = java.util.Calendar.getInstance().apply { timeInMillis = picker.maxDate }
+            todayUtc.add(java.util.Calendar.YEAR, -18)
+            assertEquals(todayUtc.get(java.util.Calendar.YEAR), maximum.get(java.util.Calendar.YEAR))
+            assertEquals(todayUtc.get(java.util.Calendar.MONTH), maximum.get(java.util.Calendar.MONTH))
+            assertEquals(todayUtc.get(java.util.Calendar.DAY_OF_MONTH), maximum.get(java.util.Calendar.DAY_OF_MONTH))
+            assertTrue(picker.isShown)
+            picker.updateDate(2000, 1, 29)
+        }
+        capture("23_signup_date_picker")
+        onView(withId(android.R.id.button1)).perform(click())
+        rule.onNodeWithText("Date of birth: 29 Feb 2000").assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("Date of birth: 29 Feb 2000").assertIsDisplayed()
+        rule.onNodeWithText("Date of birth: 29 Feb 2000").performClick()
+        onView(isAssignableFrom(DatePicker::class.java)).check { view, exception ->
+            if (exception != null) throw exception
+            val picker = view as DatePicker
+            assertEquals(2000, picker.year)
+            assertEquals(1, picker.month)
+            assertEquals(29, picker.dayOfMonth)
+        }
+        onView(withId(android.R.id.button2)).perform(click())
     }
 }
