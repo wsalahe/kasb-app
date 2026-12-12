@@ -174,3 +174,17 @@ data class StatusResponse(val status: String = "")
 
 @Serializable
 data class ErrorBody(val error: String = "", val message: String? = null)
+
+@Serializable
+data class ReleaseAsset(
+    val name: String = "",
+    @SerialName("browser_download_url") val downloadUrl: String = "",
+)
+
+@Serializable
+data class ReleaseDto(
+    @SerialName("tag_name") val tagName: String = "",
+    @SerialName("html_url") val htmlUrl: String = "",
+    val prerelease: Boolean = false,
+    val assets: List<ReleaseAsset> = emptyList(),
+)

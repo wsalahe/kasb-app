@@ -51,6 +51,7 @@ import us.ci.kasb.app.Screen
 import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.NetworkDto
 import us.ci.kasb.app.data.WithdrawalDto
+import us.ci.kasb.app.reward.RewardVideo
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
 import us.ci.kasb.app.ui.Kasb
@@ -282,6 +283,7 @@ private fun LedgerLine(entry: LedgerEntry) {
 @Composable
 fun DashboardScreen(vm: AppViewModel) {
     val s = LocalStr.current
+    val context = LocalContext.current
     KasbScaffold(
         title = "Kasb",
         subtitle = s.tagline,
@@ -291,6 +293,16 @@ fun DashboardScreen(vm: AppViewModel) {
             }
         },
     ) {
+        if (vm.updateTag.isNotEmpty()) {
+            Panel(Modifier.padding(bottom = 12.dp)) {
+                Text(s.updateAvailable, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                Text(vm.updateTag, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton(s.updateNow, {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(vm.updateUrl)))
+                })
+            }
+        }
         Messages(vm)
         Panel {
             Text(s.availableToWithdraw, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
@@ -328,6 +340,16 @@ fun DashboardScreen(vm: AppViewModel) {
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
                 Tile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF3B82F6), Color(0xFF1E3A8A))) { vm.go(Screen.Referral) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth()) {
+            Box(Modifier.weight(1f)) {
+                Tile(s.videos, s.videosSub, listOf(Color(0xFFE879F9), Color(0xFF7E22CE))) { vm.go(Screen.Offers) }
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f)) {
+                Tile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF334155), Color(0xFF0F172A))) { vm.go(Screen.Profile) }
             }
         }
         SectionTitle(s.recentActivity)
@@ -387,11 +409,37 @@ private fun NetworkCard(net: NetworkDto, onOpen: () -> Unit) {
 fun OffersScreen(vm: AppViewModel) {
     val s = LocalStr.current
     var tab by remember { mutableIntStateOf(0) }
-    KasbScaffold(title = if (tab == 0) s.offersTitle else s.surveysTitle, onBack = { vm.back() }) {
+    val title = when (tab) {
+        0 -> s.offersTitle
+        1 -> s.surveysTitle
+        else -> s.videosTitle
+    }
+    KasbScaffold(title = title, onBack = { vm.back() }) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
             TabPill(s.offers, tab == 0, Modifier.weight(1f)) { tab = 0 }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             TabPill(s.surveys, tab == 1, Modifier.weight(1f)) { tab = 1 }
+            Spacer(Modifier.width(8.dp))
+            TabPill(s.videos, tab == 2, Modifier.weight(1f)) { tab = 2 }
+        }
+        if (tab == 2) {
+            Text(s.videosSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+            Spacer(Modifier.height(14.dp))
+            Messages(vm)
+            // Videos come only from a registered reward-video network. With none registered there
+            // is no player and no promise: just the honest empty state.
+            if (!RewardVideo.hasAny()) {
+                Panel {
+                    Text(s.videosEmpty, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                    Spacer(Modifier.height(6.dp))
+                    Text(s.videosEmptyBody, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+                }
+            } else {
+                Panel {
+                    Text(s.videosSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+                }
+            }
+            return@KasbScaffold
         }
         Text(if (tab == 0) s.offersSub else s.surveysSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
         Spacer(Modifier.height(14.dp))

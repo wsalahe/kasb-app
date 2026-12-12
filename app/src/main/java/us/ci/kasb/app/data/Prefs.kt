@@ -22,6 +22,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("onboarded", false)
         set(value) { sp.edit().putBoolean("onboarded", value).apply() }
 
+    var lastUpdatePrompt: String
+        get() = sp.getString("last_update_prompt", "") ?: ""
+        set(value) { sp.edit().putString("last_update_prompt", value).apply() }
+
     var pendingInvite: String
         get() = sp.getString("invite", "") ?: ""
         set(value) { sp.edit().putString("invite", value).apply() }

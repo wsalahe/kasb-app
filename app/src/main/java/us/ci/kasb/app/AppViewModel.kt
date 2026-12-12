@@ -60,8 +60,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var wallUrl by mutableStateOf(""); private set
     var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
     var signedIn by mutableStateOf(false); private set
+    var updateTag by mutableStateOf(""); private set
+    var updateUrl by mutableStateOf(""); private set
 
     fun start() {
+        checkForUpdate()
         viewModelScope.launch {
             delay(700)
             when (val cfg = api.config()) {
@@ -85,6 +88,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 screen = if (prefs.onboarded) Screen.Login else Screen.Onboarding
             }
         }
+    }
+
+    // The update check compares dotted numeric versions, not strings: "1.10.0" beats "1.9.0", a
+    // leading "v" is ignored, and anything unparseable counts as zero. It offers an update only
+    // when the release is newer, carries an APK asset, is not a prerelease, and has not already
+    // been offered for this same tag on this install. A failed check is silent, so no loop.
+    fun checkForUpdate() {
+        viewModelScope.launch {
+            val result = api.latestRelease()
+            if (result !is Api.Res.Ok) return@launch
+            val release = result.value
+            if (release.prerelease) return@launch
+            val apk = release.assets.firstOrNull { it.name.endsWith(".apk") } ?: return@launch
+            val remote = versionCode(release.tagName)
+            val installed = versionCode(BuildConfig.VERSION_NAME)
+            if (remote <= installed) return@launch
+            if (prefs.lastUpdatePrompt == release.tagName) return@launch
+            prefs.lastUpdatePrompt = release.tagName
+            updateTag = release.tagName
+            updateUrl = apk.downloadUrl.ifBlank { release.htmlUrl }
+        }
+    }
+
+    private fun versionCode(version: String): Int {
+        val parts = version.trim().removePrefix("v").split(".", "-", "+", " ")
+        var code = 0
+        for (i in 0..2) {
+            val piece = parts.getOrNull(i)?.takeWhile { it.isDigit() } ?: ""
+            val number = piece.toIntOrNull() ?: 0
+            code = code * 1000 + number.coerceIn(0, 999)
+        }
+        return code
     }
 
     fun finishOnboarding() {

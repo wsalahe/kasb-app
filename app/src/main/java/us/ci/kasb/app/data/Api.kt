@@ -69,6 +69,31 @@ class Api(private val base: String, private val prefs: Prefs) {
         return Res.Err(errorCode(status, text), status)
     }
 
+    // The update check talks to GitHub, not to Kasb, and it is allowed to fail silently.
+    suspend fun latestRelease(): Res<ReleaseDto> = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url("https://api.github.com/repos/wsalahe/kasb-app/releases/latest")
+                .header("Accept", "application/vnd.github+json")
+                .get()
+                .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Res.Err("http_${response.code}", response.code)
+                } else {
+                    val body = response.body?.string() ?: ""
+                    try {
+                        Res.Ok(json.decodeFromString(ReleaseDto.serializer(), body))
+                    } catch (e: Exception) {
+                        Res.Err("parse", response.code)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Res.Err("network", 0)
+        }
+    }
+
     suspend fun config(): Res<ConfigResponse> = call("GET", "/config", null, false) {
         json.decodeFromString(ConfigResponse.serializer(), it)
     }
