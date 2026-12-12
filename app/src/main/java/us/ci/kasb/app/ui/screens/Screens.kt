@@ -510,7 +510,7 @@ fun OffersScreen(vm: AppViewModel) {
     val arabic = vm.lang.arabic
     // Tabs, their filters, their labels and their empty states all come from the server. The
     // compiled three are used only when the payload carries none.
-    val tabs = vm.config.tabs.ifEmpty { defaultTabs(s) }
+    val tabs = vm.config.orderedTabs(vm.config.tabs.ifEmpty { defaultTabs(s) })
     var selected by remember { mutableIntStateOf(0) }
     val index = selected.coerceIn(0, tabs.lastIndex)
     val tab = tabs[index]
@@ -582,7 +582,7 @@ fun OffersScreen(vm: AppViewModel) {
                     openLabel = vm.config.label("open", arabic, s.open),
                     unavailableLabel = vm.config.label("unavailable", arabic, s.unavailable),
                     pointsLabel = s.points,
-                ) { vm.openWall(net.slug, net.name, net.external) }
+                ) { vm.openWall(net.slug, net.name, net.external, net.wallUrl) }
             }
         }
     }
@@ -598,14 +598,6 @@ private fun networksFor(tab: AppTab, all: List<NetworkDto>): List<NetworkDto> {
 // Used only when the server sends no tabs at all, so the screen still works offline.
 private fun defaultTabs(s: Str): List<AppTab> = listOf(
     AppTab(
-        key = "offers", type = "networks",
-        filter = TabFilter(excludeKinds = listOf("surveys")),
-        label = Localized(s.offers, s.offers),
-        title = Localized(s.offersTitle, s.offersTitle),
-        subtitle = Localized(s.offersSub, s.offersSub),
-        empty = Localized(s.noOffers, s.noOffers),
-    ),
-    AppTab(
         key = "surveys", type = "networks",
         filter = TabFilter(includeKinds = listOf("surveys")),
         label = Localized(s.surveys, s.surveys),
@@ -620,6 +612,14 @@ private fun defaultTabs(s: Str): List<AppTab> = listOf(
         subtitle = Localized(s.videosSub, s.videosSub),
         empty = Localized(s.videosEmpty, s.videosEmpty),
         emptyBody = Localized(s.videosEmptyBody, s.videosEmptyBody),
+    ),
+    AppTab(
+        key = "offers", type = "networks",
+        filter = TabFilter(excludeKinds = listOf("surveys")),
+        label = Localized(s.offers, s.offers),
+        title = Localized(s.offersTitle, s.offersTitle),
+        subtitle = Localized(s.offersSub, s.offersSub),
+        empty = Localized(s.noOffers, s.noOffers),
     ),
 )
 

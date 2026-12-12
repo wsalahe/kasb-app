@@ -393,11 +393,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Ads
     }
 
-    fun openWall(slug: String, title: String, external: Boolean = false) {
+    fun openWall(slug: String, title: String, external: Boolean = false, knownUrl: String = "") {
         error = null
         if (external) {
             // The network needs the phone's own browser: it has to follow redirects and set cookies
-            // that an in-app frame cannot carry. The app only resolves the URL and hands it over.
+            // that an in-app frame cannot carry. If the offers list already handed us the URL, use
+            // it and make no second call, which removes a failure point for no loss.
+            if (knownUrl.startsWith("https://")) {
+                if (!openExternally(knownUrl)) error = "no_browser"
+                return
+            }
             viewModelScope.launch {
                 when (val result = api.wall(slug)) {
                     is Api.Res.Ok -> {

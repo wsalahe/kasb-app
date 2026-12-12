@@ -561,6 +561,23 @@ class ScreenshotTest {
     }
 
     @Test
+    fun tabsAreOrderedSurveysVideosOffers() {
+        val tabs = listOf(
+            us.ci.kasb.app.data.AppTab(key = "offers"),
+            us.ci.kasb.app.data.AppTab(key = "surveys"),
+            us.ci.kasb.app.data.AppTab(key = "videos"),
+        )
+        val ordered = us.ci.kasb.app.data.RemoteConfig.EMPTY.orderedTabs(tabs)
+        assertEquals(listOf("surveys", "videos", "offers"), ordered.map { it.key })
+        // A tab the app does not know keeps its place after the known ones instead of vanishing.
+        val withExtra = tabs + us.ci.kasb.app.data.AppTab(key = "games")
+        assertEquals(
+            listOf("surveys", "videos", "offers", "games"),
+            us.ci.kasb.app.data.RemoteConfig.EMPTY.orderedTabs(withExtra).map { it.key },
+        )
+    }
+
+    @Test
     fun offersCardShowsTheServerReward() {
         val model = vm()
         model.applyPreviewState(Screen.Offers)

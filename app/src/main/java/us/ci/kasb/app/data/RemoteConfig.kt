@@ -151,6 +151,16 @@ data class RemoteConfig(
         return host + path
     }
 
+    // The order he asked for. It is a display order only: the payload still decides which tabs
+    // exist, their labels, their filters and their empty states. A key we do not know keeps its
+    // relative place after the known ones.
+    fun orderedTabs(tabs: List<AppTab>): List<AppTab> {
+        val known = listOf("surveys", "videos", "offers")
+        return tabs.sortedWith(
+            compareBy({ known.indexOf(it.key).let { i -> if (i < 0) known.size else i } }, { tabs.indexOf(it) }),
+        )
+    }
+
     fun label(key: String, arabic: Boolean, fallback: String): String =
         labels[key]?.text(arabic)?.takeIf { it.isNotBlank() } ?: fallback
 
