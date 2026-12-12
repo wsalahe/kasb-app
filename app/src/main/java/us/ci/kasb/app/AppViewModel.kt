@@ -366,6 +366,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Screenshot runs need every screen filled in without touching a live account. This is the
     // only place sample values enter the app, and it is never called from the normal flow.
     fun applyPreviewState(screenToShow: Screen = Screen.Dashboard) {
+        // Debug builds only. A release APK carries this function but it does nothing, so sample
+        // data can never reach a real user's screen.
+        if (!BuildConfig.DEBUG) return
         user = UserDto(
             id = 42,
             email = "waleed@example.com",
@@ -386,11 +389,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             LedgerEntry(2, "offer_credit", 150, 1500, "AdGem", 1797070000),
             LedgerEntry(3, "withdrawal_hold", -1500, -15000, "paypal", 1797060000),
         )
+        // The same shape the API returns today: CPX is the only network in the table that is
+        // enabled, and it has no wall URL until its publisher review clears, so nothing here is
+        // presented as open. AdGem and Lootably are deliberately absent: neither is available.
         networks = listOf(
-            NetworkDto("cpx", "CPX Research", "surveys", true, "https://offers.cpx-research.com/"),
-            NetworkDto("adgem", "AdGem", "installs", true, "https://wall.adgem.com/"),
-            NetworkDto("lootably", "Lootably", "offerwall", true, "https://lootably.com/"),
-            NetworkDto("bitlabs", "BitLabs", "surveys", false, ""),
+            NetworkDto("cpx", "CPX Research", "surveys", false, ""),
         )
         withdrawals = listOf(
             WithdrawalDto(1, 1500, 15000, "paypal", "PayPal waleed@example.com", "pending", "", 1797060000, 0),
