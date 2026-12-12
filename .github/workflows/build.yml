@@ -106,16 +106,11 @@ jobs:
             gradle --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
             mkdir -p screenshots
             adb shell ls -la /sdcard/Pictures/Kasb || true
-            adb pull /sdcard/Pictures/Kasb/. ./screenshots || true
-            if [ -z "$(ls -A screenshots 2>/dev/null)" ]; then
-              for f in $(adb shell run-as us.ci.kasb.app ls files/screenshots | tr -d '\r'); do
-                adb exec-out run-as us.ci.kasb.app cat "files/screenshots/$f" > "screenshots/$f"
-              done
-            fi
+            adb pull /sdcard/Pictures/Kasb/. ./screenshots
             ls -la screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: kasb-screenshots
           path: screenshots/
-          if-no-files-found: warn
+          if-no-files-found: error
