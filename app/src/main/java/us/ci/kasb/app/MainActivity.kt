@@ -3,10 +3,12 @@ package us.ci.kasb.app
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,6 +45,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         vm.handleDeepLink(intent?.data)
         setContent {
             val arabic = vm.lang.arabic
@@ -52,7 +55,9 @@ class MainActivity : ComponentActivity() {
             ) {
                 KasbTheme(arabic = arabic) {
                     Surface(Modifier.fillMaxSize(), color = Kasb.Ink) {
-                        AppVersionGate(vm.updateGate, onRetry = vm::checkForUpdate) { KasbApp(vm) }
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            AppVersionGate(vm.updateGate, onRetry = vm::checkForUpdate) { KasbApp(vm) }
+                        }
                     }
                 }
             }

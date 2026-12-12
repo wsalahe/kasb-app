@@ -9,12 +9,12 @@ val hasKeystore = keystorePath != null && file(keystorePath).exists()
 
 android {
     namespace = "us.ci.kasb.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "us.ci.kasb.app"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 10202
         versionName = "1.2.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
