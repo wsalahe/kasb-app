@@ -1,0 +1,84 @@
+package us.ci.kasb.app
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import us.ci.kasb.app.ui.Kasb
+import us.ci.kasb.app.ui.KasbTheme
+import us.ci.kasb.app.ui.LocalStr
+import us.ci.kasb.app.ui.StrAr
+import us.ci.kasb.app.ui.StrEn
+import us.ci.kasb.app.ui.screens.DashboardScreen
+import us.ci.kasb.app.ui.screens.LedgerScreen
+import us.ci.kasb.app.ui.screens.LoginScreen
+import us.ci.kasb.app.ui.screens.OffersScreen
+import us.ci.kasb.app.ui.screens.OnboardingScreen
+import us.ci.kasb.app.ui.screens.ProfileScreen
+import us.ci.kasb.app.ui.screens.ReferralScreen
+import us.ci.kasb.app.ui.screens.SettingsScreen
+import us.ci.kasb.app.ui.screens.SignupScreen
+import us.ci.kasb.app.ui.screens.SplashScreen
+import us.ci.kasb.app.ui.screens.VerifyScreen
+import us.ci.kasb.app.ui.screens.WallScreen
+import us.ci.kasb.app.ui.screens.WithdrawScreen
+
+class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        vm.handleDeepLink(intent?.data)
+        setContent {
+            val arabic = vm.lang.arabic
+            CompositionLocalProvider(
+                LocalStr provides if (arabic) StrAr else StrEn,
+                LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
+                KasbTheme(arabic = arabic) {
+                    Surface(Modifier.fillMaxSize(), color = Kasb.Ink) {
+                        KasbApp(vm)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        vm.handleDeepLink(intent.data)
+    }
+}
+
+@Composable
+fun KasbApp(vm: AppViewModel) {
+    LaunchedEffect(Unit) { vm.start() }
+    val screen = vm.screen
+    BackHandler(enabled = screen !is Screen.Splash && screen !is Screen.Onboarding) { vm.back() }
+    when (screen) {
+        is Screen.Splash -> SplashScreen()
+        is Screen.Onboarding -> OnboardingScreen(vm)
+        is Screen.Login -> LoginScreen(vm)
+        is Screen.Signup -> SignupScreen(vm)
+        is Screen.Verify -> VerifyScreen(vm, screen.email)
+        is Screen.Dashboard -> DashboardScreen(vm)
+        is Screen.Offers -> OffersScreen(vm)
+        is Screen.Wall -> WallScreen(vm, screen.slug, screen.title)
+        is Screen.Withdraw -> WithdrawScreen(vm)
+        is Screen.Referral -> ReferralScreen(vm)
+        is Screen.Profile -> ProfileScreen(vm)
+        is Screen.Settings -> SettingsScreen(vm)
+        is Screen.Ledger -> LedgerScreen(vm)
+    }
+}

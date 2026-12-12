@@ -1,0 +1,320 @@
+package us.ci.kasb.app
+
+import android.app.Application
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import us.ci.kasb.app.data.Api
+import us.ci.kasb.app.data.EmailRequest
+import us.ci.kasb.app.data.LedgerEntry
+import us.ci.kasb.app.data.LoginRequest
+import us.ci.kasb.app.data.NetworkDto
+import us.ci.kasb.app.data.Prefs
+import us.ci.kasb.app.data.ReferralResponse
+import us.ci.kasb.app.data.SignupRequest
+import us.ci.kasb.app.data.UserDto
+import us.ci.kasb.app.data.VerifyRequest
+import us.ci.kasb.app.data.WithdrawRequest
+import us.ci.kasb.app.data.WithdrawalDto
+import us.ci.kasb.app.ui.Lang
+import kotlin.math.roundToLong
+
+sealed class Screen {
+    data object Splash : Screen()
+    data object Onboarding : Screen()
+    data object Login : Screen()
+    data object Signup : Screen()
+    data class Verify(val email: String) : Screen()
+    data object Dashboard : Screen()
+    data object Offers : Screen()
+    data class Wall(val slug: String, val title: String) : Screen()
+    data object Withdraw : Screen()
+    data object Referral : Screen()
+    data object Profile : Screen()
+    data object Settings : Screen()
+    data object Ledger : Screen()
+}
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val prefs = Prefs(app)
+    private val api = Api(BuildConfig.API_BASE, prefs)
+
+    var lang by mutableStateOf(Lang.from(prefs.lang)); private set
+    var screen by mutableStateOf<Screen>(Screen.Splash); private set
+    var busy by mutableStateOf(false); private set
+    var error by mutableStateOf<String?>(null); private set
+    var notice by mutableStateOf<String?>(null); private set
+    var user by mutableStateOf<UserDto?>(null); private set
+    var balanceCents by mutableStateOf(0L); private set
+    var points by mutableStateOf(0L); private set
+    var minWithdrawCents by mutableStateOf(1500L); private set
+    var ledger by mutableStateOf<List<LedgerEntry>>(emptyList()); private set
+    var networks by mutableStateOf<List<NetworkDto>>(emptyList()); private set
+    var withdrawals by mutableStateOf<List<WithdrawalDto>>(emptyList()); private set
+    var referral by mutableStateOf<ReferralResponse?>(null); private set
+    var wallUrl by mutableStateOf(""); private set
+    var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
+    var signedIn by mutableStateOf(false); private set
+
+    fun start() {
+        viewModelScope.launch {
+            delay(700)
+            when (val cfg = api.config()) {
+                is Api.Res.Ok -> minWithdrawCents = cfg.value.minWithdrawCents
+                is Api.Res.Err -> Unit
+            }
+            if (prefs.token != null) {
+                when (val me = api.me()) {
+                    is Api.Res.Ok -> {
+                        applyMe(me.value.user, me.value.balanceCents, me.value.points)
+                        signedIn = true
+                        screen = Screen.Dashboard
+                        loadAll()
+                    }
+                    is Api.Res.Err -> {
+                        prefs.token = null
+                        screen = if (prefs.onboarded) Screen.Login else Screen.Onboarding
+                    }
+                }
+            } else {
+                screen = if (prefs.onboarded) Screen.Login else Screen.Onboarding
+            }
+        }
+    }
+
+    fun finishOnboarding() {
+        prefs.onboarded = true
+        error = null
+        screen = Screen.Login
+    }
+
+    fun go(next: Screen) {
+        error = null
+        notice = null
+        screen = next
+    }
+
+    fun back() {
+        error = null
+        notice = null
+        screen = if (signedIn) Screen.Dashboard else Screen.Login
+    }
+
+    fun setLang(next: Lang) {
+        lang = next
+        prefs.lang = next.code
+    }
+
+    fun clearMessages() {
+        error = null
+        notice = null
+    }
+
+    fun setInvite(code: String) {
+        pendingInvite = code
+        prefs.pendingInvite = code
+    }
+
+    fun handleDeepLink(uri: Uri?) {
+        if (uri == null) return
+        val segment = uri.lastPathSegment ?: return
+        if (uri.path?.startsWith("/install") == true && segment.isNotBlank()) setInvite(segment)
+    }
+
+    fun signup(
+        email: String,
+        username: String,
+        password: String,
+        dob: String,
+        country: String,
+        phone: String,
+        invite: String,
+        ageConfirmed: Boolean,
+    ) {
+        if (!ageConfirmed) {
+            error = "agree_required"
+            return
+        }
+        viewModelScope.launch {
+            busy = true
+            error = null
+            val request = SignupRequest(
+                email = email.trim(),
+                username = username.trim(),
+                password = password,
+                dob = dob.trim(),
+                country = country.trim().uppercase().ifBlank { "EG" },
+                phone = phone.trim(),
+                invite = invite.trim().uppercase(),
+                deviceToken = prefs.deviceToken,
+                deviceFp = prefs.deviceFingerprint,
+                lang = lang.code,
+            )
+            when (val result = api.signup(request)) {
+                is Api.Res.Ok -> {
+                    prefs.pendingInvite = ""
+                    pendingInvite = ""
+                    screen = Screen.Verify(request.email.lowercase())
+                }
+                is Api.Res.Err -> error = result.code
+            }
+            busy = false
+        }
+    }
+
+    fun verify(code: String) {
+        val email = (screen as? Screen.Verify)?.email ?: return
+        viewModelScope.launch {
+            busy = true
+            error = null
+            val request = VerifyRequest(email, code.trim(), prefs.deviceToken, prefs.deviceFingerprint)
+            when (val result = api.verify(request)) {
+                is Api.Res.Ok -> {
+                    prefs.token = result.value.token
+                    applyMe(result.value.user, result.value.balanceCents, result.value.points)
+                    signedIn = true
+                    screen = Screen.Dashboard
+                    loadAll()
+                }
+                is Api.Res.Err -> error = result.code
+            }
+            busy = false
+        }
+    }
+
+    fun resend() {
+        val email = (screen as? Screen.Verify)?.email ?: return
+        viewModelScope.launch {
+            busy = true
+            error = null
+            when (val result = api.resend(EmailRequest(email, lang.code))) {
+                is Api.Res.Ok -> notice = "resend_done"
+                is Api.Res.Err -> error = result.code
+            }
+            busy = false
+        }
+    }
+
+    fun login(identifier: String, password: String) {
+        viewModelScope.launch {
+            busy = true
+            error = null
+            val request = LoginRequest(identifier.trim(), password, prefs.deviceToken, prefs.deviceFingerprint)
+            when (val result = api.login(request)) {
+                is Api.Res.Ok -> {
+                    prefs.token = result.value.token
+                    applyMe(result.value.user, result.value.balanceCents, result.value.points)
+                    signedIn = true
+                    screen = Screen.Dashboard
+                    loadAll()
+                }
+                is Api.Res.Err -> error = result.code
+            }
+            busy = false
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            api.logout()
+            prefs.token = null
+            signedIn = false
+            user = null
+            balanceCents = 0
+            points = 0
+            ledger = emptyList()
+            networks = emptyList()
+            withdrawals = emptyList()
+            referral = null
+            screen = Screen.Login
+        }
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            busy = true
+            loadAll()
+            busy = false
+        }
+    }
+
+    fun openWall(slug: String, title: String) {
+        wallUrl = ""
+        error = null
+        screen = Screen.Wall(slug, title)
+        viewModelScope.launch {
+            when (val result = api.wall(slug)) {
+                is Api.Res.Ok -> wallUrl = result.value.wallUrl
+                is Api.Res.Err -> error = result.code
+            }
+        }
+    }
+
+    fun requestWithdraw(amountDollars: String, method: String, details: Map<String, String>) {
+        val cents = (amountDollars.trim().toDoubleOrNull() ?: 0.0).times(100).roundToLong()
+        if (cents <= 0) {
+            error = "amount_below_minimum"
+            return
+        }
+        viewModelScope.launch {
+            busy = true
+            error = null
+            when (val result = api.requestWithdrawal(WithdrawRequest(cents, method, details))) {
+                is Api.Res.Ok -> {
+                    notice = "withdraw_requested"
+                    balanceCents = result.value.balanceCents
+                    points = result.value.points
+                    (api.withdrawals() as? Api.Res.Ok)?.let { withdrawals = it.value.withdrawals }
+                    (api.ledger() as? Api.Res.Ok)?.let { ledger = it.value.entries }
+                }
+                is Api.Res.Err -> error = result.code
+            }
+            busy = false
+        }
+    }
+
+    fun updateUsername(next: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            busy = true
+            error = null
+            when (val me = api.me()) {
+                is Api.Res.Ok -> {
+                    user = me.value.user
+                    onDone()
+                }
+                is Api.Res.Err -> error = me.code
+            }
+            busy = false
+        }
+    }
+
+    private suspend fun loadAll() {
+        val me = api.me()
+        if (me is Api.Res.Ok) applyMe(me.value.user, me.value.balanceCents, me.value.points)
+        val balance = api.balance()
+        if (balance is Api.Res.Ok) {
+            balanceCents = balance.value.balanceCents
+            points = balance.value.points
+            minWithdrawCents = balance.value.minWithdrawCents
+        }
+        val entries = api.ledger()
+        if (entries is Api.Res.Ok) ledger = entries.value.entries
+        val offers = api.offers()
+        if (offers is Api.Res.Ok) networks = offers.value.networks
+        val ref = api.referral()
+        if (ref is Api.Res.Ok) referral = ref.value
+        val wds = api.withdrawals()
+        if (wds is Api.Res.Ok) withdrawals = wds.value.withdrawals
+    }
+
+    private fun applyMe(fresh: UserDto, cents: Long, pts: Long) {
+        user = fresh
+        balanceCents = cents
+        points = pts
+    }
+}

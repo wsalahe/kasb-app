@@ -1,0 +1,128 @@
+package us.ci.kasb.app.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
+
+class Api(private val base: String, private val prefs: Prefs) {
+
+    sealed class Res<out T> {
+        data class Ok<T>(val value: T) : Res<T>()
+        data class Err(val code: String, val status: Int = 0) : Res<Nothing>()
+    }
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        explicitNulls = false
+    }
+    private val media = "application/json; charset=utf-8".toMediaType()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    private suspend fun raw(method: String, path: String, body: String?, auth: Boolean): Pair<Int, String> =
+        withContext(Dispatchers.IO) {
+            try {
+                val builder = Request.Builder().url(base + path).header("Accept", "application/json")
+                if (method == "GET") builder.get() else builder.method(method, (body ?: "").toRequestBody(media))
+                if (auth) prefs.token?.let { builder.header("Authorization", "Bearer $it") }
+                client.newCall(builder.build()).execute().use { response ->
+                    Pair(response.code, response.body?.string() ?: "")
+                }
+            } catch (e: Exception) {
+                Pair(0, "")
+            }
+        }
+
+    private fun errorCode(status: Int, body: String): String {
+        if (status == 0) return "network"
+        return try {
+            val parsed = json.decodeFromString(ErrorBody.serializer(), body)
+            parsed.error.ifBlank { "http_$status" }
+        } catch (e: Exception) {
+            "http_$status"
+        }
+    }
+
+    private suspend fun <T> call(
+        method: String,
+        path: String,
+        body: String?,
+        auth: Boolean,
+        decode: (String) -> T,
+    ): Res<T> {
+        val (status, text) = raw(method, path, body, auth)
+        if (status in 200..299) {
+            return try {
+                Res.Ok(decode(text))
+            } catch (e: Exception) {
+                Res.Err("parse", status)
+            }
+        }
+        return Res.Err(errorCode(status, text), status)
+    }
+
+    suspend fun config(): Res<ConfigResponse> = call("GET", "/config", null, false) {
+        json.decodeFromString(ConfigResponse.serializer(), it)
+    }
+
+    suspend fun signup(req: SignupRequest): Res<StatusResponse> = call(
+        "POST", "/auth/signup", json.encodeToString(SignupRequest.serializer(), req), false
+    ) { json.decodeFromString(StatusResponse.serializer(), it) }
+
+    suspend fun verify(req: VerifyRequest): Res<AuthResponse> = call(
+        "POST", "/auth/verify", json.encodeToString(VerifyRequest.serializer(), req), false
+    ) { json.decodeFromString(AuthResponse.serializer(), it) }
+
+    suspend fun resend(req: EmailRequest): Res<StatusResponse> = call(
+        "POST", "/auth/resend", json.encodeToString(EmailRequest.serializer(), req), false
+    ) { json.decodeFromString(StatusResponse.serializer(), it) }
+
+    suspend fun login(req: LoginRequest): Res<AuthResponse> = call(
+        "POST", "/auth/login", json.encodeToString(LoginRequest.serializer(), req), false
+    ) { json.decodeFromString(AuthResponse.serializer(), it) }
+
+    suspend fun logout(): Res<StatusResponse> = call("POST", "/auth/logout", null, true) {
+        json.decodeFromString(StatusResponse.serializer(), it)
+    }
+
+    suspend fun me(): Res<MeResponse> = call("GET", "/me", null, true) {
+        json.decodeFromString(MeResponse.serializer(), it)
+    }
+
+    suspend fun balance(): Res<BalanceResponse> = call("GET", "/balance", null, true) {
+        json.decodeFromString(BalanceResponse.serializer(), it)
+    }
+
+    suspend fun ledger(before: Long = 0): Res<LedgerResponse> =
+        call("GET", if (before > 0) "/ledger?before=$before" else "/ledger", null, true) {
+            json.decodeFromString(LedgerResponse.serializer(), it)
+        }
+
+    suspend fun offers(): Res<OffersResponse> = call("GET", "/offers", null, true) {
+        json.decodeFromString(OffersResponse.serializer(), it)
+    }
+
+    suspend fun wall(slug: String): Res<WallDto> = call("GET", "/offers/$slug", null, true) {
+        json.decodeFromString(WallDto.serializer(), it)
+    }
+
+    suspend fun withdrawals(): Res<WithdrawalsResponse> = call("GET", "/withdrawals", null, true) {
+        json.decodeFromString(WithdrawalsResponse.serializer(), it)
+    }
+
+    suspend fun requestWithdrawal(req: WithdrawRequest): Res<WithdrawResponse> = call(
+        "POST", "/withdrawals", json.encodeToString(WithdrawRequest.serializer(), req), true
+    ) { json.decodeFromString(WithdrawResponse.serializer(), it) }
+
+    suspend fun referral(): Res<ReferralResponse> = call("GET", "/referral", null, true) {
+        json.decodeFromString(ReferralResponse.serializer(), it)
+    }
+}

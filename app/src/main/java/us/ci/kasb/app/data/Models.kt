@@ -1,0 +1,176 @@
+package us.ci.kasb.app.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class UserDto(
+    val id: Long = 0,
+    val email: String = "",
+    val username: String = "",
+    val dob: String = "",
+    val country: String = "",
+    val phone: String = "",
+    @SerialName("referral_code") val referralCode: String = "",
+    val verified: Boolean = false,
+    @SerialName("created_at") val createdAt: Long = 0,
+    @SerialName("avatar_url") val avatarUrl: String = "",
+)
+
+@Serializable
+data class AuthResponse(
+    val status: String = "",
+    val token: String = "",
+    @SerialName("expires_at") val expiresAt: Long = 0,
+    val user: UserDto = UserDto(),
+    @SerialName("balance_cents") val balanceCents: Long = 0,
+    val points: Long = 0,
+)
+
+@Serializable
+data class ReferralsDto(val invited: Int = 0, val qualified: Int = 0)
+
+@Serializable
+data class MeResponse(
+    val user: UserDto = UserDto(),
+    @SerialName("balance_cents") val balanceCents: Long = 0,
+    val points: Long = 0,
+    val referrals: ReferralsDto = ReferralsDto(),
+)
+
+@Serializable
+data class BalanceResponse(
+    @SerialName("balance_cents") val balanceCents: Long = 0,
+    val points: Long = 0,
+    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
+    @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
+)
+
+@Serializable
+data class LedgerEntry(
+    val id: Long = 0,
+    val type: String = "",
+    @SerialName("amount_cents") val amountCents: Long = 0,
+    val points: Long = 0,
+    val note: String = "",
+    @SerialName("created_at") val createdAt: Long = 0,
+)
+
+@Serializable
+data class LedgerResponse(
+    val entries: List<LedgerEntry> = emptyList(),
+    @SerialName("next_before") val nextBefore: Long = 0,
+)
+
+@Serializable
+data class NetworkDto(
+    val slug: String = "",
+    val name: String = "",
+    val kind: String = "",
+    val available: Boolean = false,
+    @SerialName("wall_url") val wallUrl: String = "",
+)
+
+@Serializable
+data class OffersResponse(
+    val networks: List<NetworkDto> = emptyList(),
+    @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
+)
+
+@Serializable
+data class WallDto(
+    val slug: String = "",
+    val name: String = "",
+    val kind: String = "",
+    @SerialName("wall_url") val wallUrl: String = "",
+)
+
+@Serializable
+data class WithdrawalDto(
+    val id: Long = 0,
+    @SerialName("amount_cents") val amountCents: Long = 0,
+    val points: Long = 0,
+    val method: String = "",
+    val details: String = "",
+    val status: String = "",
+    val note: String = "",
+    @SerialName("created_at") val createdAt: Long = 0,
+    @SerialName("decided_at") val decidedAt: Long = 0,
+)
+
+@Serializable
+data class WithdrawalsResponse(val withdrawals: List<WithdrawalDto> = emptyList())
+
+@Serializable
+data class WithdrawResponse(
+    val status: String = "",
+    val id: Long = 0,
+    @SerialName("amount_cents") val amountCents: Long = 0,
+    @SerialName("balance_cents") val balanceCents: Long = 0,
+    val points: Long = 0,
+)
+
+@Serializable
+data class ReferralResponse(
+    val code: String = "",
+    val username: String = "",
+    val link: String = "",
+    @SerialName("install_link") val installLink: String = "",
+    val invited: Int = 0,
+    val qualified: Int = 0,
+)
+
+@Serializable
+data class ConfigResponse(
+    val ok: Boolean = false,
+    @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
+    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
+    @SerialName("min_account_age_days_withdraw") val minAccountAgeDays: Int = 0,
+    @SerialName("payout_methods") val payoutMethods: List<String> = emptyList(),
+)
+
+@Serializable
+data class SignupRequest(
+    val email: String,
+    val username: String,
+    val password: String,
+    val dob: String,
+    val country: String,
+    val phone: String,
+    val invite: String = "",
+    @SerialName("device_token") val deviceToken: String,
+    @SerialName("device_fp") val deviceFp: String,
+    val lang: String = "en",
+)
+
+@Serializable
+data class VerifyRequest(
+    val email: String,
+    val code: String,
+    @SerialName("device_token") val deviceToken: String,
+    @SerialName("device_fp") val deviceFp: String,
+)
+
+@Serializable
+data class LoginRequest(
+    val identifier: String,
+    val password: String,
+    @SerialName("device_token") val deviceToken: String,
+    @SerialName("device_fp") val deviceFp: String,
+)
+
+@Serializable
+data class EmailRequest(val email: String, val lang: String = "en")
+
+@Serializable
+data class WithdrawRequest(
+    @SerialName("amount_cents") val amountCents: Long,
+    val method: String,
+    val details: Map<String, String>,
+)
+
+@Serializable
+data class StatusResponse(val status: String = "")
+
+@Serializable
+data class ErrorBody(val error: String = "", val message: String? = null)

@@ -1,0 +1,296 @@
+package us.ci.kasb.app.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import java.util.Locale
+
+fun money(cents: Long): String = "$" + String.format(Locale.US, "%.2f", cents / 100.0)
+
+fun pointsText(cents: Long): String = String.format(Locale.US, "%,d", cents * 10)
+
+fun formatDate(epochSeconds: Long): String {
+    if (epochSeconds <= 0) return ""
+    val fmt = java.text.SimpleDateFormat("d MMM yyyy", Locale.US)
+    return fmt.format(java.util.Date(epochSeconds * 1000))
+}
+
+@Composable
+fun KasbMark(size: Dp = 44.dp) {
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(percent = 50)).background(Color.White),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "K",
+            color = Kasb.Ink,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Black,
+        )
+    }
+}
+
+@Composable
+fun KasbScaffold(
+    title: String,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable (() -> Unit)? = null,
+    bottom: @Composable (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(Kasb.Ink)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Kasb.Text)
+                }
+            } else {
+                Spacer(Modifier.width(8.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, color = Kasb.Text)
+                if (subtitle != null) {
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                }
+            }
+            if (actions != null) actions()
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp),
+            content = content,
+        )
+        if (bottom != null) bottom()
+    }
+}
+
+@Composable
+fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Kasb.Card)
+            .border(1.dp, Kasb.Line, RoundedCornerShape(18.dp))
+            .padding(16.dp),
+        content = content,
+    )
+}
+
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !busy,
+        modifier = modifier.fillMaxWidth().height(52.dp),
+        shape = RoundedCornerShape(999.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.White,
+            contentColor = Kasb.Ink,
+            disabledContainerColor = Kasb.Card2,
+            disabledContentColor = Kasb.Muted,
+        ),
+    ) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(18.dp), color = Kasb.Ink, strokeWidth = 2.dp)
+        } else {
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().height(50.dp),
+        shape = RoundedCornerShape(999.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Kasb.Card2,
+            contentColor = Kasb.Text,
+            disabledContainerColor = Kasb.Card2,
+            disabledContentColor = Kasb.Muted,
+        ),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+fun KasbField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    keyboard: KeyboardType = KeyboardType.Text,
+    password: Boolean = false,
+    enabled: Boolean = true,
+    hint: String? = null,
+    imeAction: ImeAction = ImeAction.Next,
+) {
+    Column(modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            enabled = enabled,
+            placeholder = placeholder?.let { { Text(it, color = Kasb.Muted) } },
+            visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = imeAction),
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Kasb.Violet,
+                unfocusedBorderColor = Kasb.Line,
+                focusedTextColor = Kasb.Text,
+                unfocusedTextColor = Kasb.Text,
+                cursorColor = Kasb.Violet,
+                focusedContainerColor = Kasb.Card2,
+                unfocusedContainerColor = Kasb.Card2,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (hint != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+        }
+    }
+}
+
+@Composable
+fun ErrorNote(text: String) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x22F87171))
+            .border(1.dp, Color(0x55F87171), RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Kasb.Bad)
+    }
+}
+
+@Composable
+fun NoticeNote(text: String) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x225EEAD4))
+            .border(1.dp, Color(0x555EEAD4), RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Kasb.Good)
+    }
+}
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        color = Kasb.Text,
+        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+fun Tile(title: String, subtitle: String, colors: List<Color>, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .height(112.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(colors))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xCCFFFFFF), maxLines = 2)
+    }
+}
+
+@Composable
+fun KeyValue(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = Kasb.Text, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+fun QrImage(text: String, size: Int = 512, modifier: Modifier = Modifier) {
+    val bitmap: Bitmap? = try {
+        val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        for (x in 0 until size) {
+            for (y in 0 until size) {
+                bmp.setPixel(x, y, if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+            }
+        }
+        bmp
+    } catch (e: Exception) {
+        null
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            modifier = modifier.size(180.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp),
+        )
+    }
+}
