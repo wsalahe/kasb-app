@@ -1,0 +1,129 @@
+package us.ci.kasb.app.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.util.Locale
+
+// The shape the server sends under "app" in GET /api/v1/config. Every field is optional: a
+// payload that is missing a key, or missing the whole object, falls back to the compiled value.
+// Unknown keys are ignored by the JSON reader, so the server can grow this without breaking an
+// installed build.
+
+@Serializable
+data class Localized(val en: String = "", val ar: String = "") {
+    fun text(arabic: Boolean): String = (if (arabic) ar else en).ifBlank { if (arabic) en else ar }
+}
+
+@Serializable
+data class TabFilter(
+    @SerialName("include_kinds") val includeKinds: List<String> = emptyList(),
+    @SerialName("exclude_kinds") val excludeKinds: List<String> = emptyList(),
+)
+
+@Serializable
+data class AppTab(
+    val key: String = "",
+    val type: String = "networks",
+    val filter: TabFilter? = null,
+    val label: Localized = Localized(),
+    val title: Localized = Localized(),
+    val subtitle: Localized = Localized(),
+    val empty: Localized = Localized(),
+    @SerialName("empty_body") val emptyBody: Localized? = null,
+)
+
+@Serializable
+data class AppPayoutMethod(val key: String = "", val label: Localized = Localized())
+
+@Serializable
+data class AppNotice(
+    val id: String = "",
+    val level: String = "info",
+    val placement: String = "home",
+    val text: Localized = Localized(),
+    @SerialName("starts_at") val startsAt: Long = 0,
+    @SerialName("ends_at") val endsAt: Long = 0,
+)
+
+@Serializable
+data class AppConfig(
+    @SerialName("config_version") val configVersion: Int = 0,
+    val tabs: List<AppTab> = emptyList(),
+    @SerialName("payout_methods") val payoutMethods: List<AppPayoutMethod> = emptyList(),
+    val notices: List<AppNotice> = emptyList(),
+    val labels: Map<String, Localized> = emptyMap(),
+)
+
+// What the app actually reads at runtime. Server value first, compiled value second, and a blank
+// server string never replaces a compiled one.
+data class RemoteConfig(
+    val configVersion: Int = 0,
+    val tabs: List<AppTab> = emptyList(),
+    val payoutMethods: List<AppPayoutMethod> = emptyList(),
+    val notices: List<AppNotice> = emptyList(),
+    val labels: Map<String, Localized> = emptyMap(),
+    val pointsPerDollar: Long = 1000,
+) {
+    fun label(key: String, arabic: Boolean, fallback: String): String =
+        labels[key]?.text(arabic)?.takeIf { it.isNotBlank() } ?: fallback
+
+    fun tabLabel(tab: AppTab, arabic: Boolean, fallback: String): String =
+        tab.label.text(arabic).takeIf { it.isNotBlank() } ?: fallback
+
+    fun tabTitle(tab: AppTab, arabic: Boolean, fallback: String): String =
+        tab.title.text(arabic).takeIf { it.isNotBlank() } ?: tabLabel(tab, arabic, fallback)
+
+    fun tabSubtitle(tab: AppTab, arabic: Boolean, fallback: String): String =
+        tab.subtitle.text(arabic).takeIf { it.isNotBlank() } ?: fallback
+
+    fun tabEmpty(tab: AppTab, arabic: Boolean, fallback: String): String =
+        tab.empty.text(arabic).takeIf { it.isNotBlank() } ?: fallback
+
+    fun tabEmptyBody(tab: AppTab, arabic: Boolean, fallback: String): String =
+        tab.emptyBody?.text(arabic)?.takeIf { it.isNotBlank() } ?: fallback
+
+    fun payoutLabel(key: String, arabic: Boolean, fallback: String): String =
+        payoutMethods.firstOrNull { it.key == key }?.label?.text(arabic)?.takeIf { it.isNotBlank() } ?: fallback
+
+    // Server order wins, but only for methods this build can actually collect details for.
+    // An unknown method is not offered rather than sending the wrong fields to the API.
+    fun payoutOrder(collectable: List<String>): List<String> {
+        val fromServer = payoutMethods.map { it.key }.filter { it in collectable }.distinct()
+        return fromServer.ifEmpty { collectable }
+    }
+
+    fun activeNotice(placement: String, arabic: Boolean, nowSeconds: Long): AppNotice? =
+        notices.firstOrNull { n ->
+            n.placement == placement &&
+                n.text.text(arabic).isNotBlank() &&
+                (n.startsAt == 0L || n.startsAt <= nowSeconds) &&
+                (n.endsAt == 0L || n.endsAt > nowSeconds)
+        }
+
+    fun rateLabel(arabic: Boolean, fallback: String): String {
+        labels["points_rate"]?.text(arabic)?.takeIf { it.isNotBlank() }?.let { return it }
+        if (pointsPerDollar <= 0 || pointsPerDollar == 1000L) return fallback
+        val n = String.format(Locale.US, "%,d", pointsPerDollar)
+        return if (arabic) arabicDigits(n) + " نقطة = ١ دولار" else "$n points = $1"
+    }
+
+    companion object {
+        val EMPTY = RemoteConfig()
+
+        fun from(cfg: ConfigResponse): RemoteConfig {
+            val app = cfg.app
+            return RemoteConfig(
+                configVersion = app?.configVersion ?: 0,
+                tabs = app?.tabs.orEmpty().filter { it.key.isNotBlank() },
+                payoutMethods = app?.payoutMethods.orEmpty().filter { it.key.isNotBlank() },
+                notices = app?.notices.orEmpty(),
+                labels = app?.labels.orEmpty(),
+                pointsPerDollar = cfg.pointsPerDollar,
+            )
+        }
+    }
+}
+
+private fun arabicDigits(s: String): String = s.map { c ->
+    if (c in '0'..'9') ('\u0660'.code + (c - '0')).toChar() else c
+}.joinToString("")

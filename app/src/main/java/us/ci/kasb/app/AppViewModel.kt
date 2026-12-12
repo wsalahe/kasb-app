@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import us.ci.kasb.app.data.Api
+import us.ci.kasb.app.data.ConfigResponse
 import us.ci.kasb.app.data.EmailRequest
 import us.ci.kasb.app.data.DeleteAccountResult
 import us.ci.kasb.app.data.LedgerEntry
@@ -19,6 +20,7 @@ import us.ci.kasb.app.data.ForgotRequest
 import us.ci.kasb.app.data.PasswordRequest
 import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.data.ReferralResponse
+import us.ci.kasb.app.data.RemoteConfig
 import us.ci.kasb.app.data.SignupRequest
 import us.ci.kasb.app.data.UserDto
 import us.ci.kasb.app.data.VerifyRequest
@@ -71,6 +73,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var signedIn by mutableStateOf(false); private set
     internal var updateGate by mutableStateOf<UpdateGate>(UpdateGate.Checking); private set
     internal var optionalUpdate by mutableStateOf<String?>(null); private set
+    // Everything the server controls about how the app looks. Refetched on every foreground and
+    // on every screen that shows data; never cached in the build.
+    var config by mutableStateOf(RemoteConfig.EMPTY); private set
+    var syncing by mutableStateOf(false); private set
+    var lastSyncAt by mutableStateOf(0L); private set
+    private var lastSyncAttempt = 0L
     private var checkingVersion = false
     private var started = false
 
@@ -78,18 +86,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (started) return
         started = true
         viewModelScope.launch {
-            delay(700)
-            when (val cfg = api.config()) {
-                is Api.Res.Ok -> minWithdrawCents = cfg.value.minWithdrawCents
-                is Api.Res.Err -> Unit
-            }
+            delay(400)
+            (api.config() as? Api.Res.Ok)?.let { applyConfig(it.value) }
             if (prefs.token != null) {
                 when (val me = api.me()) {
                     is Api.Res.Ok -> {
                         applyMe(me.value.user, me.value.balanceCents, me.value.points)
                         signedIn = true
                         screen = Screen.Dashboard
-                        loadAll()
+                        if (loadAll()) lastSyncAt = System.currentTimeMillis()
                     }
                     is Api.Res.Err -> {
                         prefs.token = null
@@ -102,23 +107,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // The quiet refresh. It never clears what is on screen, never raises a full-screen spinner,
+    // and only assigns values that actually changed. A failed refresh leaves the last good values
+    // in place and says nothing.
+    fun sync(force: Boolean = false) {
+        if (syncing) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!force && now - lastSyncAttempt < MIN_SYNC_GAP_MS) return
+        lastSyncAttempt = now
+        syncing = true
+        viewModelScope.launch {
+            var reached = false
+            when (val cfg = api.config()) {
+                is Api.Res.Ok -> {
+                    applyConfig(cfg.value)
+                    reached = true
+                }
+                is Api.Res.Err -> Unit
+            }
+            if (signedIn && loadAll()) reached = true
+            if (reached) lastSyncAt = System.currentTimeMillis()
+            syncing = false
+        }
+    }
+
+    // Called when the app comes back to the foreground: check the version, then quietly bring the
+    // data up to date.
+    fun onForeground() {
+        checkForUpdate()
+        if (signedIn) sync()
+    }
+
+    private fun applyConfig(cfg: ConfigResponse) {
+        config = RemoteConfig.from(cfg)
+        if (cfg.minWithdrawCents > 0) minWithdrawCents = cfg.minWithdrawCents
+    }
+
     fun checkForUpdate() {
         if (checkingVersion) return
         checkingVersion = true
-        updateGate = UpdateGate.Checking
+        // Only a first check shows the splash. A check made while the app is already open runs
+        // behind whatever is on screen, so returning to the app never flickers.
+        val wasReady = updateGate == UpdateGate.Ready
+        if (!wasReady) updateGate = UpdateGate.Checking
         viewModelScope.launch {
-            val minimum = api.latestVersion()?.let(UpdatePolicy::validate)
             val installed = BuildConfig.VERSION_CODE
-            val wall = System.currentTimeMillis()
-            val elapsed = android.os.SystemClock.elapsedRealtime()
-            updateGate = if (minimum != null) {
-                prefs.rememberMinimum(minimum, wall, elapsed)
-                UpdatePolicy.decide(installed, minimum, 0, 0)
+            val fresh = api.latestVersion()?.let(UpdatePolicy::validate)
+            if (fresh != null) prefs.rememberMinimum(fresh, System.currentTimeMillis())
+            val decided = if (fresh != null) {
+                UpdatePolicy.decide(installed, fresh)
             } else {
-                prefs.cachedUpdateGate(installed, wall, elapsed)
+                // No answer from the server: a validated older answer still enforces a floor the
+                // server named, and its absence never blocks a working install.
+                prefs.cachedUpdateGate(installed, System.currentTimeMillis())
             }
-            optionalUpdate = if (updateGate == UpdateGate.Ready) {
-                (minimum ?: prefs.cachedMinimum())?.takeIf { it.versionCode > installed }?.versionName
+            // A check that fails while the app is already open must not close the app.
+            updateGate = if (decided == UpdateGate.Unavailable && wasReady) UpdateGate.Ready else decided
+            optionalUpdate = if (updateGate == UpdateGate.Ready && fresh != null) {
+                fresh.takeIf { it.versionCode > installed }?.versionName
             } else null
             checkingVersion = false
             if (updateGate == UpdateGate.Ready) start()
@@ -135,6 +181,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         error = null
         notice = null
         screen = next
+        val showsServerData = next is Screen.Dashboard || next is Screen.Offers || next is Screen.Ledger ||
+            next is Screen.Withdraw || next is Screen.Referral || next is Screen.Profile
+        if (signedIn && showsServerData) sync()
     }
 
     fun back() {
@@ -321,13 +370,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun refresh() {
-        viewModelScope.launch {
-            busy = true
-            loadAll()
-            busy = false
-        }
-    }
+    fun refresh() = sync(force = true)
 
     fun openWall(slug: String, title: String) {
         wallUrl = ""
@@ -404,23 +447,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun loadAll() {
+    private suspend fun loadAll(): Boolean {
+        var reached = false
         val me = api.me()
-        if (me is Api.Res.Ok) applyMe(me.value.user, me.value.balanceCents, me.value.points)
+        if (me is Api.Res.Ok) {
+            applyMe(me.value.user, me.value.balanceCents, me.value.points)
+            reached = true
+        }
         val balance = api.balance()
         if (balance is Api.Res.Ok) {
             balanceCents = balance.value.balanceCents
             points = balance.value.points
             minWithdrawCents = balance.value.minWithdrawCents
+            reached = true
         }
         val entries = api.ledger()
-        if (entries is Api.Res.Ok) ledger = entries.value.entries
+        if (entries is Api.Res.Ok) {
+            ledger = entries.value.entries
+            reached = true
+        }
         val offers = api.offers()
-        if (offers is Api.Res.Ok) networks = offers.value.networks
+        if (offers is Api.Res.Ok) {
+            networks = offers.value.networks
+            reached = true
+        }
         val ref = api.referral()
-        if (ref is Api.Res.Ok) referral = ref.value
+        if (ref is Api.Res.Ok) {
+            referral = ref.value
+            reached = true
+        }
         val wds = api.withdrawals()
-        if (wds is Api.Res.Ok) withdrawals = wds.value.withdrawals
+        if (wds is Api.Res.Ok) {
+            withdrawals = wds.value.withdrawals
+            reached = true
+        }
+        return reached
     }
 
     // Screenshot runs need every screen filled in without touching a live account. This is the
@@ -466,8 +527,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             invited = 6,
             qualified = 4,
         )
+        config = RemoteConfig.from(previewConfig())
         signedIn = true
         screen = screenToShow
+    }
+
+    // The shape the live /api/v1/config returns today, used only for debug screenshots.
+    private fun previewConfig(): ConfigResponse = ConfigResponse(
+        pointsPerDollar = 1000,
+        minWithdrawCents = 1500,
+        payoutMethods = listOf("vodafone_cash", "paypal", "bank_transfer"),
+        app = us.ci.kasb.app.data.AppConfig(
+            configVersion = 1,
+            tabs = listOf(
+                us.ci.kasb.app.data.AppTab(
+                    key = "offers", type = "networks",
+                    filter = us.ci.kasb.app.data.TabFilter(excludeKinds = listOf("surveys")),
+                    label = us.ci.kasb.app.data.Localized("Offers", "العروض"),
+                    title = us.ci.kasb.app.data.Localized("Offers", "العروض"),
+                    subtitle = us.ci.kasb.app.data.Localized("Offers from the networks Kasb works with. Each one opens its own page inside the app.", "عروض من الشبكات اللي كسب بيشتغل معاها. كل عرض بيفتح صفحته جوه التطبيق."),
+                    empty = us.ci.kasb.app.data.Localized("Nothing open right now. Check back soon.", "مفيش حاجة متاحة دلوقتي. جرّب تاني بعدين."),
+                ),
+                us.ci.kasb.app.data.AppTab(
+                    key = "surveys", type = "networks",
+                    filter = us.ci.kasb.app.data.TabFilter(includeKinds = listOf("surveys")),
+                    label = us.ci.kasb.app.data.Localized("Surveys", "الاستبيانات"),
+                    title = us.ci.kasb.app.data.Localized("Surveys", "الاستبيانات"),
+                    subtitle = us.ci.kasb.app.data.Localized("Survey walls from research networks.", "استبيانات من شبكات الأبحاث."),
+                    empty = us.ci.kasb.app.data.Localized("Nothing open right now. Check back soon.", "مفيش حاجة متاحة دلوقتي. جرّب تاني بعدين."),
+                ),
+                us.ci.kasb.app.data.AppTab(
+                    key = "videos", type = "content",
+                    label = us.ci.kasb.app.data.Localized("Videos", "فيديوهات"),
+                    title = us.ci.kasb.app.data.Localized("Videos", "فيديوهات"),
+                    subtitle = us.ci.kasb.app.data.Localized("Rewarded videos, paid only when the network confirms the view.", "فيديوهات مكافأة، والمكافأة بتتأكد من الشبكة نفسها."),
+                    empty = us.ci.kasb.app.data.Localized("Nothing available right now", "مفيش فيديو متاح دلوقتي"),
+                    emptyBody = us.ci.kasb.app.data.Localized("No video network has inventory for you at the moment.", "مفيش شبكة فيديو عندها إعلانات ليك دلوقتي."),
+                ),
+            ),
+            payoutMethods = listOf(
+                us.ci.kasb.app.data.AppPayoutMethod("vodafone_cash", us.ci.kasb.app.data.Localized("Vodafone Cash", "فودافون كاش")),
+                us.ci.kasb.app.data.AppPayoutMethod("paypal", us.ci.kasb.app.data.Localized("PayPal", "PayPal")),
+                us.ci.kasb.app.data.AppPayoutMethod("bank_transfer", us.ci.kasb.app.data.Localized("Bank transfer", "تحويل بنكي")),
+            ),
+            labels = mapOf(
+                "unavailable" to us.ci.kasb.app.data.Localized("Not available yet", "مش متاح دلوقتي"),
+                "open" to us.ci.kasb.app.data.Localized("Open", "افتح"),
+            ),
+        ),
+    )
+
+    private companion object {
+        // Navigation between screens must not turn into a request storm.
+        const val MIN_SYNC_GAP_MS = 10_000L
     }
 
     private fun applyMe(fresh: UserDto, cents: Long, pts: Long) {

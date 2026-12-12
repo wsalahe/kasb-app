@@ -66,7 +66,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        vm.checkForUpdate()
+        // Every return to the app: check the version, then quietly refresh the data behind it.
+        vm.onForeground()
     }
 
     override fun onNewIntent(intent: Intent) {

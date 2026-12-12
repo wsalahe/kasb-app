@@ -123,10 +123,14 @@ data class ReferralResponse(
 @Serializable
 data class ConfigResponse(
     val ok: Boolean = false,
+    @SerialName("base_url") val baseUrl: String = "",
     @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
     @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
     @SerialName("min_account_age_days_withdraw") val minAccountAgeDays: Int = 0,
     @SerialName("payout_methods") val payoutMethods: List<String> = emptyList(),
+    // Everything the app draws from the server lives under this one optional object. A payload
+    // without it, or with only some of it, keeps the compiled values.
+    val app: AppConfig? = null,
 )
 
 @Serializable

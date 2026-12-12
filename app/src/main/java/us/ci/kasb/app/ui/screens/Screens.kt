@@ -63,7 +63,11 @@ import us.ci.kasb.app.ui.KasbMark
 import us.ci.kasb.app.ui.KasbScaffold
 import us.ci.kasb.app.ui.KeyValue
 import us.ci.kasb.app.ui.LocalStr
+import us.ci.kasb.app.data.AppTab
+import us.ci.kasb.app.data.Localized
+import us.ci.kasb.app.data.TabFilter
 import us.ci.kasb.app.ui.NoticeNote
+import us.ci.kasb.app.ui.Str
 import us.ci.kasb.app.ui.Panel
 import us.ci.kasb.app.ui.PrimaryButton
 import us.ci.kasb.app.ui.QrImage
@@ -299,6 +303,8 @@ fun DashboardScreen(vm: AppViewModel) {
         title = "Kasb",
         subtitle = s.tagline,
         branded = true,
+        onRefresh = { vm.sync(force = true) },
+        refreshing = vm.syncing,
         actions = {
             IconButton(onClick = { vm.go(Screen.Settings) }) {
                 Icon(Icons.Filled.Settings, contentDescription = s.settings, tint = Kasb.Text)
@@ -314,6 +320,10 @@ fun DashboardScreen(vm: AppViewModel) {
                 })
             }
         }
+        val now = System.currentTimeMillis() / 1000
+        vm.config.activeNotice("home", vm.lang.arabic, now)?.let { notice ->
+            NoticePanel(notice.text.text(vm.lang.arabic), notice.level)
+        }
         Messages(vm)
         Panel {
             Text(s.availableToWithdraw, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
@@ -323,7 +333,11 @@ fun DashboardScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.displayMedium,
                 color = Kasb.Text,
             )
-            Text(money(vm.balanceCents) + " · " + s.pointsRate, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            Text(
+                money(vm.balanceCents) + " · " + vm.config.rateLabel(vm.lang.arabic, s.pointsRate),
+                style = MaterialTheme.typography.bodySmall,
+                color = Kasb.Muted,
+            )
             Spacer(Modifier.height(8.dp))
             KeyValue(s.minWithdrawal, money(vm.minWithdrawCents))
             Spacer(Modifier.height(10.dp))
@@ -384,7 +398,12 @@ fun DashboardScreen(vm: AppViewModel) {
 @Composable
 fun LedgerScreen(vm: AppViewModel) {
     val s = LocalStr.current
-    KasbScaffold(title = s.recentActivity, onBack = { vm.back() }) {
+    KasbScaffold(
+        title = s.recentActivity,
+        onBack = { vm.back() },
+        onRefresh = { vm.sync(force = true) },
+        refreshing = vm.syncing,
+    ) {
         Panel {
             if (vm.ledger.isEmpty()) {
                 Text(s.noActivity, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
@@ -396,8 +415,12 @@ fun LedgerScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun NetworkCard(net: NetworkDto, onOpen: () -> Unit) {
-    val s = LocalStr.current
+private fun NetworkCard(
+    net: NetworkDto,
+    openLabel: String,
+    unavailableLabel: String,
+    onOpen: () -> Unit,
+) {
     Panel(Modifier.padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -409,62 +432,141 @@ private fun NetworkCard(net: NetworkDto, onOpen: () -> Unit) {
                     Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White)
                         .clickable(onClick = onOpen).padding(horizontal = 18.dp, vertical = 10.dp),
                 ) {
-                    Text(s.open, style = MaterialTheme.typography.labelLarge, color = Kasb.Ink)
+                    Text(openLabel, style = MaterialTheme.typography.labelLarge, color = Kasb.Ink)
                 }
             } else {
-                Text(s.unavailable, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                Text(unavailableLabel, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             }
         }
     }
 }
 
 @Composable
+private fun NoticePanel(text: String, level: String) {
+    Panel(Modifier.padding(bottom = 12.dp)) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (level == "warn") Kasb.Warn else Kasb.Text,
+        )
+    }
+}
+
+@Composable
 fun OffersScreen(vm: AppViewModel) {
     val s = LocalStr.current
-    var tab by remember { mutableIntStateOf(0) }
-    val title = when (tab) {
-        0 -> s.offersTitle
-        1 -> s.surveysTitle
-        else -> s.videosTitle
-    }
-    KasbScaffold(title = title, onBack = { vm.back() }) {
+    val arabic = vm.lang.arabic
+    // Tabs, their filters, their labels and their empty states all come from the server. The
+    // compiled three are used only when the payload carries none.
+    val tabs = vm.config.tabs.ifEmpty { defaultTabs(s) }
+    var selected by remember { mutableIntStateOf(0) }
+    val index = selected.coerceIn(0, tabs.lastIndex)
+    val tab = tabs[index]
+    KasbScaffold(
+        title = vm.config.tabTitle(tab, arabic, s.offersTitle),
+        onBack = { vm.back() },
+        onRefresh = { vm.sync(force = true) },
+        refreshing = vm.syncing,
+    ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-            TabPill(s.offers, tab == 0, Modifier.weight(1f)) { tab = 0 }
-            Spacer(Modifier.width(8.dp))
-            TabPill(s.surveys, tab == 1, Modifier.weight(1f)) { tab = 1 }
-            Spacer(Modifier.width(8.dp))
-            TabPill(s.videos, tab == 2, Modifier.weight(1f)) { tab = 2 }
+            tabs.forEachIndexed { i, t ->
+                if (i > 0) Spacer(Modifier.width(8.dp))
+                TabPill(vm.config.tabLabel(t, arabic, t.key), index == i, Modifier.weight(1f)) { selected = i }
+            }
         }
-        if (tab == 2) {
-            Text(s.videosSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-            Spacer(Modifier.height(14.dp))
-            Messages(vm)
+        val fallbackSub = if (tab.type == "content") s.videosSub else s.offersSub
+        Text(
+            vm.config.tabSubtitle(tab, arabic, fallbackSub),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Kasb.Muted,
+        )
+        Spacer(Modifier.height(14.dp))
+        Messages(vm)
+        val now = System.currentTimeMillis() / 1000
+        vm.config.activeNotice(tab.key, arabic, now)?.let { notice ->
+            NoticePanel(notice.text.text(arabic), notice.level)
+        }
+        if (tab.type == "content") {
             // Videos come only from a registered reward-video network. With none registered there
             // is no player and no promise: just the honest empty state.
-            if (!RewardVideo.hasAny()) {
-                Panel {
-                    Text(s.videosEmpty, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                    Spacer(Modifier.height(6.dp))
-                    Text(s.videosEmptyBody, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-                }
-            } else {
-                Panel {
-                    Text(s.videosSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-                }
+            Panel {
+                Text(
+                    vm.config.tabEmpty(tab, arabic, s.videosEmpty),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Kasb.Text,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    vm.config.tabEmptyBody(tab, arabic, s.videosEmptyBody),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Kasb.Muted,
+                )
             }
             return@KasbScaffold
         }
-        Text(if (tab == 0) s.offersSub else s.surveysSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-        Spacer(Modifier.height(14.dp))
-        Messages(vm)
-        val list = vm.networks.filter { if (tab == 0) it.kind != "surveys" else it.kind == "surveys" }
+        val list = networksFor(tab, vm.networks)
         if (list.isEmpty()) {
-            Panel { Text(s.noOffers, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
+            Panel {
+                Text(
+                    vm.config.tabEmpty(tab, arabic, s.noOffers),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Kasb.Muted,
+                )
+                if (tab.emptyBody != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        vm.config.tabEmptyBody(tab, arabic, ""),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Kasb.Muted,
+                    )
+                }
+            }
         } else {
-            list.forEach { net -> NetworkCard(net) { vm.openWall(net.slug, net.name) } }
+            list.forEach { net ->
+                NetworkCard(
+                    net = net,
+                    openLabel = vm.config.label("open", arabic, s.open),
+                    unavailableLabel = vm.config.label("unavailable", arabic, s.unavailable),
+                ) { vm.openWall(net.slug, net.name) }
+            }
         }
     }
 }
+
+// A networks tab shows the offers that match its own filter. No filter means everything.
+private fun networksFor(tab: AppTab, all: List<NetworkDto>): List<NetworkDto> {
+    val include = tab.filter?.includeKinds.orEmpty()
+    val exclude = tab.filter?.excludeKinds.orEmpty()
+    return all.filter { net -> (include.isEmpty() || net.kind in include) && net.kind !in exclude }
+}
+
+// Used only when the server sends no tabs at all, so the screen still works offline.
+private fun defaultTabs(s: Str): List<AppTab> = listOf(
+    AppTab(
+        key = "offers", type = "networks",
+        filter = TabFilter(excludeKinds = listOf("surveys")),
+        label = Localized(s.offers, s.offers),
+        title = Localized(s.offersTitle, s.offersTitle),
+        subtitle = Localized(s.offersSub, s.offersSub),
+        empty = Localized(s.noOffers, s.noOffers),
+    ),
+    AppTab(
+        key = "surveys", type = "networks",
+        filter = TabFilter(includeKinds = listOf("surveys")),
+        label = Localized(s.surveys, s.surveys),
+        title = Localized(s.surveysTitle, s.surveysTitle),
+        subtitle = Localized(s.surveysSub, s.surveysSub),
+        empty = Localized(s.noOffers, s.noOffers),
+    ),
+    AppTab(
+        key = "videos", type = "content",
+        label = Localized(s.videos, s.videos),
+        title = Localized(s.videosTitle, s.videosTitle),
+        subtitle = Localized(s.videosSub, s.videosSub),
+        empty = Localized(s.videosEmpty, s.videosEmpty),
+        emptyBody = Localized(s.videosEmptyBody, s.videosEmptyBody),
+    ),
+)
 
 @Composable
 private fun TabPill(text: String, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -569,16 +671,31 @@ fun WallScreen(vm: AppViewModel, slug: String, title: String) {
 fun WithdrawScreen(vm: AppViewModel) {
     val s = LocalStr.current
     var amount by remember { mutableStateOf("") }
-    var method by remember { mutableStateOf("vodafone_cash") }
+    // The payout tabs, their order and their labels come from the server. Only methods this build
+    // knows how to collect details for are offered, so a new server method can never send the
+    // wrong fields.
+    val collectable = listOf("vodafone_cash", "paypal", "bank_transfer")
+    val methods = vm.config.payoutOrder(collectable)
+    var method by remember(methods) { mutableStateOf(methods.firstOrNull() ?: "vodafone_cash") }
     var vcPhone by remember { mutableStateOf(vm.user?.phone ?: "") }
     var ppEmail by remember { mutableStateOf(vm.user?.email ?: "") }
     var bankHolder by remember { mutableStateOf("") }
     var bankAccount by remember { mutableStateOf("") }
     var bankName by remember { mutableStateOf("") }
     var bankCountry by remember { mutableStateOf("EG") }
-    KasbScaffold(title = s.withdrawTitle, subtitle = s.withdrawSub, onBack = { vm.back() }) {
+    KasbScaffold(
+        title = s.withdrawTitle,
+        subtitle = s.withdrawSub,
+        onBack = { vm.back() },
+        onRefresh = { vm.sync(force = true) },
+        refreshing = vm.syncing,
+    ) {
         Spacer(Modifier.height(10.dp))
         Messages(vm)
+        val now = System.currentTimeMillis() / 1000
+        vm.config.activeNotice("withdraw", vm.lang.arabic, now)?.let { notice ->
+            NoticePanel(notice.text.text(vm.lang.arabic), notice.level)
+        }
         val unlocked = vm.balanceCents >= vm.minWithdrawCents
         val progress = if (vm.minWithdrawCents > 0) {
             (vm.balanceCents.toFloat() / vm.minWithdrawCents.toFloat()).coerceIn(0f, 1f)
@@ -628,14 +745,27 @@ fun WithdrawScreen(vm: AppViewModel) {
         Spacer(Modifier.height(16.dp))
         Text(s.method, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth()) {
-            TabPill(s.vodafoneCash, method == "vodafone_cash", Modifier.weight(1f)) { method = "vodafone_cash" }
-            Spacer(Modifier.width(8.dp))
-            TabPill(s.paypal, method == "paypal", Modifier.weight(1f)) { method = "paypal" }
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth()) {
-            TabPill(s.bankTransfer, method == "bank_transfer", Modifier.weight(1f)) { method = "bank_transfer" }
+        methods.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth()) {
+                pair.forEachIndexed { i, key ->
+                    if (i > 0) Spacer(Modifier.width(8.dp))
+                    val fallback = when (key) {
+                        "vodafone_cash" -> s.vodafoneCash
+                        "paypal" -> s.paypal
+                        else -> s.bankTransfer
+                    }
+                    TabPill(
+                        vm.config.payoutLabel(key, vm.lang.arabic, fallback),
+                        method == key,
+                        Modifier.weight(1f),
+                    ) { method = key }
+                }
+                if (pair.size == 1) {
+                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
         }
         Spacer(Modifier.height(16.dp))
         when (method) {
@@ -913,7 +1043,7 @@ fun SettingsScreen(vm: AppViewModel) {
         Spacer(Modifier.height(16.dp))
         Panel {
             KeyValue(s.version, us.ci.kasb.app.BuildConfig.VERSION_NAME)
-            KeyValue(s.pointsRate, s.pointsRate)
+            KeyValue(s.pointsRate, vm.config.rateLabel(vm.lang.arabic, s.pointsRate))
         }
         Spacer(Modifier.height(16.dp))
         GhostButton(deleteAccountLabel(vm.lang.arabic), { vm.go(Screen.DeleteAccount) })

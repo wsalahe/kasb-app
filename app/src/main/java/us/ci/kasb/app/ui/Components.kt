@@ -28,14 +28,24 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -45,6 +55,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -69,6 +80,15 @@ fun KasbMark(size: Dp = 44.dp) {
     )
 }
 
+private const val PULL_THRESHOLD = 140f
+
+// A pull gesture that only fires once it is clearly intended. It rides on the same scroll as the
+// content, so it costs nothing when it is not used and never blocks a normal scroll.
+private class PullState {
+    var distance = 0f
+    var fired = false
+}
+
 @Composable
 fun KasbScaffold(
     title: String,
@@ -76,9 +96,46 @@ fun KasbScaffold(
     onBack: (() -> Unit)? = null,
     actions: @Composable (() -> Unit)? = null,
     branded: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
+    refreshing: Boolean = false,
     bottom: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scrollState = rememberScrollState()
+    val pull = remember { PullState() }
+    val refreshNow by rememberUpdatedState(onRefresh)
+    val isRefreshing by rememberUpdatedState(refreshing)
+    val connection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                val callback = refreshNow
+                if (callback == null || isRefreshing) return Offset.Zero
+                if (available.y > 0f && scrollState.value == 0) {
+                    pull.distance = (pull.distance + available.y).coerceAtMost(240f)
+                    if (pull.distance >= PULL_THRESHOLD && !pull.fired) {
+                        pull.fired = true
+                        callback.invoke()
+                    }
+                } else if (available.y < 0f) {
+                    pull.distance = 0f
+                    pull.fired = false
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                pull.distance = 0f
+                pull.fired = false
+                return Velocity.Zero
+            }
+        }
+    }
+    LaunchedEffect(refreshing) {
+        if (!refreshing) {
+            pull.distance = 0f
+            pull.fired = false
+        }
+    }
     Column(Modifier.fillMaxSize().background(Kasb.Ink)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
@@ -101,10 +158,26 @@ fun KasbScaffold(
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
                 }
             }
+            if (refreshing) {
+                CircularProgressIndicator(Modifier.size(15.dp), color = Kasb.Muted, strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+            }
             if (actions != null) actions()
         }
+        if (refreshing) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                color = Kasb.Violet,
+                trackColor = Kasb.Card2,
+            )
+        }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp),
+            Modifier
+                .weight(1f)
+                .nestedScroll(connection)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
             content = content,
         )
         if (bottom != null) bottom()

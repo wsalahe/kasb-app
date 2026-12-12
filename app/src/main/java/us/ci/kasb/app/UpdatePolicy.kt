@@ -6,12 +6,19 @@ internal sealed interface UpdateGate {
     data object Checking : UpdateGate
     data object Ready : UpdateGate
     data object Unavailable : UpdateGate
-    data class Required(val version: String, val url: String) : UpdateGate
+    data class Required(val version: String, val url: String, val size: Long = 0) : UpdateGate
 }
 
 internal object UpdatePolicy {
+    // The only place a build may come from. A payload that names any other URL is rejected, and
+    // the downloader refuses anything that is not on this host.
     const val APK_URL = "https://kasb.us.ci/download/apk"
-    private const val GRACE_MS = 15L * 60 * 1000
+    const val MAX_APK_BYTES = 26_214_400L
+
+    // How long a validated answer stays usable when the endpoint cannot be reached. Every
+    // foreground replaces it with a fresh one; until then a known floor still blocks.
+    const val CACHE_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
+
     private val versionPattern = Regex("(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?)")
 
     fun versionCode(name: String): Int? {
@@ -21,12 +28,16 @@ internal object UpdatePolicy {
 
     fun validate(info: AppVersionDto): AppVersionDto? = info.takeIf {
         it.versionCode > 0 && versionCode(it.versionName) == it.versionCode &&
-            it.minVersionCode in 0..it.versionCode && it.downloadUrl == APK_URL && it.size in 1..26_214_400
+            it.minVersionCode in 0..it.versionCode && it.downloadUrl == APK_URL &&
+            it.size in 1..MAX_APK_BYTES
     }
 
-    fun decide(installed: Int, info: AppVersionDto?, wallAgeMs: Long, elapsedAgeMs: Long): UpdateGate {
-        if (info == null) return UpdateGate.Unavailable
-        if (installed < info.minVersionCode) return UpdateGate.Required(info.versionName, APK_URL)
-        return if (wallAgeMs in 0..GRACE_MS && elapsedAgeMs in 0..GRACE_MS) UpdateGate.Ready else UpdateGate.Unavailable
+    // Only a positive answer blocks: the server said this build is below the floor it requires.
+    // A check that could not be made never locks a working install out, and a cached answer
+    // still enforces a floor the server named earlier.
+    fun decide(installed: Int, info: AppVersionDto?): UpdateGate = when {
+        info == null -> UpdateGate.Unavailable
+        installed < info.minVersionCode -> UpdateGate.Required(info.versionName, APK_URL, info.size)
+        else -> UpdateGate.Ready
     }
 }

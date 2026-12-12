@@ -69,9 +69,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("onboarded", false)
         set(value) { sp.edit().putBoolean("onboarded", value).apply() }
 
-    internal fun rememberMinimum(info: AppVersionDto, wallMs: Long, elapsedMs: Long) {
-        sp.edit().putString("first_party_version", kotlinx.serialization.json.Json.encodeToString(AppVersionDto.serializer(), info))
-            .putLong("first_party_wall", wallMs).putLong("first_party_elapsed", elapsedMs).apply()
+    internal fun rememberMinimum(info: AppVersionDto, wallMs: Long) {
+        sp.edit()
+            .putString("first_party_version", kotlinx.serialization.json.Json.encodeToString(AppVersionDto.serializer(), info))
+            .putLong("first_party_wall", wallMs)
+            .apply()
     }
 
     internal fun cachedMinimum(): AppVersionDto? = runCatching {
@@ -79,9 +81,13 @@ class Prefs(context: Context) {
         us.ci.kasb.app.UpdatePolicy.validate(kotlinx.serialization.json.Json.decodeFromString(AppVersionDto.serializer(), data))
     }.getOrNull()
 
-    internal fun cachedUpdateGate(installed: Int, wallMs: Long, elapsedMs: Long): us.ci.kasb.app.UpdateGate =
-        us.ci.kasb.app.UpdatePolicy.decide(installed, cachedMinimum(),
-            wallMs - sp.getLong("first_party_wall", 0), elapsedMs - sp.getLong("first_party_elapsed", 0))
+    // A stored answer older than the cache window is treated as no answer at all, so an install
+    // that has not reached the server in a week asks again instead of trusting an old floor.
+    internal fun cachedUpdateGate(installed: Int, wallMs: Long): us.ci.kasb.app.UpdateGate {
+        val age = wallMs - sp.getLong("first_party_wall", 0)
+        if (age < 0 || age > us.ci.kasb.app.UpdatePolicy.CACHE_MAX_AGE_MS) return us.ci.kasb.app.UpdateGate.Unavailable
+        return us.ci.kasb.app.UpdatePolicy.decide(installed, cachedMinimum())
+    }
 
     var pendingInvite: String
         get() = sp.getString("invite", "") ?: ""

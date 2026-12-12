@@ -3,6 +3,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- An update is downloaded by the app itself and handed to the system installer. Android
+         still shows its own confirmation; this permission only allows that hand-off. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="false"
@@ -32,5 +35,16 @@
                 <data android:scheme="https" android:host="kasb.us.ci" android:pathPrefix="/install" />
             </intent-filter>
         </activity>
+
+        <!-- The downloaded APK is shared with the system installer through this provider only. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

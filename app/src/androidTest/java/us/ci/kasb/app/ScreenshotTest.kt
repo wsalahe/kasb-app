@@ -310,17 +310,82 @@ class ScreenshotTest {
         onView(withId(android.R.id.button2)).perform(click())
     }
     @Test
+    fun serverConfigDrivesTabsNoticesAndPayoutOrder() {
+        val payload = """
+            {
+              "base_url": "https://kasb.us.ci",
+              "points_per_dollar": 1000,
+              "min_withdraw_cents": 2000,
+              "payout_methods": ["vodafone_cash", "paypal", "bank_transfer"],
+              "app": {
+                "config_version": 3,
+                "tabs": [
+                  {"key": "offers", "type": "networks", "filter": {"exclude_kinds": ["surveys"]},
+                   "label": {"en": "Deals", "ar": "عروض"}, "title": {"en": "Deals", "ar": "عروض"},
+                   "subtitle": {"en": "Server subtitle", "ar": "وصف من السيرفر"},
+                   "empty": {"en": "Nothing yet", "ar": "مفيش حاجة"}},
+                  {"key": "surveys", "type": "networks", "filter": {"include_kinds": ["surveys"]},
+                   "label": {"en": "Surveys", "ar": "استبيانات"}, "title": {"en": "Surveys", "ar": "استبيانات"},
+                   "subtitle": {"en": "s", "ar": "س"}, "empty": {"en": "e", "ar": "ي"}}
+                ],
+                "payout_methods": [
+                  {"key": "paypal", "label": {"en": "PayPal fast", "ar": "باي بال"}},
+                  {"key": "vodafone_cash", "label": {"en": "Vodafone Cash", "ar": "فودافون كاش"}},
+                  {"key": "usdt_wallet", "label": {"en": "USDT", "ar": "يو اس دي تي"}}
+                ],
+                "notices": [
+                  {"id": "n1", "level": "warn", "placement": "home", "text": {"en": "Payouts move on Sunday", "ar": "التحويلات يوم الحد"}, "ends_at": 0}
+                ],
+                "labels": {"open": {"en": "Start", "ar": "ابدأ"}, "unavailable": {"en": "Soon", "ar": "قريب"}}
+              }
+            }
+        """.trimIndent()
+        val parsed = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(us.ci.kasb.app.data.ConfigResponse.serializer(), payload)
+        val config = us.ci.kasb.app.data.RemoteConfig.from(parsed)
+        assertEquals(3, config.configVersion)
+        assertEquals(listOf("offers", "surveys"), config.tabs.map { it.key })
+        assertEquals("Deals", config.tabTitle(config.tabs[0], false, "Offers"))
+        assertEquals("عروض", config.tabTitle(config.tabs[0], true, "Offers"))
+        assertEquals("Server subtitle", config.tabSubtitle(config.tabs[0], false, "compiled"))
+        assertEquals("Start", config.label("open", false, "Open"))
+        assertEquals("Soon", config.label("unavailable", true, "مش متاح دلوقتي"))
+        // Server order is kept for methods this build can collect details for, and a method it
+        // cannot collect for is not offered.
+        assertEquals(listOf("paypal", "vodafone_cash"), config.payoutOrder(listOf("vodafone_cash", "paypal", "bank_transfer")))
+        assertEquals("PayPal fast", config.payoutLabel("paypal", false, "PayPal"))
+        val notice = checkNotNull(config.activeNotice("home", false, 1_800_000_000))
+        assertEquals("Payouts move on Sunday", notice.text.text(false))
+        assertEquals("التحويلات يوم الحد", notice.text.text(true))
+        assertEquals(null, config.activeNotice("withdraw", false, 1_800_000_000))
+        // A payload with no app object changes nothing visible.
+        val bare = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(us.ci.kasb.app.data.ConfigResponse.serializer(), """{"points_per_dollar":1000}""")
+        val empty = us.ci.kasb.app.data.RemoteConfig.from(bare)
+        assertTrue(empty.tabs.isEmpty())
+        assertEquals("Open", empty.label("open", false, "Open"))
+        assertEquals(listOf("vodafone_cash", "paypal", "bank_transfer"), empty.payoutOrder(listOf("vodafone_cash", "paypal", "bank_transfer")))
+        assertEquals("1,000 points = $1", empty.rateLabel(false, "1,000 points = $1"))
+    }
+
+    @Test
     fun raisedMinimumBlocksAppAndBack() {
         val installed = BuildConfig.VERSION_CODE
         val required = checkNotNull(UpdatePolicy.validate(AppVersionDto("1.3.0", 10300, 10300, UpdatePolicy.APK_URL, 12000000)))
         assertEquals(installed, UpdatePolicy.versionCode(BuildConfig.VERSION_NAME))
-        assertEquals(UpdateGate.Ready, UpdatePolicy.decide(installed, required.copy(minVersionCode = 0), 0, 0))
-        val blocked = UpdatePolicy.decide(installed, required, 0, 0)
+        assertEquals(UpdateGate.Ready, UpdatePolicy.decide(installed, required.copy(minVersionCode = 0)))
+        val blocked = UpdatePolicy.decide(installed, required)
         assertTrue(blocked is UpdateGate.Required)
-        assertEquals(blocked, UpdatePolicy.decide(installed, required, Long.MAX_VALUE, Long.MAX_VALUE))
-        assertEquals(UpdateGate.Ready, UpdatePolicy.decide(required.versionCode, required, 0, 0))
-        assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(required.versionCode, required, 901_000, 901_000))
-        assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(installed, null, 0, 0))
+        // A positive answer blocks the same way whenever it is read: no time decay.
+        assertEquals(blocked, UpdatePolicy.decide(installed, required))
+        assertEquals(UpdateGate.Ready, UpdatePolicy.decide(required.versionCode, required))
+        // A check that could not be made never locks a working install out.
+        assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(installed, null))
+        // A payload naming any download other than our own domain is rejected outright.
+        assertEquals(null, UpdatePolicy.validate(required.copy(downloadUrl = "https://github.com/wsalahe/kasb-app/releases/download/v1.3.0/app-release.apk")))
+        assertEquals(null, UpdatePolicy.validate(required.copy(downloadUrl = "https://api.github.com/repos/wsalahe/kasb-app/releases/latest")))
+        assertTrue(UpdatePolicy.APK_URL == "https://kasb.us.ci/download/apk")
+        assertTrue(BuildConfig.API_BASE.startsWith("https://kasb.us.ci/"))
         render {
             AppVersionGate(blocked, onRetry = { error("Required update cannot be skipped") }) {
                 androidx.compose.material3.Text("Underlying account screen")
