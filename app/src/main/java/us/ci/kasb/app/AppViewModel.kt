@@ -312,6 +312,50 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (wds is Api.Res.Ok) withdrawals = wds.value.withdrawals
     }
 
+    // Screenshot runs need every screen filled in without touching a live account. This is the
+    // only place sample values enter the app, and it is never called from the normal flow.
+    fun applyPreviewState(screenToShow: Screen = Screen.Dashboard) {
+        user = UserDto(
+            id = 42,
+            email = "waleed@example.com",
+            username = "waleed",
+            dob = "1998-06-04",
+            country = "EG",
+            phone = "01012345678",
+            referralCode = "K7Q2M9XZ",
+            verified = true,
+            createdAt = 1797085000,
+            avatarUrl = "",
+        )
+        balanceCents = 1840
+        points = 18400
+        minWithdrawCents = 1500
+        ledger = listOf(
+            LedgerEntry(1, "offer_credit", 320, 3200, "CPX Research", 1797085000),
+            LedgerEntry(2, "offer_credit", 150, 1500, "AdGem", 1797070000),
+            LedgerEntry(3, "withdrawal_hold", -1500, -15000, "paypal", 1797060000),
+        )
+        networks = listOf(
+            NetworkDto("cpx", "CPX Research", "surveys", true, "https://offers.cpx-research.com/"),
+            NetworkDto("adgem", "AdGem", "installs", true, "https://wall.adgem.com/"),
+            NetworkDto("lootably", "Lootably", "offerwall", true, "https://lootably.com/"),
+            NetworkDto("bitlabs", "BitLabs", "surveys", false, ""),
+        )
+        withdrawals = listOf(
+            WithdrawalDto(1, 1500, 15000, "paypal", "PayPal waleed@example.com", "pending", "", 1797060000, 0),
+        )
+        referral = ReferralResponse(
+            code = "K7Q2M9XZ",
+            username = "waleed",
+            link = "https://kasb.us.ci/waleed",
+            installLink = "https://kasb.us.ci/install/waleed",
+            invited = 6,
+            qualified = 4,
+        )
+        signedIn = true
+        screen = screenToShow
+    }
+
     private fun applyMe(fresh: UserDto, cents: Long, pts: Long) {
         user = fresh
         balanceCents = cents

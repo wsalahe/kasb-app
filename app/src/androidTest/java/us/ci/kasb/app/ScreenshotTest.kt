@@ -1,0 +1,168 @@
+package us.ci.kasb.app
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import us.ci.kasb.app.ui.Kasb
+import us.ci.kasb.app.ui.KasbTheme
+import us.ci.kasb.app.ui.LocalStr
+import us.ci.kasb.app.ui.StrAr
+import us.ci.kasb.app.ui.StrEn
+import us.ci.kasb.app.ui.screens.DashboardScreen
+import us.ci.kasb.app.ui.screens.LedgerScreen
+import us.ci.kasb.app.ui.screens.LoginScreen
+import us.ci.kasb.app.ui.screens.OnboardingScreen
+import us.ci.kasb.app.ui.screens.OffersScreen
+import us.ci.kasb.app.ui.screens.ProfileScreen
+import us.ci.kasb.app.ui.screens.ReferralScreen
+import us.ci.kasb.app.ui.screens.SettingsScreen
+import us.ci.kasb.app.ui.screens.SignupScreen
+import us.ci.kasb.app.ui.screens.SplashScreen
+import us.ci.kasb.app.ui.screens.VerifyScreen
+import us.ci.kasb.app.ui.screens.WithdrawScreen
+import java.io.File
+import java.io.FileOutputStream
+
+@RunWith(AndroidJUnit4::class)
+class ScreenshotTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun vm(): AppViewModel =
+        AppViewModel(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application)
+
+    private fun capture(name: String) {
+        rule.waitForIdle()
+        Thread.sleep(350)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val bitmap: Bitmap = instrumentation.uiAutomation.takeScreenshot()
+        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots")
+        dir.mkdirs()
+        FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun render(arabic: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalStr provides if (arabic) StrAr else StrEn,
+                LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
+                KasbTheme(arabic = arabic) { content() }
+            }
+        }
+    }
+
+    @Test
+    fun splash() {
+        render { SplashScreen() }
+        capture("01_splash")
+    }
+
+    @Test
+    fun onboarding() {
+        val model = vm()
+        render { OnboardingScreen(model) }
+        capture("02_onboarding")
+    }
+
+    @Test
+    fun login() {
+        val model = vm()
+        render { LoginScreen(model) }
+        capture("03_login")
+    }
+
+    @Test
+    fun signup() {
+        val model = vm()
+        render { SignupScreen(model) }
+        capture("04_signup")
+    }
+
+    @Test
+    fun verify() {
+        val model = vm()
+        render { VerifyScreen(model, "waleed@example.com") }
+        capture("05_verify")
+    }
+
+    @Test
+    fun dashboard() {
+        val model = vm()
+        model.applyPreviewState()
+        render { DashboardScreen(model) }
+        capture("06_dashboard")
+    }
+
+    @Test
+    fun offers() {
+        val model = vm()
+        model.applyPreviewState()
+        render { OffersScreen(model) }
+        capture("07_offers")
+    }
+
+    @Test
+    fun withdraw() {
+        val model = vm()
+        model.applyPreviewState()
+        render { WithdrawScreen(model) }
+        capture("08_withdraw")
+    }
+
+    @Test
+    fun referral() {
+        val model = vm()
+        model.applyPreviewState()
+        render { ReferralScreen(model) }
+        capture("09_referral")
+    }
+
+    @Test
+    fun profile() {
+        val model = vm()
+        model.applyPreviewState()
+        render { ProfileScreen(model) }
+        capture("10_profile")
+    }
+
+    @Test
+    fun settings() {
+        val model = vm()
+        model.applyPreviewState()
+        render { SettingsScreen(model) }
+        capture("11_settings")
+    }
+
+    @Test
+    fun ledger() {
+        val model = vm()
+        model.applyPreviewState()
+        render { LedgerScreen(model) }
+        capture("12_ledger")
+    }
+
+    @Test
+    fun dashboardArabic() {
+        val model = vm()
+        model.applyPreviewState()
+        render(arabic = true) { DashboardScreen(model) }
+        capture("13_dashboard_ar")
+    }
+
+    @Test
+    fun signupArabic() {
+        val model = vm()
+        render(arabic = true) { SignupScreen(model) }
+        capture("14_signup_ar")
+    }
+}
