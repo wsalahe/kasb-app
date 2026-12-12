@@ -88,6 +88,11 @@ fun KasbApp(vm: AppViewModel) {
         is Screen.Referral -> ReferralScreen(vm)
         is Screen.Profile -> ProfileScreen(vm)
         is Screen.Settings -> SettingsScreen(vm)
+        is Screen.DeleteAccount -> us.ci.kasb.app.ui.screens.DeleteAccountScreen(
+            arabic = vm.lang.arabic,
+            onKeep = { vm.go(Screen.Settings) },
+            onDelete = vm::deleteAccount,
+        )
         is Screen.Ledger -> LedgerScreen(vm)
         is Screen.Learn -> LearnScreen(vm)
         is Screen.Article -> ArticleScreen(vm, screen.slug)

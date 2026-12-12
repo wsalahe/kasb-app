@@ -25,6 +25,7 @@ class Api(private val base: String, private val prefs: Prefs) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
         .build()
 
     private suspend fun raw(method: String, path: String, body: String?, auth: Boolean): Pair<Int, String> =
@@ -130,6 +131,18 @@ class Api(private val base: String, private val prefs: Prefs) {
     suspend fun forgot(req: ForgotRequest): Res<StatusResponse> = call(
         "POST", "/auth/forgot", json.encodeToString(ForgotRequest.serializer(), req), false
     ) { json.decodeFromString(StatusResponse.serializer(), it) }
+
+    internal suspend fun deleteAccount(password: String): DeleteAccountResult {
+        val (status, text) = raw("POST", "/me/delete",
+            json.encodeToString(DeleteAccountRequest.serializer(), DeleteAccountRequest(password)), true)
+        val payload = runCatching { json.decodeFromString(DeleteAccountPayload.serializer(), text) }.getOrNull()
+        return when {
+            status == 200 && payload?.status == "deleted" -> DeleteAccountResult.Deleted
+            status == 409 && payload?.reason == "pending_withdrawal" ->
+                DeleteAccountResult.Pending(payload.pendingCents, payload.pendingCount, payload.message)
+            else -> DeleteAccountResult.Failed(payload?.error?.takeIf { it.isNotBlank() } ?: "network")
+        }
+    }
 
     suspend fun changePassword(req: PasswordRequest): Res<StatusResponse> = call(
         "POST", "/me/password", json.encodeToString(PasswordRequest.serializer(), req), true

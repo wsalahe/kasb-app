@@ -8,6 +8,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import us.ci.kasb.app.data.DeleteAccountResult
+import us.ci.kasb.app.ui.screens.DeleteAccountScreen
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.espresso.Espresso.pressBackUnconditionally
 import us.ci.kasb.app.data.ReleaseDto
@@ -329,5 +334,34 @@ class ScreenshotTest {
         rule.onNodeWithText("Update required").assertIsDisplayed()
         rule.onNodeWithText("Underlying account screen").assertDoesNotExist()
         capture("24_required_update")
+    }
+    @Test
+    fun deleteAccountDisclosures() {
+        render { DeleteAccountScreen(false, {}, { error("No request on disclosure screen") }) }
+        rule.onNodeWithText("Delete your account").assertIsDisplayed()
+        capture("27_delete_account_disclosure")
+    }
+
+    @Test
+    fun deleteAccountPasswordAndRefusal() {
+        val pending = androidx.compose.runtime.mutableStateOf(false)
+        render {
+            DeleteAccountScreen(false, {}, {
+                if (pending.value) DeleteAccountResult.Pending(1500, 1, "You have a withdrawal waiting to be reviewed. It will be paid or rejected first, then the account can be deleted.")
+                else DeleteAccountResult.Failed("credentials_invalid")
+            })
+        }
+        rule.onNodeWithText("I understand this cannot be undone.").performScrollTo().performClick()
+        rule.onNodeWithText("Continue to password").performScrollTo().performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("synthetic-test-password")
+        rule.onNodeWithText("Delete my account").performClick()
+        rule.onNodeWithText("Incorrect password.").assertIsDisplayed()
+        capture("28_delete_wrong_password")
+        rule.runOnIdle { pending.value = true }
+        rule.onNode(hasSetTextAction()).performTextInput("synthetic-test-password")
+        rule.onNodeWithText("Delete my account").performClick()
+        rule.onNodeWithText("Pending amount: $15.00").assertIsDisplayed()
+        rule.onNodeWithText("Delete my account").assertDoesNotExist()
+        capture("29_delete_pending_withdrawal")
     }
 }

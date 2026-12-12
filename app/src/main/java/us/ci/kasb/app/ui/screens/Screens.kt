@@ -907,6 +907,8 @@ fun SettingsScreen(vm: AppViewModel) {
             KeyValue(s.pointsRate, s.pointsRate)
         }
         Spacer(Modifier.height(16.dp))
+        GhostButton(deleteAccountLabel(vm.lang.arabic), { vm.go(Screen.DeleteAccount) })
+        Spacer(Modifier.height(10.dp))
         GhostButton(s.signOut, { vm.logout() })
     }
 }

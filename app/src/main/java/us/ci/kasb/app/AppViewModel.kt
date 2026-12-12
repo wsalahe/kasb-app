@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import us.ci.kasb.app.data.Api
 import us.ci.kasb.app.data.EmailRequest
+import us.ci.kasb.app.data.DeleteAccountResult
 import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.LoginRequest
 import us.ci.kasb.app.data.NetworkDto
@@ -39,6 +40,7 @@ sealed class Screen {
     data object Referral : Screen()
     data object Profile : Screen()
     data object Settings : Screen()
+    data object DeleteAccount : Screen()
     data object Ledger : Screen()
     data object Learn : Screen()
     data class Article(val slug: String) : Screen()
@@ -271,6 +273,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 is Api.Res.Err -> error = result.code
             }
         }
+    }
+
+    internal suspend fun deleteAccount(password: String): DeleteAccountResult {
+        val response = api.deleteAccount(password)
+        val ended = response == DeleteAccountResult.Deleted || (response is DeleteAccountResult.Failed &&
+            response.reason in setOf("unauthorized", "already_deleted"))
+        if (ended) clearAccountAfterDeletion()
+        return response
+    }
+
+    private fun clearAccountAfterDeletion() {
+        prefs.token = null
+        prefs.pendingInvite = ""
+        pendingInvite = ""
+        signedIn = false
+        user = null
+        balanceCents = 0
+        points = 0
+        ledger = emptyList()
+        networks = emptyList()
+        withdrawals = emptyList()
+        referral = null
+        wallUrl = ""
+        error = null
+        notice = null
+        screen = Screen.Login
     }
 
     fun logout() {

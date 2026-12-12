@@ -195,3 +195,19 @@ data class ReleaseDto(
     val draft: Boolean = false,
     val assets: List<ReleaseAsset> = emptyList(),
 )
+
+@Serializable
+internal data class DeleteAccountRequest(val password: String)
+
+@Serializable
+internal data class DeleteAccountPayload(
+    val status: String = "", val error: String = "", val reason: String = "", val message: String = "",
+    @SerialName("pending_count") val pendingCount: Int = 0,
+    @SerialName("pending_cents") val pendingCents: Long = 0,
+)
+
+internal sealed interface DeleteAccountResult {
+    data object Deleted : DeleteAccountResult
+    data class Pending(val cents: Long, val count: Int, val message: String) : DeleteAccountResult
+    data class Failed(val reason: String) : DeleteAccountResult
+}
