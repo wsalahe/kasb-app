@@ -97,20 +97,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             delay(400)
             (api.config() as? Api.Res.Ok)?.let { applyConfig(it.value) }
             if (prefs.token != null) {
+                // A stored token means a signed-in device. Go straight in and verify behind the
+                // screen: a failed check is not a reason to throw the session away.
+                signedIn = true
+                screen = Screen.Dashboard
+                loading = true
                 when (val me = api.me()) {
                     is Api.Res.Ok -> {
                         applyMe(me.value.user, me.value.balanceCents, me.value.points)
-                        signedIn = true
-                        screen = Screen.Dashboard
-                        loading = true
                         if (loadAll()) lastSyncAt = System.currentTimeMillis()
-                        loading = false
                     }
-                    is Api.Res.Err -> {
-                        prefs.token = null
-                        screen = if (prefs.onboarded) Screen.Login else Screen.Onboarding
-                    }
+                    is Api.Res.Err -> if (endsSession(me.code)) endSession(me.code)
                 }
+                loading = false
             } else {
                 screen = if (prefs.onboarded) Screen.Login else Screen.Onboarding
             }
@@ -146,6 +145,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun onForeground() {
         checkForUpdate()
         if (signedIn) sync()
+    }
+
+    // Only the server actually rejecting the token ends a session. A timeout, a 5xx, a captive
+    // portal or a rate limit is not a rejection, and treating it as one is what signed him out.
+    internal fun endsSession(code: String): Boolean = code == "unauthorized"
+
+    private fun endSession(code: String) {
+        prefs.token = null
+        signedIn = false
+        user = null
+        balanceCents = 0
+        points = 0
+        ledger = emptyList()
+        networks = emptyList()
+        withdrawals = emptyList()
+        referral = null
+        error = if (code == "unauthorized") "unauthorized" else null
+        screen = if (prefs.onboarded) Screen.Login else Screen.Onboarding
     }
 
     private fun applyConfig(cfg: ConfigResponse) {
@@ -503,6 +520,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun loadAll(): Boolean {
         var reached = false
         val me = api.me()
+        if (me is Api.Res.Err && endsSession(me.code)) {
+            endSession(me.code)
+            return false
+        }
         if (me is Api.Res.Ok) {
             applyMe(me.value.user, me.value.balanceCents, me.value.points)
             reached = true

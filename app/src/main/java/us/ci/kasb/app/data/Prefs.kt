@@ -43,7 +43,9 @@ class Prefs(context: Context) {
                     editor.remove("token_sealed")
                 }
             }
-            editor.apply()
+            // The session token is the one write that must not be lost if the process dies the
+            // instant after sign-in, so it is committed rather than applied asynchronously.
+            editor.commit()
         }
 
     private fun keyStoreKey(): SecretKey {

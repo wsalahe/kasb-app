@@ -561,6 +561,26 @@ class ScreenshotTest {
     }
 
     @Test
+    fun onlyARejectedTokenEndsTheSession() {
+        val model = vm()
+        assertTrue(model.endsSession("unauthorized"))
+        // Everything else is a bad moment, not a rejection: none of these may sign him out.
+        listOf("network", "http_500", "http_502", "http_503", "parse", "rate_limited", "offer_unavailable")
+            .forEach { assertEquals(it, false, model.endsSession(it)) }
+    }
+
+    @Test
+    fun sessionTokenSurvivesANewPrefsInstance() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val first = us.ci.kasb.app.data.Prefs(context)
+        first.token = "0123456789abcdef0123456789abcdef"
+        // A new instance is what a restart looks like to the app.
+        assertEquals("0123456789abcdef0123456789abcdef", us.ci.kasb.app.data.Prefs(context).token)
+        us.ci.kasb.app.data.Prefs(context).token = null
+        assertEquals(null, us.ci.kasb.app.data.Prefs(context).token)
+    }
+
+    @Test
     fun tabsAreOrderedSurveysVideosOffers() {
         val tabs = listOf(
             us.ci.kasb.app.data.AppTab(key = "offers"),
