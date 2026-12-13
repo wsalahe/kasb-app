@@ -88,7 +88,11 @@ adb logcat -d -s KasbRef | tail -4 || true
 echo "token after the link:"
 echo "prefs read:"
 adb shell run-as "$PKG" ls -l shared_prefs 2>&1 | tr -d '\r' | tail -3
-TOKEN=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>&1 | tr -d '\r')
+# The pattern is matched here, not on the device: a pattern sent through adb shell gets split
+# by the device shell, which turned the earlier probe into a redirection error.
+adb shell run-as "$PKG" cat shared_prefs/kasb.xml 2>/dev/null | tr -d '\r' > /tmp/kasb_prefs.xml
+echo "prefs file bytes: $(wc -c < /tmp/kasb_prefs.xml)"
+TOKEN=$(grep -o 'name="referral_token">[^<]*' /tmp/kasb_prefs.xml | sed 's/.*>//')
 echo "token after the link: ${TOKEN:-none stored}"
 echo "second case, the https form:"
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
