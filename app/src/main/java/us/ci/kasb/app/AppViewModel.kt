@@ -43,6 +43,9 @@ sealed class Screen {
     data class Verify(val email: String) : Screen()
     data object Dashboard : Screen()
     data object Offers : Screen()
+    // TheoremReach's terms keep their surveys away from every other incentivised offer, so they
+    // get a screen of their own: survey cards, plainly, and nothing else on it.
+    data object Surveys : Screen()
     data class Wall(val slug: String, val title: String) : Screen()
     data object Withdraw : Screen()
     data object Referral : Screen()
@@ -256,6 +259,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openOffers() {
         go(Screen.Offers)
+    }
+
+    fun openSurveys() {
+        go(Screen.Surveys)
     }
 
     fun chooseSort(sort: String) {

@@ -37,6 +37,7 @@ import us.ci.kasb.app.ui.screens.OnboardingScreen
 import us.ci.kasb.app.ui.screens.ProfileScreen
 import us.ci.kasb.app.ui.screens.ReferralScreen
 import us.ci.kasb.app.ui.screens.SettingsScreen
+import us.ci.kasb.app.ui.screens.SurveysScreen
 import us.ci.kasb.app.ui.screens.SignupScreen
 import us.ci.kasb.app.ui.screens.SplashScreen
 import us.ci.kasb.app.ui.screens.VerifyScreen
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
             when (asked) {
                 "dashboard" -> vm.applyPreviewState(Screen.Dashboard)
                 "offers" -> vm.applyPreviewState(Screen.Offers)
+                "surveys" -> vm.applyPreviewState(Screen.Surveys)
                 "withdraw" -> vm.applyPreviewState(Screen.Withdraw)
             }
         }
@@ -116,6 +118,7 @@ fun KasbApp(vm: AppViewModel) {
             is Screen.Verify -> VerifyScreen(vm, current.email)
             is Screen.Dashboard -> DashboardScreen(vm)
             is Screen.Offers -> OffersScreen(vm)
+            is Screen.Surveys -> SurveysScreen(vm)
             is Screen.Wall -> WallScreen(vm, current.slug, current.title)
             is Screen.Ads -> AdsScreen(vm)
             is Screen.Withdraw -> WithdrawScreen(vm)

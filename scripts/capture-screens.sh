@@ -24,6 +24,7 @@ shoot() { # $1 = preview screen, $2 = output file
 shoot dashboard 01_dashboard
 shoot withdraw 02_withdraw
 shoot offers 03_offers
+shoot surveys 06_surveys
 
 # The filters disclosure: find it in the view hierarchy and tap its centre. If the dump does not
 # name it, fall back to where the row sits under the title on this screen size.

@@ -374,24 +374,34 @@ fun DashboardScreen(vm: AppViewModel) {
         }
         SectionTitle(s.offers)
         // One Offers entry: every offer lives in one list now, so there is nothing to split.
+        // Surveys has its own tile and its own screen, next to Offers, because the survey network's
+        // terms keep their offers apart from everything else.
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
-                Tile(s.offers, s.offersSub, listOf(Kasb.Violet, Color(0xFF4C2FD6))) { vm.openOffers() }
+                Tile(s.surveys, s.surveysSub, listOf(Kasb.Good, Color(0xFF1E9C86))) { vm.openSurveys() }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
-                Tile(s.withdraw, money(vm.balanceCents), listOf(Kasb.Warn, Color(0xFFD97706))) { vm.go(Screen.Withdraw) }
+                Tile(s.offers, s.offersSub, listOf(Kasb.Violet, Color(0xFF4C2FD6))) { vm.openOffers() }
             }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
-                Tile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF3B82F6), Color(0xFF1E3A8A))) { vm.go(Screen.Referral) }
+                Tile(s.withdraw, money(vm.balanceCents), listOf(Kasb.Warn, Color(0xFFD97706))) { vm.go(Screen.Withdraw) }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
+                Tile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF3B82F6), Color(0xFF1E3A8A))) { vm.go(Screen.Referral) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth()) {
+            Box(Modifier.weight(1f)) {
                 Tile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF334155), Color(0xFF0F172A))) { vm.go(Screen.Profile) }
             }
+            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.weight(1f))
         }
         val adsConfig = vm.config.ads?.takeIf { it.enabled }
         if (adsConfig != null) {
@@ -727,6 +737,63 @@ internal fun feePercentText(percent: Double): String {
         String.format(java.util.Locale.US, "%.2f", percent).trimEnd('0').trimEnd('.')
     }
     return number + "%"
+}
+
+// Surveys, on their own. TheoremReach's terms forbid mixing their surveys with other incentivised
+// offers and forbid altering how they look, so this screen shows survey cards and nothing else: no
+// filters, no other networks, no ad slot.
+@Composable
+fun SurveysScreen(vm: AppViewModel) {
+    val s = LocalStr.current
+    val arabic = vm.lang.arabic
+    val surveys = vm.networks.filter { it.kind == "surveys" }
+    KasbScaffold(
+        title = s.surveysTitle,
+        onBack = { vm.back() },
+        onRefresh = { vm.sync(force = true) },
+        refreshing = vm.syncing,
+    ) {
+        Text(s.surveysSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+        Spacer(Modifier.height(14.dp))
+        Messages(vm)
+        if (surveys.isEmpty() && vm.loading) {
+            Panel { Text(s.loading, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
+        } else if (surveys.isEmpty()) {
+            Panel { Text(s.surveysEmpty, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
+        } else {
+            surveys.forEach { net ->
+                Panel(Modifier.padding(bottom = 12.dp)) {
+                    Text(offerName(net, s), style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                    val effort = buildList {
+                        if (net.estMinutes > 0) add(net.estMinutes.toString() + " " + s.minutesShort)
+                        if (net.difficulty.isNotBlank()) add(difficultyLabel(net.difficulty, s))
+                        if (net.devices.isNotEmpty()) add(net.devices.joinToString(", ") { deviceName(it, s) })
+                    }
+                    if (effort.isNotEmpty()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(effort.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                    }
+                    if (net.rewardPoints > 0 || net.rewardCents > 0) {
+                        Spacer(Modifier.height(2.dp))
+                        val parts = buildList {
+                            if (net.rewardPoints > 0) add(pointsValue(net.rewardPoints) + " " + s.points)
+                            if (net.rewardCents > 0) add(money(net.rewardCents))
+                        }
+                        Text(parts.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Kasb.Good)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    PrimaryButton(
+                        vm.config.label("open", arabic, s.open),
+                        {
+                            // The wall link the server hands out is signed and carries an expiry, so
+                            // it is fetched fresh at the tap rather than reused from the list.
+                            vm.openWall(net.slug, offerName(net, s), external = true, knownUrl = "")
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
 
 // A row of choices that wraps onto a second line instead of scrolling off the edge, so every

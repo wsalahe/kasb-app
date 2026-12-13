@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.14
+
+- Surveys have their own screen, reached from its own tile on the home panel next to Offers. It shows survey cards and nothing else: no filters, no other networks, no ad slot, because the survey network's terms keep their offers apart from every other incentivised offer and forbid altering how they look. Tapping a card asks the server for a fresh signed link and opens the survey wall in the phone's browser.
+- A version check that cannot run no longer locks the app. Offline at launch, a captive portal or a flaky moment now starts the app normally, while a minimum version the server actually named still enforces.
+
 ## 1.2.13
 
 - The offers screen is one list: every offer from every live network. Each card carries the kind tag (survey, game, app or offer), the name, the network's own https thumbnail where it supplied one, the reward in the points and the cash the server states, a bonus badge when the network offers one, and an effort line with the time, the difficulty and the devices the site reports. The network's own words for what the offer asks are shown when it gives them.
