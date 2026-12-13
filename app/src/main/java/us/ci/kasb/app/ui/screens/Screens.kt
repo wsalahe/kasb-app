@@ -373,16 +373,16 @@ fun DashboardScreen(vm: AppViewModel) {
                 GhostButton(s.withdraw, { vm.go(Screen.Withdraw) }, Modifier.weight(1f))
             }
         }
-        SectionTitle(s.offers)
-        // Games opens the site's games page inside the app, on a one-time session of its own, so a
-        // tap never leaves for a browser. Every other offer still lives in the one offers list.
+        SectionTitle(s.earn)
+        // Both tiles open a page from the site inside the app, on a one-time session of its own, so
+        // a tap never leaves for a browser.
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
                 Tile(s.games, s.gamesSub, listOf(Kasb.Good, Color(0xFF1E9C86))) { vm.openGames() }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
-                Tile(s.offers, s.offersSub, listOf(Kasb.Violet, Color(0xFF4C2FD6))) { vm.openOffers() }
+                Tile(s.surveys, s.surveysTileSub, listOf(Kasb.Violet, Color(0xFF4C2FD6))) { vm.openSurveysPage() }
             }
         }
         Spacer(Modifier.height(12.dp))
