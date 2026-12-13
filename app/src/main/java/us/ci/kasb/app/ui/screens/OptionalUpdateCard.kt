@@ -44,8 +44,14 @@ internal fun OptionalUpdateCard(vm: AppViewModel) {
 
     Panel(Modifier.padding(bottom = 12.dp)) {
         Text(
-            "${s.updateAvailable} ${update.version}",
-            style = MaterialTheme.typography.titleMedium,
+            s.updateCardTitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Kasb.Muted,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            update.version,
+            style = MaterialTheme.typography.titleLarge,
             color = Kasb.Text,
         )
         update.notes?.takeIf { it.isNotBlank() }?.let { notes ->

@@ -864,6 +864,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             note = "surveys_no_feed",
         )
         config = RemoteConfig.from(previewConfig())
+        // A sample offer so the capture screens show the update card, in whichever language the
+        // preview is rendered in. Debug builds only, and nothing downloads unless it is tapped.
+        optionalUpdate = UpdatePolicy.Optional(
+            version = "1.2.20",
+            notes = null,
+            size = 0,
+            url = UpdatePolicy.APK_URL,
+        )
         signedIn = true
         // Nothing may run the real launch path on top of a preview: it would replace the screen.
         previewMode = true
