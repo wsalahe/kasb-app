@@ -50,6 +50,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         vm.handleDeepLink(intent?.data)
+        // Debug builds only, and only when asked: a capture run can open one screen filled with
+        // sample data, so the pictures need no sign-in and no test framework. A release build has
+        // no preview state to show, so this extra does nothing there.
+        if (BuildConfig.DEBUG) {
+            when (intent?.getStringExtra("preview")) {
+                "dashboard" -> vm.applyPreviewState(Screen.Dashboard)
+                "offers" -> vm.applyPreviewState(Screen.Offers)
+                "withdraw" -> vm.applyPreviewState(Screen.Withdraw)
+            }
+        }
         setContent {
             val arabic = vm.lang.arabic
             CompositionLocalProvider(

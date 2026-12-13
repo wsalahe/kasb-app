@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# The pictures, with nothing between the app and the pixels.
+#
+# This script builds nothing and asserts nothing: it installs the debug APK that is already on
+# disk, opens each screen, and captures what the emulator draws. No test framework, no Compose
+# assertions, so a failing test can never decide whether these images exist.
+set -x
+
+PKG=us.ci.kasb.app
+APK=app/build/outputs/apk/debug/app-debug.apk
+mkdir -p captures
+
+shoot() { # $1 = preview screen, $2 = output file
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$PKG/.MainActivity" --es preview "$1" >/dev/null
+  sleep 5
+  adb exec-out screencap -p > "captures/$2.png"
+}
+
+shoot dashboard 01_dashboard
+shoot withdraw 02_withdraw
+shoot offers 03_offers
+
+# The filters disclosure: find it in the view hierarchy and tap its centre. If the dump does not
+# name it, fall back to where the row sits under the title on this screen size.
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$PKG/.MainActivity" --es preview offers >/dev/null
+sleep 5
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+BOUNDS=$(tr '>' '\n' < /tmp/ui.xml 2>/dev/null | grep 'Filters and sorting' \
+  | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+if [ -n "$BOUNDS" ]; then
+  X1=$(echo "$BOUNDS" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1/')
+  Y1=$(echo "$BOUNDS" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\2/')
+  X2=$(echo "$BOUNDS" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
+  Y2=$(echo "$BOUNDS" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
+  adb shell input tap $(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))
+else
+  echo "the disclosure was not in the hierarchy dump; tapping where it sits"
+  adb shell input tap 540 700
+fi
+sleep 3
+adb exec-out screencap -p > captures/04_offers_filters.png
+
+# One card, close up, so the reward and the cash can be read without squinting at a list.
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$PKG/.MainActivity" --es preview offers >/dev/null
+sleep 5
+adb shell input swipe 540 1500 540 1100 300 >/dev/null 2>&1 || true
+sleep 2
+adb exec-out screencap -p > captures/05_offers_card.png
+
+ls -la captures

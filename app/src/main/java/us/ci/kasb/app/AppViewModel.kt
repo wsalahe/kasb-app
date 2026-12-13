@@ -101,11 +101,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Debug builds only: lets the screenshot harness exercise a filled slot and an empty one
     // without depending on what the ad network serves.
     internal var bannerSlotOverride by mutableStateOf<BannerSlot?>(null)
+    // Debug builds only: true while the screenshot harness is showing sample screens, so the real
+    // launch path never runs underneath it and never swaps the screen out from under a capture.
+    internal var previewMode = false; private set
     private var checkingVersion = false
     private var started = false
 
     private fun start() {
-        if (started) return
+        if (started || previewMode) return
         started = true
         viewModelScope.launch {
             delay(400)
@@ -715,6 +718,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         offersDevices = listOf("android", "ios")
         config = RemoteConfig.from(previewConfig())
         signedIn = true
+        // Nothing may run the real launch path on top of a preview: it would replace the screen.
+        previewMode = true
+        started = true
+        updateGate = UpdateGate.Ready
         screen = screenToShow
     }
 
