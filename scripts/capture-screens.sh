@@ -23,6 +23,18 @@ shoot() { # $1 = preview screen, $2 = output file
 
 shoot dashboard 01_dashboard
 
+# The learn hub is the site's own page inside the app now, so this capture is the real thing: the
+# page loads on its public URL, with no session and nothing minted.
+learn_shot() { # $1 = preview marker, $2 = output file
+  adb shell am force-stop "$PKG"
+  adb shell run-as "$PKG" sh -c "echo $1 > files/preview" >/dev/null 2>&1 || true
+  adb shell am start -W -n "$PKG/.MainActivity" --es preview "$1" >/dev/null
+  sleep 14
+  adb exec-out screencap -p > "captures/$2.png"
+}
+learn_shot learnar 40_learn_ar
+learn_shot learn 41_learn_en
+
 # The home panel runs past the bottom of the screen: the ad slot sits under the tiles, so take a
 # second picture with the panel scrolled up to it. The swipe is measured from the device's own
 # screen size rather than guessed, so it works on any emulator profile.

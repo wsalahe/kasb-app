@@ -373,32 +373,32 @@ fun DashboardScreen(vm: AppViewModel) {
         // a tap never leaves for a browser.
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
-                Tile(s.games, s.gamesSub, listOf(Kasb.Good, Color(0xFF1E9C86))) { vm.openGames() }
+                Tile(s.games, s.gamesSub, listOf(Color(0xFF5B21B6), Color(0xFF2E1065))) { vm.openGames() }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
-                Tile(s.surveys, s.surveysTileSub, listOf(Kasb.Violet, Color(0xFF4C2FD6))) { vm.openSurveysPage() }
+                Tile(s.surveys, s.surveysTileSub, listOf(Color(0xFF065F46), Color(0xFF022C22))) { vm.openSurveysPage() }
             }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
-                Tile(s.withdraw, money(vm.balanceCents), listOf(Kasb.Warn, Color(0xFFD97706))) { vm.go(Screen.Withdraw) }
+                Tile(s.withdraw, money(vm.balanceCents), listOf(Color(0xFF92400E), Color(0xFF451A03))) { vm.go(Screen.Withdraw) }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
-                Tile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF3B82F6), Color(0xFF1E3A8A))) { vm.go(Screen.Referral) }
+                Tile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF9D174D), Color(0xFF500724))) { vm.go(Screen.Referral) }
             }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
-                Tile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF334155), Color(0xFF0F172A))) { vm.go(Screen.Profile) }
+                Tile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF991B1B), Color(0xFF450A0A))) { vm.go(Screen.Profile) }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
                 // The history, in the same shape as the other tiles and in the site's slate.
-                Tile(s.history, "", listOf(Color(0xFF40404D), Color(0xFF15151B))) { vm.go(Screen.Ledger) }
+                Tile(s.history, "", listOf(Color(0xFF334155), Color(0xFF0F172A))) { vm.go(Screen.Ledger) }
             }
         }
         // Below the tiles, above everything else: an ad the user can scroll past, never in the way
@@ -416,7 +416,7 @@ fun DashboardScreen(vm: AppViewModel) {
             }
         }
         Spacer(Modifier.height(4.dp))
-        GhostButton(s.learn, { vm.go(Screen.Learn) })
+        GhostButton(s.learn, { vm.openLearn() })
     }
 }
 
@@ -1351,9 +1351,9 @@ fun SettingsScreen(vm: AppViewModel) {
         Panel {
             Text(s.learn, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Spacer(Modifier.height(8.dp))
-            GhostButton(s.learn, { vm.go(Screen.Learn) })
+            GhostButton(s.learn, { vm.openLearn() })
             Spacer(Modifier.height(10.dp))
-            GhostButton(s.faq, { vm.go(Screen.Faq) })
+            GhostButton(s.faq, { vm.openFaq() })
         }
         Spacer(Modifier.height(16.dp))
         Panel {

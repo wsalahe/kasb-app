@@ -40,9 +40,16 @@ const val OFFERS_SORT_RECOMMENDED = "recommended"
 // moment of each open.
 const val GAMES_EMBED_URL = "https://kasb.us.ci/games?embed=1&wsc="
 const val SURVEYS_EMBED_URL = "https://kasb.us.ci/surveys?embed=1&wsc="
+// The learn hub and the FAQ are public pages: they render without a session code, so they still
+// load when the server will not mint one. The code is sent when there is one, for the day they
+// start needing it.
+const val LEARN_EMBED_URL = "https://kasb.us.ci/learn?embed=1&wsc="
+const val LEARN_EMBED_URL_AR = "https://kasb.us.ci/ar/learn?embed=1&wsc="
+const val FAQ_EMBED_URL = "https://kasb.us.ci/faq?embed=1&wsc="
+const val FAQ_EMBED_URL_AR = "https://kasb.us.ci/ar/faq?embed=1&wsc="
 
 // Which in-app page is open. Both are pages on the site and both take a session code on the way in.
-enum class EmbedPage { Games, Surveys }
+enum class EmbedPage { Games, Surveys, Learn, Faq }
 
 sealed class Screen {
     data object Splash : Screen()
@@ -64,9 +71,6 @@ sealed class Screen {
     data object Settings : Screen()
     data object DeleteAccount : Screen()
     data object Ledger : Screen()
-    data object Learn : Screen()
-    data class Article(val slug: String) : Screen()
-    data object Faq : Screen()
     data object Forgot : Screen()
     data class Legal(val kind: String) : Screen()
 }
@@ -303,6 +307,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         openEmbed(EmbedPage.Surveys)
     }
 
+    // The learn hub and the FAQ are the site's own words, so they are the site's own pages. No
+    // copy lives in the app, which is what keeps the two from drifting apart.
+    fun openLearn() {
+        openEmbed(EmbedPage.Learn)
+    }
+
+    fun openFaq() {
+        openEmbed(EmbedPage.Faq)
+    }
+
     private fun openEmbed(page: EmbedPage) {
         embedPage = page
         go(Screen.Embed(page))
@@ -315,6 +329,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         embedFailed = false
         embedMissed = false
         embedUrl = ""
+        val publicPage = embedPage == EmbedPage.Learn || embedPage == EmbedPage.Faq
         viewModelScope.launch {
             when (val res = api.webSession()) {
                 is Api.Res.Ok -> {
@@ -322,14 +337,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     if (code.isBlank()) {
                         embedFailed = true
                     } else {
-                        val base = if (embedPage == EmbedPage.Games) GAMES_EMBED_URL else SURVEYS_EMBED_URL
-                        embedUrl = base + code
+                        embedUrl = embedBase(embedPage, lang.arabic) + code
                     }
                 }
-                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else embedFailed = true
+                is Api.Res.Err -> when {
+                    endsSession(res.code) -> endSession(res.code)
+                    // A public page does not need the code, so a refused mint is not a dead end.
+                    publicPage -> embedUrl = embedBase(embedPage, lang.arabic)
+                    else -> embedFailed = true
+                }
             }
             embedLoading = false
         }
+    }
+
+    // The learn hub and the FAQ render for anyone; the games and surveys lists need the code.
+    private fun embedBase(page: EmbedPage, arabic: Boolean): String = when (page) {
+        EmbedPage.Games -> GAMES_EMBED_URL
+        EmbedPage.Surveys -> SURVEYS_EMBED_URL
+        EmbedPage.Learn -> if (arabic) LEARN_EMBED_URL_AR else LEARN_EMBED_URL
+        EmbedPage.Faq -> if (arabic) FAQ_EMBED_URL_AR else FAQ_EMBED_URL
     }
 
     // The page did not land where it was sent. The site answers a code it will not take with its
@@ -892,6 +919,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         started = true
         updateGate = UpdateGate.Ready
         screen = screenToShow
+    }
+
+    // Debug builds only: shows an embed page on its public URL, with no session and no mint, so a
+    // capture can show the site's own page without a real account.
+    fun previewEmbed(page: EmbedPage, arabic: Boolean = false) {
+        if (!BuildConfig.DEBUG) return
+        embedPage = page
+        applyPreviewState(Screen.Embed(page))
+        embedUrl = embedBase(page, arabic)
     }
 
     // Debug builds only: lets the screenshot harness show the games tab with nothing in it.

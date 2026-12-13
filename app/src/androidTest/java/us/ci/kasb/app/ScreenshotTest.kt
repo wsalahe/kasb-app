@@ -51,11 +51,8 @@ import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.StrAr
 import us.ci.kasb.app.ui.Lang
 import us.ci.kasb.app.ui.StrEn
-import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
-import us.ci.kasb.app.ui.screens.FaqScreen
 import us.ci.kasb.app.ui.screens.ForgotScreen
-import us.ci.kasb.app.ui.screens.LearnScreen
 import us.ci.kasb.app.ui.screens.LegalScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
 import us.ci.kasb.app.ui.screens.LoginScreen
@@ -195,21 +192,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun articleShowsBannerAfterThirdParagraph() {
-        val model = vm()
-        model.applyPreviewState(Screen.Article("how-points-work"))
-        render { ArticleScreen(model, "how-points-work") }
-        capture("32_article_ad")
-    }
-
     @Test
-    fun learnShowsBannerAtTheEnd() {
-        val model = vm()
-        model.applyPreviewState(Screen.Learn)
-        render { LearnScreen(model) }
-        capture("33_learn_ad")
-    }
-
     private fun fixtureSlot(url: String) = us.ci.kasb.app.data.BannerSlot(
         url = url,
         host = "kasb.us.ci",
@@ -295,32 +278,8 @@ class ScreenshotTest {
     }
 
     @Test
-    fun learn() {
-        val model = vm()
-        model.chooseLang(Lang.EN)
-        model.applyPreviewState()
-        render { LearnScreen(model) }
-        capture("15_learn")
-    }
-
     @Test
-    fun article() {
-        val model = vm()
-        model.chooseLang(Lang.EN)
-        model.applyPreviewState()
-        render { ArticleScreen(model, "how-points-work") }
-        capture("16_article")
-    }
-
     @Test
-    fun faq() {
-        val model = vm()
-        model.chooseLang(Lang.EN)
-        model.applyPreviewState()
-        render { FaqScreen(model) }
-        capture("17_faq")
-    }
-
     @Test
     fun terms() {
         val model = vm()
@@ -331,13 +290,6 @@ class ScreenshotTest {
     }
 
     @Test
-    fun articleArabic() {
-        val model = vm()
-        model.applyPreviewState()
-        model.chooseLang(Lang.AR)
-        render(arabic = true) { ArticleScreen(model, "how-points-work") }
-        capture("19_article_ar")
-    }
     @Test
     fun privacyArabic() {
         val model = vm()

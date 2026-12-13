@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
 import us.ci.kasb.app.AppViewModel
 import us.ci.kasb.app.Screen
-import us.ci.kasb.app.content.Content
 import us.ci.kasb.app.ui.AdBanner
 import us.ci.kasb.app.ui.GhostButton
 import us.ci.kasb.app.ui.Kasb
@@ -34,97 +33,9 @@ import us.ci.kasb.app.ui.errorFor
 import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.Panel
 
-// Learn and FAQ read the site's own words, embedded in Content.kt so the app shows the same
-// copy as kasb.us.ci without loading a webview.
-
-@Composable
-fun LearnScreen(vm: AppViewModel) {
-    val s = LocalStr.current
-    val arabic = vm.lang.arabic
-    KasbScaffold(title = s.learn, onBack = { vm.back() }) {
-        Spacer(Modifier.height(6.dp))
-        Content.articles.forEach { article ->
-            Panel(
-                Modifier
-                    .padding(bottom = 12.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickableCard { vm.go(Screen.Article(article.slug)) },
-            ) {
-                Text(
-                    if (arabic) article.titleAr else article.titleEn,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Kasb.Text,
-                )
-                Spacer(Modifier.height(6.dp))
-                val body = if (arabic) article.bodyAr else article.bodyEn
-                val preview = body.split("\n").firstOrNull { it.length > 60 } ?: body.take(160)
-                Text(
-                    preview,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Kasb.Muted,
-                    maxLines = 3,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(s.readArticle, style = MaterialTheme.typography.bodySmall, color = Kasb.Text, fontWeight = FontWeight.Bold)
-            }
-        }
-        vm.config.bannerFor("learn", "end_of_content")?.let { slot -> AdBanner(slot) }
-    }
-}
-
-@Composable
-fun ArticleScreen(vm: AppViewModel, slug: String) {
-    val s = LocalStr.current
-    val arabic = vm.lang.arabic
-    val article = Content.articles.firstOrNull { it.slug == slug }
-    KasbScaffold(title = if (article == null) s.learn else (if (arabic) article.titleAr else article.titleEn), onBack = { vm.back() }) {
-        Spacer(Modifier.height(6.dp))
-        if (article == null) {
-            Panel { Text(s.errGeneric, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
-            return@KasbScaffold
-        }
-        val body = if (arabic) article.bodyAr else article.bodyEn
-        var paragraphs = 0
-        body.split("\n").forEach { line ->
-            if (line.isNotBlank()) {
-                val isHeading = line.length < 70 && !line.startsWith("- ")
-                Text(
-                    line,
-                    style = if (isHeading) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
-                    color = if (isHeading) Kasb.Text else Kasb.Muted,
-                    modifier = Modifier.padding(bottom = if (isHeading) 6.dp else 12.dp),
-                )
-                paragraphs += 1
-                if (paragraphs == 3) {
-                    vm.config.bannerFor("article", "after_paragraph_3")?.let { slot -> AdBanner(slot) }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        vm.config.bannerFor("article", "end_of_content")?.let { slot -> AdBanner(slot) }
-        GhostButton(s.backToLearn, { vm.back() })
-    }
-}
-
-@Composable
-fun FaqScreen(vm: AppViewModel) {
-    val s = LocalStr.current
-    val arabic = vm.lang.arabic
-    KasbScaffold(title = s.faq, onBack = { vm.back() }) {
-        Spacer(Modifier.height(6.dp))
-        Content.faq.forEach { item ->
-            val question = if (arabic) item.questionAr.ifBlank { item.questionEn } else item.questionEn
-            val answer = if (arabic) item.answerAr.ifBlank { item.answerEn } else item.answerEn
-            Panel(Modifier.padding(bottom = 10.dp)) {
-                Text(question, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                Spacer(Modifier.height(6.dp))
-                Text(answer, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-            }
-        }
-        vm.config.bannerFor("faq", "end_of_content")?.let { slot -> AdBanner(slot) }
-    }
-}
+// Terms and privacy are still the app's own screens, drawn from bundled text, with a button to
+// the live page on the site. Learn and the FAQ are the site's pages inside the app instead, so
+// there is no copy of them here to fall behind.
 
 @Composable
 fun LegalScreen(vm: AppViewModel, kind: String) {

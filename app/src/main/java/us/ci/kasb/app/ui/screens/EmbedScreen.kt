@@ -62,8 +62,18 @@ import us.ci.kasb.app.ui.LocalStr
 @Composable
 fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
     val s = LocalStr.current
-    val title = if (page == EmbedPage.Games) s.gamesTitle else s.surveysTitle
-    val expectedPath = if (page == EmbedPage.Games) "/games" else "/surveys"
+    val title = when (page) {
+        EmbedPage.Games -> s.gamesTitle
+        EmbedPage.Surveys -> s.surveysTitle
+        EmbedPage.Learn -> s.learn
+        EmbedPage.Faq -> s.faq
+    }
+    val expectedPath = when (page) {
+        EmbedPage.Games -> "/games"
+        EmbedPage.Surveys -> "/surveys"
+        EmbedPage.Learn -> "/learn"
+        EmbedPage.Faq -> "/faq"
+    }
     var failed by remember { mutableStateOf(false) }
     val url = vm.embedUrl
     val blocked = vm.embedFailed || vm.embedMissed || failed
@@ -198,7 +208,9 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                         // A trailing slash is the same page, so trim it before
                                         // deciding: "/surveys/" must count as "/surveys".
                                         val path = Uri.parse(address.orEmpty()).path.orEmpty().trimEnd('/')
-                                        if (path == expectedPath) {
+                                        // The Arabic pages live under /ar, so the landing only has
+                                        // to end with the path this screen expects.
+                                        if (path.endsWith(expectedPath)) {
                                             landed[0] = true
                                         } else {
                                             // A code the site would not take lands on its sign-in
