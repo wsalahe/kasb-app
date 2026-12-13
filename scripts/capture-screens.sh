@@ -12,8 +12,12 @@ mkdir -p captures
 
 shoot() { # $1 = preview screen, $2 = output file
   adb shell am force-stop "$PKG"
+  # The marker file is the reliable path: run-as works on a debuggable build, and the app reads it
+  # at launch when no intent extra arrived.
+  adb shell run-as "$PKG" sh -c "echo $1 > files/preview" >/dev/null 2>&1 || true
   adb shell am start -W -n "$PKG/.MainActivity" --es preview "$1" >/dev/null
   sleep 5
+  adb logcat -d -s KasbPreview | tail -3 || true
   adb exec-out screencap -p > "captures/$2.png"
 }
 
@@ -24,6 +28,7 @@ shoot offers 03_offers
 # The filters disclosure: find it in the view hierarchy and tap its centre. If the dump does not
 # name it, fall back to where the row sits under the title on this screen size.
 adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" sh -c "echo offers > files/preview" >/dev/null 2>&1 || true
 adb shell am start -W -n "$PKG/.MainActivity" --es preview offers >/dev/null
 sleep 5
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
@@ -45,6 +50,7 @@ adb exec-out screencap -p > captures/04_offers_filters.png
 
 # One card, close up, so the reward and the cash can be read without squinting at a list.
 adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" sh -c "echo offers > files/preview" >/dev/null 2>&1 || true
 adb shell am start -W -n "$PKG/.MainActivity" --es preview offers >/dev/null
 sleep 5
 adb shell input swipe 540 1500 540 1100 300 >/dev/null 2>&1 || true

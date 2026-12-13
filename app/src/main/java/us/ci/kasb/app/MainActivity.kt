@@ -54,7 +54,14 @@ class MainActivity : ComponentActivity() {
         // sample data, so the pictures need no sign-in and no test framework. A release build has
         // no preview state to show, so this extra does nothing there.
         if (BuildConfig.DEBUG) {
-            when (intent?.getStringExtra("preview")) {
+            // Two ways in, because an intent extra is easy to lose between a shell and an activity:
+            // the extra, or a marker file the capture script writes with run-as.
+            val asked = intent?.getStringExtra("preview")
+                ?: runCatching {
+                    java.io.File(filesDir, "preview").takeIf { it.isFile }?.readText()?.trim()
+                }.getOrNull()
+            android.util.Log.i("KasbPreview", "asked=" + asked + " debug=" + BuildConfig.DEBUG)
+            when (asked) {
                 "dashboard" -> vm.applyPreviewState(Screen.Dashboard)
                 "offers" -> vm.applyPreviewState(Screen.Offers)
                 "withdraw" -> vm.applyPreviewState(Screen.Withdraw)
