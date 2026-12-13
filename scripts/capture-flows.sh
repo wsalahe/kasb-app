@@ -7,12 +7,12 @@
 set -u
 
 PKG=us.ci.kasb.app
-EMAIL="${QA_EMAIL:-qa-app@kasb.us.ci}"
+EMAIL="${QA_EMAIL:-}"
 PASSWORD="${QA_PASSWORD:-}"
 mkdir -p captures
 
-if [ -z "$PASSWORD" ]; then
-  echo "QA_PASSWORD is empty: no password was supplied for this run, so the signed-in flows cannot run."
+if [ -z "$PASSWORD" ] || [ -z "$EMAIL" ]; then
+  echo "QA_EMAIL or QA_PASSWORD is empty: no login was supplied for this run, so the signed-in flows cannot run."
   exit 0
 fi
 

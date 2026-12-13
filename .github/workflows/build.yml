@@ -6,6 +6,10 @@ on:
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
+      qa_email:
+        description: 'Throwaway QA login email for the signed-in flow captures (leave empty to skip)'
+        required: false
+        default: ''
       qa_password:
         description: 'Throwaway QA login password for the signed-in flow captures (leave empty to skip)'
         required: false
@@ -171,7 +175,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch'
     env:
-      QA_EMAIL: qa-app@kasb.us.ci
+      QA_EMAIL: ${{ inputs.qa_email }}
       # A throwaway QA login, supplied when the run is dispatched and deleted with the account
       # afterwards. Never written into this file.
       QA_PASSWORD: ${{ inputs.qa_password }}
