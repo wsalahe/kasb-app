@@ -802,16 +802,29 @@ class ScreenshotTest {
     }
     @Test
     fun deleteAccountDisclosures() {
-        render { DeleteAccountScreen(false, {}, { error("No request on disclosure screen") }) }
+        render { DeleteAccountScreen(arabic = false, hasPassword = true, onKeep = {}, onDelete = { error("No request on disclosure screen") }) }
         rule.onNodeWithText("Delete your account").assertIsDisplayed()
         capture("27_delete_account_disclosure")
+    }
+
+    @Test
+    fun deleteAccountWithoutPassword() {
+        render {
+            DeleteAccountScreen(arabic = false, hasPassword = false, onKeep = {}, onDelete = {
+                DeleteAccountResult.NoPassword("https://kasb.us.ci/delete")
+            })
+        }
+        rule.onNodeWithText("I understand this cannot be undone.").performScrollTo().performClick()
+        rule.onNodeWithText("Delete my account").performScrollTo().performClick()
+        rule.onNodeWithText("Open the delete page").assertIsDisplayed()
+        capture("28b_delete_no_password")
     }
 
     @Test
     fun deleteAccountPasswordAndRefusal() {
         val pending = androidx.compose.runtime.mutableStateOf(false)
         render {
-            DeleteAccountScreen(false, {}, {
+            DeleteAccountScreen(arabic = false, hasPassword = true, onKeep = {}, onDelete = {
                 if (pending.value) DeleteAccountResult.Pending(1500, 1, "You have a withdrawal waiting to be reviewed. It will be paid or rejected first, then the account can be deleted.")
                 else DeleteAccountResult.Failed("credentials_invalid")
             })
