@@ -71,11 +71,22 @@ perf_tap "Learn" "learn warm"
 
 # The invite link: the app takes the token from the intent and keeps it, with nothing to type.
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
-adb shell am start -W -a android.intent.action.VIEW -d "kasb://ref?t=probetoken123" "$PKG" >/dev/null 2>&1 || true
+adb logcat -c
+echo "am says:"
+adb shell am start -W -a android.intent.action.VIEW -d "kasb://ref?t=probetoken123" -p "$PKG" 2>&1 | tail -4 || true
 sleep 6
+adb logcat -d -s KasbRef | tail -4 || true
 echo "token after the link:"
 TOKEN=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null | tr -d '\r')
 echo "token after the link: ${TOKEN:-none stored}"
+echo "second case, the https form:"
+adb shell pm clear "$PKG" >/dev/null 2>&1 || true
+adb logcat -c
+adb shell am start -W -a android.intent.action.VIEW -d "https://kasb.us.ci/ref/probetoken456" -p "$PKG" 2>&1 | tail -4 || true
+sleep 6
+adb logcat -d -s KasbRef | tail -4 || true
+TOKEN3=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null | tr -d '\r')
+echo "token after the https link: ${TOKEN3:-none stored}"
 adb shell am force-stop "$PKG"
 sleep 2
 TOKEN2=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null | tr -d '\r')

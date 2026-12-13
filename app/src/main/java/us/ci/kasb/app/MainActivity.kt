@@ -110,13 +110,22 @@ class MainActivity : ComponentActivity() {
     // The invite page hands over a referral token, as kasb://ref?t=<token> or through the site's
     // https redirect. The app holds it and never asks the user to type a code.
     private fun takeReferral(intent: Intent?) {
-        val data = intent?.data ?: return
+        val data = intent?.data
+        if (data == null) {
+            if (us.ci.kasb.app.BuildConfig.DEBUG) {
+                android.util.Log.i("KasbRef", "no data on the intent")
+            }
+            return
+        }
         val path = data.path.orEmpty()
         val token = when {
             data.scheme == "kasb" && data.host == "ref" -> data.getQueryParameter("t")
             data.scheme == "https" && data.host == "kasb.us.ci" && path.startsWith("/ref/") ->
                 path.removePrefix("/ref/").trimEnd('/')
             else -> null
+        }
+        if (us.ci.kasb.app.BuildConfig.DEBUG) {
+            android.util.Log.i("KasbRef", "intent data=$data token=$token")
         }
         if (!token.isNullOrBlank()) vm.acceptReferralToken(token)
     }
