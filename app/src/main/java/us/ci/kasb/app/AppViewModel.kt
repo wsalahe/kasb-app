@@ -195,11 +195,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // Called when the app comes back to the foreground: check the version, then quietly bring the
-    // data up to date.
+    // Called when the app comes back to the foreground: check the version, then bring the data up
+    // to date. Forced, so a resume always refetches: a value changed on the server while the app
+    // was away is exactly what a resume is for, and the throttle exists for navigation, not this.
     fun onForeground() {
         checkForUpdate()
-        if (signedIn) sync()
+        if (signedIn) sync(force = true)
     }
 
     // Only the server actually rejecting the token ends a session. A timeout, a 5xx, a captive
