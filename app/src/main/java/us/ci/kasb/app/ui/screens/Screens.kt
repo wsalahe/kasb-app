@@ -1385,6 +1385,25 @@ fun SettingsScreen(vm: AppViewModel) {
             GhostButton(s.learn, { vm.openLearn() })
             Spacer(Modifier.height(10.dp))
             GhostButton(s.faq, { vm.openFaq() })
+            Spacer(Modifier.height(10.dp))
+            // A stuck user looks here, so the address is a tap away rather than something to copy.
+            Text(
+                s.supportLine,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Kasb.Text,
+                modifier = Modifier.fillMaxWidth().clickable {
+                    try {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_SENDTO,
+                                android.net.Uri.parse("mailto:support@kasb.us.ci"),
+                            ),
+                        )
+                    } catch (e: Exception) {
+                        // No mail app on the device: the address is still on screen to read.
+                    }
+                },
+            )
         }
         Spacer(Modifier.height(16.dp))
         Panel {
