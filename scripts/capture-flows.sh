@@ -80,6 +80,10 @@ adb exec-out screencap -p > captures/13_after_sign_in.png
 dump_ui
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -25 || true
 
+# Chrome's first-run screen would hide the network's own page, so ask Chrome to skip it.
+adb shell 'echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line' >/dev/null 2>&1 || true
+adb shell am set-debug-app --persistent com.android.chrome >/dev/null 2>&1 || true
+
 # 2. Open an offer: the list, then whatever the network page does, then back in the app.
 tap_text "Offers" || true
 sleep 3
@@ -103,7 +107,11 @@ tap_field 1 && adb shell input text "15"
 adb shell input keyevent 4
 sleep 1
 adb exec-out screencap -p > captures/18_withdraw_amount.png
-tap_text "Request payout" || true
+# The request button sits below the fold on this screen: scroll it into view first.
+adb shell input swipe 160 520 160 200 300
+sleep 2
+adb exec-out screencap -p > captures/18b_withdraw_scrolled.png
+tap_text "Request payout" "Request" || true
 sleep 8
 adb exec-out screencap -p > captures/19_withdraw_submitted.png
 dump_ui
