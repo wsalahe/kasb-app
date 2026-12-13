@@ -168,6 +168,7 @@ fun KasbApp(vm: AppViewModel) {
             is Screen.Settings -> SettingsScreen(vm)
             is Screen.DeleteAccount -> us.ci.kasb.app.ui.screens.DeleteAccountScreen(
                 arabic = vm.lang.arabic,
+                hasPassword = vm.hasPassword,
                 onKeep = { vm.go(Screen.Settings) },
                 onDelete = vm::deleteAccount,
             )

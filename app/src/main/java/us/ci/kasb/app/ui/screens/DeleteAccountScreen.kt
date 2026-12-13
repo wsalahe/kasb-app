@@ -38,7 +38,11 @@ private fun disclosures(arabic: Boolean) = if (arabic) listOf(
 
 @Composable
 internal fun DeleteAccountScreen(
-    arabic: Boolean, onKeep: () -> Unit,
+    arabic: Boolean,
+    // False for an account created with Google: there is no password to confirm, so the password
+    // step is not shown at all and the deletion happens on the site's own page.
+    hasPassword: Boolean,
+    onKeep: () -> Unit,
     onDelete: suspend (String) -> DeleteAccountResult,
 ) {
     var reauthenticate by remember { mutableStateOf(false) }
@@ -49,6 +53,20 @@ internal fun DeleteAccountScreen(
     val scope = rememberCoroutineScope()
     val s = LocalStr.current
     val context = LocalContext.current
+    val openPage: (String) -> Unit = { url ->
+        try {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (e: Exception) {
+            // No browser: nothing here pretends the account was deleted.
+        }
+    }
+    // The address comes from the server's own answer, never from a constant here.
+    LaunchedEffect(result) {
+        val r = result
+        if (r is DeleteAccountResult.NoPassword && r.deleteUrl.isNotBlank()) openPage(r.deleteUrl)
+    }
     val keep = if (arabic) "سيب حسابي" else "Keep my account"
     BackHandler { if (!busy) onKeep() }
     KasbScaffold(title = deleteAccountLabel(arabic), onBack = if (busy) null else onKeep) {
@@ -60,6 +78,20 @@ internal fun DeleteAccountScreen(
                 ErrorNote(explanation)
                 Spacer(Modifier.height(8.dp))
                 Text((if (arabic) "المبلغ المعلّق: " else "Pending amount: ") + money(response.cents), color = Kasb.Text)
+            }
+            is DeleteAccountResult.NoPassword -> {
+                ErrorNote(
+                    if (arabic) "الحساب ده اتعمل بحساب جوجل، فمفيش كلمة سر. الحذف بيتم من صفحة الحذف، وهي بتبعتلك لينك صالح ساعة."
+                    else "This account was made with Google, so it has no password. The delete page handles it and emails a link that lasts an hour.",
+                )
+                if (response.deleteUrl.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    GhostButton(
+                        if (arabic) "افتح صفحة الحذف" else "Open the delete page",
+                        { openPage(response.deleteUrl) },
+                        enabled = !busy,
+                    )
+                }
             }
             is DeleteAccountResult.Failed -> ErrorNote(when (response.reason) {
                 "credentials_invalid" -> if (arabic) "كلمة السر غلط." else "Incorrect password."
@@ -86,31 +118,6 @@ internal fun DeleteAccountScreen(
                     result = null
                     scope.launch { result = onDelete(provided); busy = false }
                 }, enabled = password.isNotEmpty() && confirmed, busy = busy)
-                Spacer(Modifier.height(12.dp))
-                // An account made with Google has no password to confirm, so this step cannot finish
-                // it. The site has a passwordless delete page for exactly that, and it emails a
-                // single-use link: the account goes when that link is opened, not when this is tapped.
-                Text(
-                    if (arabic) "الحساب ده اتعمل بحساب جوجل؟ يبقى مفيش كلمة سر، واحذفه من صفحة الحذف."
-                    else "Was this account made with Google? Then it has no password, and the delete page handles it.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Kasb.Muted,
-                )
-                Spacer(Modifier.height(8.dp))
-                GhostButton(
-                    if (arabic) "افتح صفحة الحذف" else "Open the delete page",
-                    {
-                        val url = if (arabic) "https://kasb.us.ci/ar/delete" else "https://kasb.us.ci/delete"
-                        try {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        } catch (e: Exception) {
-                            // No browser: nothing here pretends the account was deleted.
-                        }
-                    },
-                    enabled = !busy,
-                )
             } else {
                 Panel {
                     disclosures(arabic).forEach {
@@ -124,7 +131,21 @@ internal fun DeleteAccountScreen(
                     Checkbox(confirmed, onCheckedChange = null)
                     Text(if (arabic) "فاهم إن ده مش قابل للرجوع." else "I understand this cannot be undone.", color = Kasb.Text)
                 }
-                PrimaryButton(if (arabic) "كمّل بكلمة السر" else "Continue to password", { reauthenticate = true }, enabled = confirmed)
+                if (hasPassword) {
+                    PrimaryButton(if (arabic) "كمّل بكلمة السر" else "Continue to password", { reauthenticate = true }, enabled = confirmed)
+                } else {
+                    PrimaryButton(
+                        if (arabic) "احذف حسابي" else "Delete my account",
+                        {
+                            if (busy) return@PrimaryButton
+                            busy = true
+                            result = null
+                            scope.launch { result = onDelete(""); busy = false }
+                        },
+                        enabled = confirmed,
+                        busy = busy,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(12.dp))

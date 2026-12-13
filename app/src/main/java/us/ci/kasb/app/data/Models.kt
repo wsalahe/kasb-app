@@ -55,6 +55,9 @@ data class ReferralsDto(val invited: Int = 0, val qualified: Int = 0)
 
 @Serializable
 data class MeResponse(
+    // False for an account created with Google: it has no password to confirm, so the app must not
+    // ask for one. True by default, because an unknown answer must not hide the normal flow.
+    @SerialName("has_password") val hasPassword: Boolean = true,
     @SerialName("pending_gift") val pendingGift: PendingGift? = null,
     val user: UserDto = UserDto(),
     @SerialName("balance_cents") val balanceCents: Long = 0,
@@ -277,12 +280,17 @@ internal data class DeleteAccountRequest(val password: String)
 @Serializable
 internal data class DeleteAccountPayload(
     val status: String = "", val error: String = "", val reason: String = "", val message: String = "",
+    // Where the site sends someone whose account has no password: it emails a single-use link and
+    // the account goes when that link is opened.
+    @SerialName("delete_url") val deleteUrl: String = "",
     @SerialName("pending_count") val pendingCount: Int = 0,
     @SerialName("pending_cents") val pendingCents: Long = 0,
 )
 
 internal sealed interface DeleteAccountResult {
     data object Deleted : DeleteAccountResult
+    // No password on this account: the deletion happens on the site's own page.
+    data class NoPassword(val deleteUrl: String) : DeleteAccountResult
     data class Pending(val cents: Long, val count: Int, val message: String) : DeleteAccountResult
     data class Failed(val reason: String) : DeleteAccountResult
 }

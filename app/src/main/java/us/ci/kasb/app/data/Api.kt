@@ -131,6 +131,8 @@ class Api(private val base: String, private val prefs: Prefs) {
         val payload = runCatching { json.decodeFromString(DeleteAccountPayload.serializer(), text) }.getOrNull()
         return when {
             status == 200 && payload?.status == "deleted" -> DeleteAccountResult.Deleted
+            status == 409 && payload?.error == "no_password_set" ->
+                DeleteAccountResult.NoPassword(payload.deleteUrl)
             status == 409 && payload?.reason == "pending_withdrawal" ->
                 DeleteAccountResult.Pending(payload.pendingCents, payload.pendingCount, payload.message)
             else -> DeleteAccountResult.Failed(payload?.error?.takeIf { it.isNotBlank() } ?: "network")

@@ -102,6 +102,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The net amount of the last withdrawal request, which is what he actually receives.
     var lastWithdrawNetCents by mutableStateOf(0L); private set
     internal var updateGate by mutableStateOf<UpdateGate>(UpdateGate.Checking); private set
+    // Whether this account has a password at all. False for a Google account, which has none to
+    // confirm before deleting.
+    internal var hasPassword by mutableStateOf(true); private set
     internal var optionalUpdate by mutableStateOf<UpdatePolicy.Optional?>(null); private set
     // Everything the server controls about how the app looks. Refetched on every foreground and
     // on every screen that shows data; never cached in the build.
@@ -799,6 +802,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return false
         }
         if (me is Api.Res.Ok) {
+            hasPassword = me.value.hasPassword
             applyMe(me.value.user, me.value.balanceCents, me.value.points)
             // No gift on a launch: the card belongs to the signup flow alone. A pending_gift the
             // site still reports is not shown again here, not after a login and not after a
