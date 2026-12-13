@@ -1,5 +1,8 @@
 package us.ci.kasb.app.ui.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -27,15 +30,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import us.ci.kasb.app.AppViewModel
+import us.ci.kasb.app.ads.AdConfig
 import us.ci.kasb.app.EmbedPage
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
@@ -54,6 +66,49 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
     var failed by remember { mutableStateOf(false) }
     val url = vm.embedUrl
     val blocked = vm.embedFailed || vm.embedMissed || failed
+    val context = LocalContext.current
+    // The interstitial belongs to the games list only, and only on the way out of it. It is loaded
+    // while the list is open, so leaving never waits on a request.
+    var interstitial by remember { mutableStateOf<InterstitialAd?>(null) }
+    LaunchedEffect(page) {
+        if (page == EmbedPage.Games && AdConfig.ENABLED) {
+            InterstitialAd.load(
+                context,
+                AdConfig.INTERSTITIAL_UNIT,
+                AdRequest.Builder().build(),
+                object : InterstitialAdLoadCallback() {
+                    override fun onAdLoaded(ad: InterstitialAd) {
+                        interstitial = ad
+                    }
+
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        interstitial = null
+                    }
+                },
+            )
+        }
+    }
+    // Leave, with the ad if one is ready: the screen goes back when the ad closes, so a tap never
+    // lands on a screen that is being covered.
+    val leave: () -> Unit = {
+        val ad = interstitial
+        val activity = context.findActivity()
+        interstitial = null
+        if (ad != null && activity != null) {
+            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                override fun onAdDismissedFullScreenContent() {
+                    vm.back()
+                }
+
+                override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                    vm.back()
+                }
+            }
+            ad.show(activity)
+        } else {
+            vm.back()
+        }
+    }
     Column(Modifier.fillMaxSize().background(Kasb.Ink)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
@@ -65,7 +120,7 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                 color = Kasb.Text,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { vm.back() }) {
+            IconButton(onClick = { leave() }) {
                 Icon(Icons.Filled.Close, contentDescription = s.close, tint = Kasb.Text)
             }
         }
@@ -162,4 +217,11 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
             }
         }
     }
+}
+
+// The activity behind a composable's context, for showing a full-screen ad.
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

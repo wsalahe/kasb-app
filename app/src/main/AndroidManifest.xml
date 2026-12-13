@@ -36,6 +36,11 @@
             </intent-filter>
         </activity>
 
+        <!-- The AdMob app id. It must be the account the units in ads/AdConfig.kt belong to. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-7612785564568048~3280031656" />
+
         <!-- The downloaded APK is shared with the system installer through this provider only. -->
         <provider
             android:name="androidx.core.content.FileProvider"
