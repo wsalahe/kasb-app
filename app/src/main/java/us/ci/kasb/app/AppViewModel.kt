@@ -37,22 +37,7 @@ const val OFFERS_SORT_HIGHEST = "highest_reward"
 const val OFFERS_SORT_RECOMMENDED = "recommended"
 
 // The pages the app shows inside itself, in their embed form. A one-time code is appended at the
-// moment of each open.
-const val GAMES_EMBED_URL = "https://kasb.us.ci/games?embed=1&wsc="
-const val SURVEYS_EMBED_URL = "https://kasb.us.ci/surveys?embed=1&wsc="
-// The learn hub and the FAQ are public pages: they render without a session code, so they still
-// load when the server will not mint one. The code is sent when there is one, for the day they
-// start needing it.
-const val LEARN_EMBED_URL = "https://kasb.us.ci/learn?embed=1&wsc="
-const val LEARN_EMBED_URL_AR = "https://kasb.us.ci/ar/learn?embed=1&wsc="
-const val FAQ_EMBED_URL = "https://kasb.us.ci/faq?embed=1&wsc="
-const val FAQ_EMBED_URL_AR = "https://kasb.us.ci/ar/faq?embed=1&wsc="
-const val TERMS_EMBED_URL = "https://kasb.us.ci/terms?embed=1&wsc="
-const val TERMS_EMBED_URL_AR = "https://kasb.us.ci/ar/terms?embed=1&wsc="
-const val PRIVACY_EMBED_URL = "https://kasb.us.ci/privacy?embed=1&wsc="
-const val PRIVACY_EMBED_URL_AR = "https://kasb.us.ci/ar/privacy?embed=1&wsc="
-
-// Which in-app page is open. Both are pages on the site and both take a session code on the way in.
+// moment of each open, and every one of them carries app=1 and the running version.
 enum class EmbedPage { Games, Surveys, Learn, Faq, Terms, Privacy }
 
 sealed class Screen {
@@ -411,14 +396,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // The learn hub and the FAQ render for anyone; the games and surveys lists need the code.
-    private fun embedBase(page: EmbedPage, arabic: Boolean): String = when (page) {
-        EmbedPage.Games -> GAMES_EMBED_URL
-        EmbedPage.Surveys -> SURVEYS_EMBED_URL
-        EmbedPage.Learn -> if (arabic) LEARN_EMBED_URL_AR else LEARN_EMBED_URL
-        EmbedPage.Faq -> if (arabic) FAQ_EMBED_URL_AR else FAQ_EMBED_URL
-        EmbedPage.Terms -> if (arabic) TERMS_EMBED_URL_AR else TERMS_EMBED_URL
-        EmbedPage.Privacy -> if (arabic) PRIVACY_EMBED_URL_AR else PRIVACY_EMBED_URL
+    // The address of an embed page. Two things travel with every open:
+    // - app=1, which is how the site knows the page is already inside the app. Without it the site
+    //   shows its "install Kasb on your device" banner to someone who is holding the app.
+    // - v, the running versionCode, so the site can offer an update instead of an install when a
+    //   newer build is out.
+    // The one-time code is appended by the caller, last, so it is always the wsc parameter.
+    private fun embedBase(page: EmbedPage, arabic: Boolean): String {
+        val path = when (page) {
+            EmbedPage.Games -> "/games"
+            EmbedPage.Surveys -> "/surveys"
+            EmbedPage.Learn -> if (arabic) "/ar/learn" else "/learn"
+            EmbedPage.Faq -> if (arabic) "/ar/faq" else "/faq"
+            EmbedPage.Terms -> if (arabic) "/ar/terms" else "/terms"
+            EmbedPage.Privacy -> if (arabic) "/ar/privacy" else "/privacy"
+        }
+        return "https://kasb.us.ci$path?embed=1&app=1&v=${BuildConfig.VERSION_CODE}&wsc="
     }
 
     // The page did not land where it was sent. The site answers a code it will not take with its
