@@ -62,7 +62,6 @@ import us.ci.kasb.app.Screen
 import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.NetworkDto
 import us.ci.kasb.app.data.WithdrawalDto
-import us.ci.kasb.app.reward.RewardVideo
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
 import us.ci.kasb.app.ui.Kasb
@@ -397,55 +396,27 @@ fun DashboardScreen(vm: AppViewModel) {
                 Tile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF334155), Color(0xFF0F172A))) { vm.go(Screen.Profile) }
             }
             Spacer(Modifier.width(12.dp))
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f)) {
+                // The history, in the same shape as the other tiles and in the site's slate.
+                Tile(s.history, "", listOf(Color(0xFF40404D), Color(0xFF15151B))) { vm.go(Screen.Ledger) }
+            }
         }
         // Below the tiles, above everything else: an ad the user can scroll past, never in the way
         // of a tap that earns.
         AdMobBanner(Modifier.padding(top = 12.dp))
+        // The site's own banner, when it fills a slot. There is no way into an ads page any more,
+        // and when nothing fills the slot this draws nothing rather than an empty box.
         val adsConfig = vm.config.ads?.takeIf { it.enabled }
         if (adsConfig != null) {
             val slot = vm.dashboardBannerSlot()
             var filled by remember(slot?.url) { mutableStateOf<Boolean?>(null) }
-            Spacer(Modifier.height(12.dp))
             if (slot != null && filled != false) {
-                // The banner keeps its own click-through to the advertiser; the line under it is a
-                // separate way into the ads page, not a wrapper around the creative.
+                Spacer(Modifier.height(12.dp))
                 AdBanner(slot) { value -> filled = value }
-                TextButton(onClick = { vm.openAds() }) {
-                    Text(s.adsAll, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
-                }
-            } else {
-                // Enabled but nothing filled the slot: keep the entry point instead of a blank hole.
-                Panel(Modifier.clickable { vm.openAds() }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            adsConfig.title.text(vm.lang.arabic).ifBlank { s.adsTitle },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Kasb.Text,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text("\u203a", style = MaterialTheme.typography.titleMedium, color = Kasb.Muted)
-                    }
-                }
             }
         }
         Spacer(Modifier.height(4.dp))
         GhostButton(s.learn, { vm.go(Screen.Learn) })
-        SectionTitle(s.recentActivity)
-        Panel {
-            if (vm.ledger.isEmpty() && vm.loading) {
-                Text(s.loading, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-            } else if (vm.ledger.isEmpty()) {
-                Text(s.noActivity, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-            } else {
-                vm.ledger.take(4).forEach { LedgerLine(it) }
-                if (vm.ledger.size > 4) {
-                    TextButton(onClick = { vm.go(Screen.Ledger) }) {
-                        Text(s.recentActivity, color = Kasb.Text)
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -453,7 +424,7 @@ fun DashboardScreen(vm: AppViewModel) {
 fun LedgerScreen(vm: AppViewModel) {
     val s = LocalStr.current
     KasbScaffold(
-        title = s.recentActivity,
+        title = s.history,
         onBack = { vm.back() },
         onRefresh = { vm.sync(force = true) },
         refreshing = vm.syncing,
@@ -1409,25 +1380,3 @@ fun SettingsScreen(vm: AppViewModel) {
 // The ads screen shows the same in-flow banner as the rest of the app. Nothing opens by itself,
 // there is no button to press, and the app never credits anything for an ad.
 @Composable
-fun AdsScreen(vm: AppViewModel) {
-    val s = LocalStr.current
-    val arabic = vm.lang.arabic
-    val ads = vm.config.ads
-    val title = ads?.title?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsTitle
-    val subtitle = ads?.subtitle?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsSubtitle
-    val emptyText = ads?.empty?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsEmpty
-    val note = ads?.reward?.note?.text(arabic)?.takeIf { it.isNotBlank() } ?: s.adsNoPoints
-    KasbScaffold(title = title, onBack = { vm.back() }) {
-        Spacer(Modifier.height(10.dp))
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-        Spacer(Modifier.height(12.dp))
-        val slot = vm.config.bannerFor("ads", "end_of_content")
-        if (slot != null) {
-            AdBanner(slot)
-        } else {
-            Panel { Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(note, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
-    }
-}

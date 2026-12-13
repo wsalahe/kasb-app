@@ -589,11 +589,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return override ?: config.bannerFor("dashboard", "end_of_content")
     }
 
-    fun openAds() {
-        error = null
-        screen = Screen.Ads
-    }
-
     fun openWall(slug: String, title: String, external: Boolean = false, knownUrl: String = "") {
         error = null
         if (external) {

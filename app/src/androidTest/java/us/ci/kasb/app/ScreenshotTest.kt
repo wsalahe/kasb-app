@@ -51,7 +51,6 @@ import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.StrAr
 import us.ci.kasb.app.ui.Lang
 import us.ci.kasb.app.ui.StrEn
-import us.ci.kasb.app.ui.screens.AdsScreen
 import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
 import us.ci.kasb.app.ui.screens.FaqScreen
@@ -251,13 +250,6 @@ class ScreenshotTest {
     }
 
     @Test
-    fun adsScreen() {
-        val model = vm()
-        model.applyPreviewState(Screen.Ads)
-        render { AdsScreen(model) }
-        capture("30_ads")
-    }
-
     @Test
     fun settingsArabicWithoutRateRow() {
         val model = vm()

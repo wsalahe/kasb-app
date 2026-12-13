@@ -24,7 +24,6 @@ import us.ci.kasb.app.ui.KasbTheme
 import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.StrAr
 import us.ci.kasb.app.ui.StrEn
-import us.ci.kasb.app.ui.screens.AdsScreen
 import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
 import us.ci.kasb.app.ui.screens.FaqScreen
@@ -122,7 +121,6 @@ fun KasbApp(vm: AppViewModel) {
             is Screen.Surveys -> SurveysScreen(vm)
             is Screen.Embed -> EmbedScreen(vm, current.page)
             is Screen.Wall -> WallScreen(vm, current.slug, current.title)
-            is Screen.Ads -> AdsScreen(vm)
             is Screen.Withdraw -> WithdrawScreen(vm)
             is Screen.Referral -> ReferralScreen(vm)
             is Screen.Profile -> ProfileScreen(vm)
