@@ -21,6 +21,22 @@ android {
         buildConfigField("String", "API_BASE", "\"https://kasb.us.ci/api/v1\"")
     }
 
+    // Two products from one source. The store build is the one the site hands out: it keeps the
+    // in-app updater and AdMob. The AppGallery build ships without either, because that store
+    // forbids updating the app from our own server and the Google ads SDK cannot serve on Huawei
+    // devices that have no Play services.
+    flavorDimensions += "store"
+    productFlavors {
+        create("store") {
+            dimension = "store"
+            buildConfigField("boolean", "UPDATER", "true")
+        }
+        create("appgallery") {
+            dimension = "store"
+            buildConfigField("boolean", "UPDATER", "false")
+        }
+    }
+
     signingConfigs {
         if (hasKeystore) {
             create("release") {
@@ -70,7 +86,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
     implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("com.google.zxing:core:3.5.3")
-    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    // Ads only exist in the store build; the AppGallery build has no ad SDK at all.
+    "storeImplementation"("com.google.android.gms:play-services-ads:23.6.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

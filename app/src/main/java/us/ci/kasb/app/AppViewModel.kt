@@ -237,6 +237,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun checkForUpdate() {
+        // The AppGallery build ships without the in-app updater: that store forbids updating the app
+        // from our own server, so this build never asks the version endpoint and never blocks on it.
+        if (!BuildConfig.UPDATER) {
+            updateGate = UpdateGate.Ready
+            checkingVersion = false
+            start()
+            return
+        }
         if (checkingVersion) return
         checkingVersion = true
         // Only a first check shows the splash. A check made while the app is already open runs

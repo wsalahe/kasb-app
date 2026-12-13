@@ -1,7 +1,6 @@
 package us.ci.kasb.app
 
 import android.content.Intent
-import com.google.android.gms.ads.MobileAds
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
@@ -50,7 +49,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // The SDK is initialised once, off the main thread's critical path. No ad request happens
         // here: a unit loads where it is shown.
-        MobileAds.initialize(this) {}
+        initAds(this)
         enableEdgeToEdge()
         vm.handleDeepLink(intent?.data)
         // Debug builds only, and only when asked: a capture run can open one screen filled with

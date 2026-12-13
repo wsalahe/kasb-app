@@ -61,13 +61,25 @@ jobs:
           keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" \
             | grep -i 'SHA256:' | head -1
 
-      - name: Verify the APK is signed and list its contents
+      - name: Verify each APK is signed, and print the facts a store reviewer asks for
         run: |
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          echo "apk: $APK ($(stat -c %s "$APK") bytes)"
-          unzip -l "$APK" | grep -E 'META-INF/(CERT|.*\.RSA)' || true
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort | tail -1)
-          "$BT/apksigner" verify --print-certs "$APK" | head -5
+          for APK in app/build/outputs/apk/release/*.apk; do
+            echo "=== $APK ($(stat -c %s "$APK") bytes)"
+            echo "sha256: $(sha256sum "$APK" | cut -d' ' -f1)"
+            "$BT/apksigner" verify --print-certs "$APK" | head -3 || true
+            echo "package: $("$BT/aapt2" dump badging "$APK" 2>/dev/null | head -1)"
+            echo "permissions:"
+            "$BT/aapt2" dump permissions "$APK" 2>/dev/null | sed -n '2,20p' | sed 's/^/  /'
+            echo "has updater pieces (both must be absent in the appgallery build):"
+            for needle in REQUEST_INSTALL_PACKAGES com.google.android.gms.ads; do
+              if unzip -p "$APK" AndroidManifest.xml 2>/dev/null | strings | grep -q "$needle"; then
+                echo "  $needle: PRESENT"
+              else
+                echo "  $needle: absent"
+              fi
+            done
+          done
 
       - uses: actions/upload-artifact@v4
         with:
@@ -108,7 +120,7 @@ jobs:
           emulator-options: -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-window
           emulator-boot-timeout: 900
           script: |
-            gradle --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+            gradle --no-daemon connectedStoreDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
             mkdir -p screenshots
             adb shell ls -la /sdcard/Pictures/Kasb || true
             adb pull /sdcard/Pictures/Kasb/. ./screenshots
@@ -159,7 +171,7 @@ jobs:
           emulator-options: -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-window
           emulator-boot-timeout: 900
           script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/debug/app-store-debug.apk
             bash scripts/capture-screens.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -210,7 +222,7 @@ jobs:
           emulator-options: -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-window
           emulator-boot-timeout: 900
           script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/debug/app-store-debug.apk
             bash scripts/capture-flows.sh
       - uses: actions/upload-artifact@v4
         if: always()

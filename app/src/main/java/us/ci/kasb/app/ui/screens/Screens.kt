@@ -83,7 +83,7 @@ import us.ci.kasb.app.ui.errorFor
 import us.ci.kasb.app.ui.formatDate
 import us.ci.kasb.app.ui.money
 import us.ci.kasb.app.ui.pointsText
-import us.ci.kasb.app.ads.AdMobBanner
+import us.ci.kasb.app.ads.DashboardBanner
 
 @Composable
 private fun Messages(vm: AppViewModel) {
@@ -422,7 +422,7 @@ fun DashboardScreen(vm: AppViewModel) {
         }
         // Below the tiles, above everything else: an ad the user can scroll past, never in the way
         // of a tap that earns.
-        AdMobBanner(Modifier.padding(top = 12.dp))
+        DashboardBanner(Modifier.padding(top = 12.dp))
         // The site's own banner, when it fills a slot. There is no way into an ads page any more,
         // and when nothing fills the slot this draws nothing rather than an empty box.
         val adsConfig = vm.config.ads?.takeIf { it.enabled }

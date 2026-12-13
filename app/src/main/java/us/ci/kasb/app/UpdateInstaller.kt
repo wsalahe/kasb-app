@@ -46,6 +46,8 @@ internal object UpdateInstaller {
         version: String,
         onProgress: (UpdateDownload) -> Unit,
     ): UpdateDownload = withContext(Dispatchers.IO) {
+        // No updater in this build: nothing is fetched and nothing is installed.
+        if (!BuildConfig.UPDATER) return@withContext UpdateDownload.Failed("disabled")
         if (!url.startsWith(HOST_PREFIX)) return@withContext UpdateDownload.Failed("bad_url")
         val dir = File(context.cacheDir, "updates")
         runCatching {
@@ -136,6 +138,7 @@ internal object UpdateInstaller {
     }
 
     fun install(context: Context, file: File): InstallResult {
+        if (!BuildConfig.UPDATER) return InstallResult.Failed
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
             return try {
                 val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
@@ -158,7 +161,7 @@ internal object UpdateInstaller {
         }
     }
 
-    fun openDownloadPage(context: Context): Boolean = try {
+    fun openDownloadPage(context: Context): Boolean = if (!BuildConfig.UPDATER) false else try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdatePolicy.APK_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (e: Exception) {

@@ -42,15 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.gms.ads.AdError
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.FullScreenContentCallback
-import com.google.android.gms.ads.LoadAdError
-import com.google.android.gms.ads.interstitial.InterstitialAd
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import us.ci.kasb.app.AppViewModel
-import us.ci.kasb.app.ads.AdConfig
 import us.ci.kasb.app.EmbedPage
+import us.ci.kasb.app.ads.exitWithAd
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
 import us.ci.kasb.app.ui.Kasb
@@ -83,48 +77,9 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
     val url = vm.embedUrl
     val blocked = vm.embedFailed || vm.embedMissed || failed
     val context = LocalContext.current
-    // The interstitial belongs to the games list only, and only on the way out of it. It is loaded
-    // while the list is open, so leaving never waits on a request.
-    var interstitial by remember { mutableStateOf<InterstitialAd?>(null) }
-    LaunchedEffect(page) {
-        if (page == EmbedPage.Games && AdConfig.ENABLED) {
-            InterstitialAd.load(
-                context,
-                AdConfig.INTERSTITIAL_UNIT,
-                AdRequest.Builder().build(),
-                object : InterstitialAdLoadCallback() {
-                    override fun onAdLoaded(ad: InterstitialAd) {
-                        interstitial = ad
-                    }
-
-                    override fun onAdFailedToLoad(error: LoadAdError) {
-                        interstitial = null
-                    }
-                },
-            )
-        }
-    }
-    // Leave, with the ad if one is ready: the screen goes back when the ad closes, so a tap never
-    // lands on a screen that is being covered.
-    val leave: () -> Unit = {
-        val ad = interstitial
-        val activity = context.findActivity()
-        interstitial = null
-        if (ad != null && activity != null) {
-            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdDismissedFullScreenContent() {
-                    vm.back()
-                }
-
-                override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                    vm.back()
-                }
-            }
-            ad.show(activity)
-        } else {
-            vm.back()
-        }
-    }
+    // What an ad is in this build is the flavour's business: the store build shows one on the way
+    // out of the games list, the AppGallery build leaves straight away.
+    val leave = exitWithAd(page) { vm.back() }
     Column(Modifier.fillMaxSize().background(Kasb.Ink)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
