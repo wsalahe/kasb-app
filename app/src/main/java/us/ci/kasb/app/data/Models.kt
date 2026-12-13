@@ -43,6 +43,8 @@ data class AuthResponse(
     val user: UserDto = UserDto(),
     @SerialName("balance_cents") val balanceCents: Long = 0,
     val points: Long = 0,
+    // Set when the site wants the gift card shown once, on signup or on a later launch.
+    @SerialName("pending_gift") val pendingGift: PendingGift? = null,
 )
 
 @Serializable

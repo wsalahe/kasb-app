@@ -63,7 +63,7 @@ fun SignupGiftDialog(gift: SignupGift, onClose: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                String.format(s.signupGiftBody, gift.points),
+                s.signupGiftBody.replace("{points}", gift.points),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color(0xE6FFFFFF),
                 textAlign = TextAlign.Center,
