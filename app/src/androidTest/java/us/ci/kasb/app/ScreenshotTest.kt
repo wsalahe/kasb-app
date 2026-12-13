@@ -275,8 +275,6 @@ class ScreenshotTest {
     }
 
     @Test
-    @Test
-    @Test
     fun forgot() {
         val model = vm()
         model.chooseLang(Lang.EN)
