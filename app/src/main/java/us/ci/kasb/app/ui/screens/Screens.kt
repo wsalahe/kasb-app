@@ -321,15 +321,7 @@ fun DashboardScreen(vm: AppViewModel) {
             }
         },
     ) {
-        vm.optionalUpdate?.let { version ->
-            Panel(Modifier.padding(bottom = 12.dp)) {
-                Text("${s.updateAvailable}: $version", color = Kasb.Text)
-                Spacer(Modifier.height(8.dp))
-                GhostButton(s.updateNow, {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(us.ci.kasb.app.UpdatePolicy.APK_URL))) }
-                })
-            }
-        }
+        OptionalUpdateCard(vm)
         val now = System.currentTimeMillis() / 1000
         vm.config.activeNotice("home", vm.lang.arabic, now)?.let { notice ->
             NoticePanel(notice.text.text(vm.lang.arabic), notice.level)

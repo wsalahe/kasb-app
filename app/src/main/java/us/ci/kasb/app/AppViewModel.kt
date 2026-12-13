@@ -101,7 +101,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
     var signedIn by mutableStateOf(false); private set
     internal var updateGate by mutableStateOf<UpdateGate>(UpdateGate.Checking); private set
-    internal var optionalUpdate by mutableStateOf<String?>(null); private set
+    internal var optionalUpdate by mutableStateOf<UpdatePolicy.Optional?>(null); private set
     // Everything the server controls about how the app looks. Refetched on every foreground and
     // on every screen that shows data; never cached in the build.
     var config by mutableStateOf(RemoteConfig.EMPTY); private set
@@ -229,6 +229,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (cfg.minWithdrawCents > 0) minWithdrawCents = cfg.minWithdrawCents
     }
 
+    // "Later" hides the card until the next launch. It never hides a required update: that one is
+    // the gate, not this card.
+    fun dismissOptionalUpdate() {
+        optionalUpdate = null
+    }
+
     fun checkForUpdate() {
         if (checkingVersion) return
         checkingVersion = true
@@ -252,9 +258,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // server actually named still enforces, and the screens behind the gate report their
             // own failures honestly.
             updateGate = if (decided == UpdateGate.Unavailable) UpdateGate.Ready else decided
-            optionalUpdate = if (updateGate == UpdateGate.Ready && fresh != null) {
-                fresh.takeIf { it.versionCode > installed }?.versionName
-            } else null
+            optionalUpdate = if (updateGate == UpdateGate.Ready) UpdatePolicy.optional(installed, fresh) else null
             checkingVersion = false
             if (updateGate == UpdateGate.Ready) start()
         }

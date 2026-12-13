@@ -226,6 +226,8 @@ internal data class AppVersionDto(
     @SerialName("min_version_code") val minVersionCode: Int,
     @SerialName("download_url") val downloadUrl: String,
     val size: Long,
+    // What changed, straight from the release record. Optional: the endpoint may send null.
+    val notes: String? = null,
 )
 
 @Serializable
