@@ -29,10 +29,15 @@ centre() { # $1 = bounds string, echoes "x y"
   echo "$(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))"
 }
 
-tap_text() { # $1 = text to find
+tap_text() { # $1 = exact label to tap, $2 = optional fallback substring
   dump_ui
-  B=$(tr '>' '\n' < /tmp/ui.xml 2>/dev/null | grep -F "$1" \
+  # An exact label first: "Sign in" as a button, not the sentence above it that also says it.
+  B=$(tr '>' '\n' < /tmp/ui.xml 2>/dev/null | grep -F "text=\"$1\"" \
     | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+  if [ -z "$B" ] && [ -n "${2:-}" ]; then
+    B=$(tr '>' '\n' < /tmp/ui.xml 2>/dev/null | grep -F "$2" \
+      | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+  fi
   if [ -z "$B" ]; then echo "not on screen: $1"; return 1; fi
   XY=$(centre "$B")
   adb shell input tap $XY
@@ -54,7 +59,7 @@ adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
 sleep 6
 adb exec-out screencap -p > captures/10_start.png
-tap_text "Skip" || tap_text "Get started" || true
+tap_text "Skip" "Get started" || true
 sleep 3
 adb exec-out screencap -p > captures/11_login_screen.png
 tap_field 1 && adb shell input text "$EMAIL"
@@ -62,7 +67,7 @@ tap_field 2 && adb shell input text "$PASSWORD"
 adb shell input keyevent 4
 sleep 1
 adb exec-out screencap -p > captures/12_login_filled.png
-tap_text "Sign in" || tap_text "Log in" || true
+tap_text "Sign in" "Log in" || true
 sleep 8
 adb exec-out screencap -p > captures/13_after_sign_in.png
 dump_ui
