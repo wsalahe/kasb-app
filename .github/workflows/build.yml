@@ -64,7 +64,7 @@ jobs:
       - name: Verify each APK is signed, and print the facts a store reviewer asks for
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort | tail -1)
-          for APK in app/build/outputs/apk/release/*.apk; do
+          for APK in app/build/outputs/apk/*/release/*.apk; do
             echo "=== $APK ($(stat -c %s "$APK") bytes)"
             echo "sha256: $(sha256sum "$APK" | cut -d' ' -f1)"
             "$BT/apksigner" verify --print-certs "$APK" | head -3 || true
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: kasb-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/*/release/*.apk
           if-no-files-found: error
 
 
@@ -171,7 +171,7 @@ jobs:
           emulator-options: -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-window
           emulator-boot-timeout: 900
           script: |
-            adb install -r app/build/outputs/apk/debug/app-store-debug.apk
+            adb install -r app/build/outputs/apk/store/debug/app-store-debug.apk
             bash scripts/capture-screens.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -222,7 +222,7 @@ jobs:
           emulator-options: -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-window
           emulator-boot-timeout: 900
           script: |
-            adb install -r app/build/outputs/apk/debug/app-store-debug.apk
+            adb install -r app/build/outputs/apk/store/debug/app-store-debug.apk
             bash scripts/capture-flows.sh
       - uses: actions/upload-artifact@v4
         if: always()

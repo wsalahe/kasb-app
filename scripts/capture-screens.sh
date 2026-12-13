@@ -7,7 +7,7 @@
 set -x
 
 PKG=us.ci.kasb.app
-APK=app/build/outputs/apk/debug/app-store-debug.apk
+APK=app/build/outputs/apk/store/debug/app-store-debug.apk
 mkdir -p captures
 
 shoot() { # $1 = preview screen, $2 = output file
