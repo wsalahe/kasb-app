@@ -191,8 +191,6 @@ class ScreenshotTest {
         capture("10_profile")
     }
 
-    @Test
-    @Test
     private fun fixtureSlot(url: String) = us.ci.kasb.app.data.BannerSlot(
         url = url,
         host = "kasb.us.ci",
@@ -278,9 +276,6 @@ class ScreenshotTest {
     }
 
     @Test
-    @Test
-    @Test
-    @Test
     fun terms() {
         val model = vm()
         model.chooseLang(Lang.EN)
@@ -289,7 +284,6 @@ class ScreenshotTest {
         capture("18_terms")
     }
 
-    @Test
     @Test
     fun privacyArabic() {
         val model = vm()
