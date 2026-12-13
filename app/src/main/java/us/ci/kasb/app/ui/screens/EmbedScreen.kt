@@ -129,7 +129,9 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
 
                                     override fun onPageFinished(view: WebView?, address: String?) {
                                         if (landed[0]) return
-                                        val path = Uri.parse(address.orEmpty()).path.orEmpty()
+                                        // A trailing slash is the same page, so trim it before
+                                        // deciding: "/surveys/" must count as "/surveys".
+                                        val path = Uri.parse(address.orEmpty()).path.orEmpty().trimEnd('/')
                                         if (path == expectedPath) {
                                             landed[0] = true
                                         } else {
