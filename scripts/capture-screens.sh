@@ -22,6 +22,39 @@ shoot() { # $1 = preview screen, $2 = output file
 }
 
 shoot dashboard 01_dashboard
+
+# The in-app update, end to end: this build is 10218 and the site publishes 10219.
+adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" sh -c "echo dashboard > files/preview" >/dev/null 2>&1 || true
+adb shell am start -W -n "$PKG/.MainActivity" --es preview dashboard >/dev/null
+sleep 9
+adb exec-out screencap -p > captures/30_update_prompt.png
+
+tap_label() { # $1 = exact label
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+  B=$(tr '>' '\n' < /tmp/ui.xml 2>/dev/null | grep -F "text=\"$1\"" \
+    | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+  if [ -z "$B" ]; then echo "not on screen: $1"; return 1; fi
+  X1=$(echo "$B" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1/')
+  Y1=$(echo "$B" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\2/')
+  X2=$(echo "$B" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
+  Y2=$(echo "$B" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
+  adb shell input tap $(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))
+  sleep 2
+}
+
+tap_label "Get the update" || true
+sleep 25
+adb exec-out screencap -p > captures/31_update_downloaded.png
+tap_label "Install update" || true
+sleep 6
+adb exec-out screencap -p > captures/32_update_install_now.png
+tap_label "Install" || true
+sleep 12
+adb exec-out screencap -p > captures/33_update_result.png
+adb shell dumpsys package "$PKG" | grep -m2 -E 'versionCode|versionName' || true
 shoot withdraw 02_withdraw
 shoot offers 03_offers
 shoot surveys 06_surveys
