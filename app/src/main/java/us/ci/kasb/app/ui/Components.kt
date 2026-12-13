@@ -346,8 +346,10 @@ fun Tile(
             // finger is still on the tile.
             .then(
                 if (onPress == null) Modifier else Modifier.pointerInput(Unit) {
-                    awaitFirstDown(requireUnconsumed = false)
-                    onPress()
+                    awaitPointerEventScope {
+                        awaitFirstDown(requireUnconsumed = false)
+                        onPress()
+                    }
                 },
             )
             .padding(14.dp),
