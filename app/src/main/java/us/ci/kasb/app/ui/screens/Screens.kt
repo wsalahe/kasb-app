@@ -10,6 +10,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,6 +54,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import us.ci.kasb.app.AppViewModel
+import us.ci.kasb.app.OFFERS_SORT_HIGHEST
+import us.ci.kasb.app.OFFERS_SORT_NEWEST
+import us.ci.kasb.app.OFFERS_SORT_RECOMMENDED
 import us.ci.kasb.app.Screen
 import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.NetworkDto
@@ -63,9 +70,6 @@ import us.ci.kasb.app.ui.KasbMark
 import us.ci.kasb.app.ui.KasbScaffold
 import us.ci.kasb.app.ui.KeyValue
 import us.ci.kasb.app.ui.LocalStr
-import us.ci.kasb.app.data.AppTab
-import us.ci.kasb.app.data.Localized
-import us.ci.kasb.app.data.TabFilter
 import us.ci.kasb.app.ui.AdBanner
 import us.ci.kasb.app.ui.NoticeNote
 import us.ci.kasb.app.ui.Str
@@ -339,30 +343,40 @@ fun DashboardScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = Kasb.Muted,
             )
+            // The same cash-out progress the site shows, from the server's minimum and the balance
+            // the app already receives. Nothing here is worked out from anything else.
+            if (vm.minWithdrawCents > 0) {
+                val progress = (vm.balanceCents.toFloat() / vm.minWithdrawCents.toFloat()).coerceIn(0f, 1f)
+                val percent = (progress * 100).toInt()
+                val remaining = (vm.minWithdrawCents - vm.balanceCents).coerceAtLeast(0)
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = progress,
+                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(999.dp)),
+                    color = if (progress >= 1f) Kasb.Good else Kasb.Violet,
+                    trackColor = Kasb.Card2,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "$percent% · " + money(remaining) + " " + s.leftToUnlock,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Kasb.Muted,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             KeyValue(s.minWithdrawal, money(vm.minWithdrawCents))
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth()) {
-                PrimaryButton(s.offers, { vm.go(Screen.Offers) }, Modifier.weight(1f))
+                PrimaryButton(s.offers, { vm.openOffers() }, Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
                 GhostButton(s.withdraw, { vm.go(Screen.Withdraw) }, Modifier.weight(1f))
             }
         }
         SectionTitle(s.offers)
-        // Surveys first: it is the first thing anyone sees, and it is what he asked to lead with.
+        // One Offers entry: every offer lives in one list now, so there is nothing to split.
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
-                Tile(s.surveys, s.surveysSub, listOf(Kasb.Good, Color(0xFF1E9C86))) { vm.go(Screen.Offers) }
-            }
-            Spacer(Modifier.width(12.dp))
-            Box(Modifier.weight(1f)) {
-                Tile(s.videos, s.videosSub, listOf(Color(0xFFE879F9), Color(0xFF7E22CE))) { vm.go(Screen.Offers) }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.weight(1f)) {
-                Tile(s.offers, s.offersSub, listOf(Kasb.Violet, Color(0xFF4C2FD6))) { vm.go(Screen.Offers) }
+                Tile(s.offers, s.offersSub, listOf(Kasb.Violet, Color(0xFF4C2FD6))) { vm.openOffers() }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
@@ -448,9 +462,14 @@ fun LedgerScreen(vm: AppViewModel) {
 @Composable
 private fun NetworkCard(
     net: NetworkDto,
+    kindLabel: String,
     openLabel: String,
     unavailableLabel: String,
     pointsLabel: String,
+    bonusLabel: String,
+    minutesShort: String,
+    s: Str,
+    arabic: Boolean,
     onOpen: () -> Unit,
 ) {
     Panel(Modifier.padding(bottom = 12.dp)) {
@@ -462,23 +481,57 @@ private fun NetworkCard(
                     model = net.iconUrl,
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
                 )
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(net.name, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                // The reward is the server's own cents figure, printed with the app's points
-                // formatter, so the number on the card is the number that lands in the balance.
-                if (net.rewardCents > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        pointsText(net.rewardCents) + " " + pointsLabel,
+                        offerName(net, s),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Kasb.Text,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    KindTag(kindLabel)
+                    if (net.bonusPercent > 0) {
+                        Spacer(Modifier.width(6.dp))
+                        KindTag("+" + feePercentText(net.bonusPercent) + " " + bonusLabel)
+                    }
+                }
+                // What the offer asks for: how long, how hard, on which devices. Only the parts the
+                // site actually sent are shown.
+                val effort = buildList {
+                    if (net.estMinutes > 0) add(net.estMinutes.toString() + " " + minutesShort)
+                    if (net.difficulty.isNotBlank()) add(difficultyLabel(net.difficulty, s))
+                    if (net.devices.isNotEmpty()) add(net.devices.joinToString(", ") { deviceName(it, s) })
+                }
+                if (effort.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(effort.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                }
+                // The network's own words for what the offer asks, when it gave any.
+                val steps = net.steps.text(arabic).ifBlank { net.target.text(arabic) }
+                if (steps.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(steps, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                }
+                if (net.rewardPoints > 0 || net.rewardCents > 0) {
+                    // Both numbers are the server's own: the points it says this offer pays and the
+                    // cash those points are worth. The app never converts one into the other.
+                    val parts = buildList {
+                        if (net.rewardPoints > 0) add(pointsValue(net.rewardPoints) + " " + pointsLabel)
+                        if (net.rewardCents > 0) add(money(net.rewardCents))
+                    }
+                    Text(
+                        parts.joinToString("  ·  "),
                         style = MaterialTheme.typography.bodySmall,
                         color = Kasb.Good,
                     )
-                } else {
-                    Text(net.kind, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
                 }
+                // No reward figure means the server did not compute one for this offer. The card
+                // says nothing rather than inventing a number.
             }
             if (net.available) {
                 Box(
@@ -509,120 +562,202 @@ private fun NoticePanel(text: String, level: String) {
 fun OffersScreen(vm: AppViewModel) {
     val s = LocalStr.current
     val arabic = vm.lang.arabic
-    // Tabs, their filters, their labels and their empty states all come from the server. The
-    // compiled three are used only when the payload carries none.
-    val tabs = vm.config.orderedTabs(vm.config.tabs.ifEmpty { defaultTabs(s) })
-    var selected by remember { mutableIntStateOf(0) }
-    val index = selected.coerceIn(0, tabs.lastIndex)
-    val tab = tabs[index]
+    // One list, in the order the site sent it. The site does the sorting and the narrowing; the app
+    // asks for the choice he made and draws exactly what comes back, so the two can never drift.
+    val list = vm.networks
+    var expanded by remember { mutableStateOf(false) }
+    // The server still owns the words on this screen when it sends them.
+    val copy = vm.config.tabs.firstOrNull { it.key == "offers" }
     KasbScaffold(
-        title = vm.config.tabTitle(tab, arabic, s.offersTitle),
+        title = copy?.title?.text(arabic)?.ifBlank { null } ?: s.offersTitle,
         onBack = { vm.back() },
         onRefresh = { vm.sync(force = true) },
         refreshing = vm.syncing,
     ) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-            tabs.forEachIndexed { i, t ->
-                if (i > 0) Spacer(Modifier.width(8.dp))
-                TabPill(vm.config.tabLabel(t, arabic, t.key), index == i, Modifier.weight(1f)) { selected = i }
-            }
-        }
-        val fallbackSub = if (tab.type == "content") s.videosSub else s.offersSub
         Text(
-            vm.config.tabSubtitle(tab, arabic, fallbackSub),
+            copy?.subtitle?.text(arabic)?.ifBlank { null } ?: s.offersSub,
             style = MaterialTheme.typography.bodyMedium,
             color = Kasb.Muted,
         )
         Spacer(Modifier.height(14.dp))
         Messages(vm)
         val now = System.currentTimeMillis() / 1000
-        vm.config.activeNotice(tab.key, arabic, now)?.let { notice ->
+        vm.config.activeNotice("offers", arabic, now)?.let { notice ->
             NoticePanel(notice.text.text(arabic), notice.level)
         }
-        if (tab.type == "content") {
-            // Videos come only from a registered reward-video network. With none registered there
-            // is no player and no promise: just the honest empty state.
-            Panel {
-                Text(
-                    vm.config.tabEmpty(tab, arabic, s.videosEmpty),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Kasb.Text,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    vm.config.tabEmptyBody(tab, arabic, s.videosEmptyBody),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Kasb.Muted,
-                )
-            }
-            return@KasbScaffold
+        // One collapsed disclosure: "Filters and sorting" with the applied order beside it. It
+        // opens downward to Kind, Device and Sort, and the list always opens on All kinds.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .testTag("filters-toggle")
+                .clip(RoundedCornerShape(14.dp))
+                .background(Kasb.Card2)
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                s.filtersSorting,
+                style = MaterialTheme.typography.labelLarge,
+                color = Kasb.Text,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = Kasb.Muted,
+            )
         }
-        val list = networksFor(tab, vm.networks)
+        if (expanded) {
+            Spacer(Modifier.height(12.dp))
+            Text(s.filterKind, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+                KindChip(s.allOffers, vm.offersType.isBlank()) { vm.chooseType("") }
+                vm.offersKinds.forEach { kind ->
+                    Spacer(Modifier.width(8.dp))
+                    KindChip(kindLabel(kind, s), vm.offersType == kind) { vm.chooseType(kind) }
+                }
+            }
+            // Device: the tokens the site takes. An offer with no devices is served under both.
+            Text(s.filterDevice, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+                KindChip(s.allDevices, vm.offersDevice.isBlank()) { vm.chooseDevice("") }
+                listOf(DEVICE_MOBILE, DEVICE_DESKTOP).forEach { device ->
+                    Spacer(Modifier.width(8.dp))
+                    KindChip(deviceName(device, s), vm.offersDevice == device) { vm.chooseDevice(device) }
+                }
+            }
+            Text(s.filterSort, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+                KindChip(s.sortRecommended, vm.offersSort == OFFERS_SORT_RECOMMENDED) {
+                    vm.chooseSort(OFFERS_SORT_RECOMMENDED)
+                }
+                Spacer(Modifier.width(8.dp))
+                KindChip(s.sortHighest, vm.offersSort == OFFERS_SORT_HIGHEST) {
+                    vm.chooseSort(OFFERS_SORT_HIGHEST)
+                }
+                Spacer(Modifier.width(8.dp))
+                KindChip(s.sortNewest, vm.offersSort == OFFERS_SORT_NEWEST) {
+                    vm.chooseSort(OFFERS_SORT_NEWEST)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         if (list.isEmpty() && vm.loading) {
             Panel { Text(s.loading, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
         } else if (list.isEmpty()) {
             Panel {
                 Text(
-                    vm.config.tabEmpty(tab, arabic, s.noOffers),
+                    copy?.empty?.text(arabic)?.ifBlank { null } ?: s.noOffers,
                     style = MaterialTheme.typography.bodyMedium,
                     color = Kasb.Muted,
                 )
-                if (tab.emptyBody != null) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        vm.config.tabEmptyBody(tab, arabic, ""),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Kasb.Muted,
-                    )
-                }
             }
         } else {
             list.forEach { net ->
                 NetworkCard(
                     net = net,
+                    kindLabel = kindLabel(net.kind, s),
                     openLabel = vm.config.label("open", arabic, s.open),
                     unavailableLabel = vm.config.label("unavailable", arabic, s.unavailable),
                     pointsLabel = s.points,
+                    bonusLabel = s.bonusLabel,
+                    minutesShort = s.minutesShort,
+                    s = s,
+                    arabic = arabic,
                 ) { vm.openWall(net.slug, net.name, net.external, net.wallUrl) }
             }
         }
     }
 }
 
-// A networks tab shows the offers that match its own filter. No filter means everything.
-private fun networksFor(tab: AppTab, all: List<NetworkDto>): List<NetworkDto> {
-    val include = tab.filter?.includeKinds.orEmpty()
-    val exclude = tab.filter?.excludeKinds.orEmpty()
-    return all.filter { net -> (include.isEmpty() || net.kind in include) && net.kind !in exclude }
+// What kind of offer this is, in the app's language. The server's kind words are machine words,
+// so anything the app does not know is shown as a plain offer.
+internal fun kindLabel(kind: String, s: Str): String = when (kind) {
+    "surveys" -> s.kindSurvey
+    "games" -> s.kindGame
+    "apps", "app", "app_install", "installs" -> s.kindApp
+    else -> s.kindOffer
 }
 
-// Used only when the server sends no tabs at all, so the screen still works offline.
-private fun defaultTabs(s: Str): List<AppTab> = listOf(
-    AppTab(
-        key = "surveys", type = "networks",
-        filter = TabFilter(includeKinds = listOf("surveys")),
-        label = Localized(s.surveys, s.surveys),
-        title = Localized(s.surveysTitle, s.surveysTitle),
-        subtitle = Localized(s.surveysSub, s.surveysSub),
-        empty = Localized(s.noOffers, s.noOffers),
-    ),
-    AppTab(
-        key = "videos", type = "content",
-        label = Localized(s.videos, s.videos),
-        title = Localized(s.videosTitle, s.videosTitle),
-        subtitle = Localized(s.videosSub, s.videosSub),
-        empty = Localized(s.videosEmpty, s.videosEmpty),
-        emptyBody = Localized(s.videosEmptyBody, s.videosEmptyBody),
-    ),
-    AppTab(
-        key = "offers", type = "networks",
-        filter = TabFilter(excludeKinds = listOf("surveys")),
-        label = Localized(s.offers, s.offers),
-        title = Localized(s.offersTitle, s.offersTitle),
-        subtitle = Localized(s.offersSub, s.offersSub),
-        empty = Localized(s.noOffers, s.noOffers),
-    ),
-)
+// The name the network publishes for the offer. The network's company name is never shown, and a
+// nameless offer gets a plain description of what it is rather than a number.
+internal fun offerName(net: NetworkDto, s: Str): String =
+    net.name.trim().ifBlank { kindLabel(net.kind, s) }
+
+// The order the list is in, as one word for the collapsed row.
+internal fun sortLabel(sort: String, s: Str): String = when (sort) {
+    OFFERS_SORT_HIGHEST -> s.sortHighest
+    OFFERS_SORT_NEWEST -> s.sortNewest
+    else -> s.sortRecommended
+}
+
+// A whole number of points with thousands separators, as the server stated it.
+internal fun pointsValue(points: Long): String = String.format(java.util.Locale.US, "%,d", points)
+
+// The site's difficulty word, in the app's language. Anything unknown is shown as sent.
+internal fun difficultyLabel(difficulty: String, s: Str): String = when (difficulty.lowercase()) {
+    "easy" -> s.diffEasy
+    "medium" -> s.diffMedium
+    "hard" -> s.diffHard
+    else -> difficulty
+}
+
+// The device tokens the site accepts, and their words in the app.
+internal const val DEVICE_MOBILE = "mobile"
+internal const val DEVICE_DESKTOP = "desktop"
+
+internal fun deviceName(device: String, s: Str): String = when (device) {
+    DEVICE_MOBILE -> s.deviceMobile
+    DEVICE_DESKTOP -> s.deviceDesktop
+    else -> device
+}
+
+// The site's fee percentage, shown as the site stated it. The app never turns it into money.
+internal fun feePercentText(percent: Double): String {
+    val whole = percent == percent.toLong().toDouble()
+    val number = if (whole) {
+        percent.toLong().toString()
+    } else {
+        String.format(java.util.Locale.US, "%.2f", percent).trimEnd('0').trimEnd('.')
+    }
+    return number + "%"
+}
+
+@Composable
+private fun KindChip(text: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .testTag("kind-" + text)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (active) Color.White else Kasb.Card2)
+            .border(1.dp, if (active) Color.White else Kasb.Line, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .heightIn(min = 40.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (active) Kasb.Ink else Kasb.Text,
+        )
+    }
+}
+
+@Composable
+private fun KindTag(text: String) {
+    Box(
+        Modifier.clip(RoundedCornerShape(999.dp)).background(Kasb.Card2)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelSmall, color = Kasb.Muted)
+    }
+}
 
 @Composable
 private fun TabPill(text: String, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -826,7 +961,17 @@ fun WithdrawScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(16.dp))
+        // The minimum and the fee are the site's own numbers for the chosen method. They are shown
+        // as sent; the app does not work out a fee and never deducts one.
+        vm.config.payoutOption(method)?.let { option ->
+            Panel {
+                if (option.minCents > 0) {
+                    KeyValue(s.methodMinimum, money(option.minCents))
+                }
+                KeyValue(s.methodFee, feePercentText(option.feePercent))
+            }
+            Spacer(Modifier.height(16.dp))
+        }
         when (method) {
             "vodafone_cash" -> KasbField(s.payoutPhone, vcPhone, { vcPhone = it }, keyboard = KeyboardType.Phone, placeholder = s.phoneHint)
             "paypal" -> KasbField(s.payoutEmail, ppEmail, { ppEmail = it }, keyboard = KeyboardType.Email)

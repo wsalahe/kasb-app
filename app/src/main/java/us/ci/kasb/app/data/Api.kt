@@ -150,8 +150,17 @@ class Api(private val base: String, private val prefs: Prefs) {
             json.decodeFromString(LedgerResponse.serializer(), it)
         }
 
-    suspend fun offers(): Res<OffersResponse> = call("GET", "/offers", null, true) {
-        json.decodeFromString(OffersResponse.serializer(), it)
+    // The site does the ordering and the narrowing. The app asks for what he picked and draws the
+    // list exactly as it comes back, so the app and the site can never drift apart.
+    suspend fun offers(sort: String = "", type: String = "", device: String = ""): Res<OffersResponse> {
+        val query = listOfNotNull(
+            sort.takeIf { it.isNotBlank() }?.let { "sort=" + it },
+            type.takeIf { it.isNotBlank() }?.let { "type=" + it },
+            device.takeIf { it.isNotBlank() }?.let { "device=" + it },
+        ).joinToString("&")
+        return call("GET", if (query.isEmpty()) "/offers" else "/offers?" + query, null, true) {
+            json.decodeFromString(OffersResponse.serializer(), it)
+        }
     }
 
     suspend fun wall(slug: String): Res<WallDto> = call("GET", "/offers/$slug", null, true) {

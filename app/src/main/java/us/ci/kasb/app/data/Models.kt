@@ -77,6 +77,19 @@ data class NetworkDto(
     @SerialName("reward_cents") val rewardCents: Long = 0,
     // Only an https icon the network itself supplied is ever drawn; anything else is no image.
     @SerialName("icon_url") val iconUrl: String = "",
+    // What the network says the offer asks for ("Reach level 5", "Install and open for 3 days"),
+    // when it gives any. Either a plain string or an {"en","ar"} pair; both read as the same text.
+    @Serializable(with = FlexTextSerializer::class) val steps: Localized = Localized(),
+    // Some payloads name the same thing "target" instead of "steps".
+    @Serializable(with = FlexTextSerializer::class) val target: Localized = Localized(),
+    // The reward the server worked out, in points and in cents. The app prints both and never
+    // converts one into the other.
+    @SerialName("reward_points") val rewardPoints: Long = 0,
+    @SerialName("bonus_percent") val bonusPercent: Double = 0.0,
+    // What the offer asks for: roughly how long, how hard, and on which devices.
+    @SerialName("est_minutes") val estMinutes: Int = 0,
+    val difficulty: String = "",
+    val devices: List<String> = emptyList(),
 )
 
 @Serializable
@@ -136,7 +149,10 @@ data class ConfigResponse(
     @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
     @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
     @SerialName("min_account_age_days_withdraw") val minAccountAgeDays: Int = 0,
-    @SerialName("payout_methods") val payoutMethods: List<String> = emptyList(),
+    // The site sends these as objects now: {"key","min_cents","fee_percent"}. Older payloads sent
+    // bare strings, so both are read; a string becomes a method with no minimum or fee stated.
+    @Serializable(with = PayoutMethodsSerializer::class)
+    @SerialName("payout_methods") val payoutMethods: List<PayoutMethodDto> = emptyList(),
     // Everything the app draws from the server lives under this one optional object. A payload
     // without it, or with only some of it, keeps the compiled values.
     val app: AppConfig? = null,
@@ -227,3 +243,10 @@ internal sealed interface DeleteAccountResult {
     data class Pending(val cents: Long, val count: Int, val message: String) : DeleteAccountResult
     data class Failed(val reason: String) : DeleteAccountResult
 }
+
+@Serializable
+data class PayoutMethodDto(
+    val key: String = "",
+    @SerialName("min_cents") val minCents: Long = 0,
+    @SerialName("fee_percent") val feePercent: Double = 0.0,
+)

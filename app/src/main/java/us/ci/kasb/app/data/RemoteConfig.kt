@@ -1,7 +1,20 @@
 package us.ci.kasb.app.data
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.descriptors.element
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
 import java.util.Locale
 
 // The shape the server sends under "app" in GET /api/v1/config. Every field is optional: a
@@ -12,6 +25,66 @@ import java.util.Locale
 @Serializable
 data class Localized(val en: String = "", val ar: String = "") {
     fun text(arabic: Boolean): String = (if (arabic) ar else en).ifBlank { if (arabic) en else ar }
+}
+
+// Network-supplied text reaches the server as either a plain string or an {"en","ar"} pair,
+// depending on what that network hands over. Both read the same way here, and anything else reads
+// as empty, so one odd field never fails the whole offers response.
+// payout_methods arrives as objects now and as bare strings in older payloads. Both read; a string
+// becomes a method with no minimum or fee stated, so the app shows only what the server said.
+object PayoutMethodsSerializer : KSerializer<List<PayoutMethodDto>> {
+    override val descriptor: SerialDescriptor =
+        kotlinx.serialization.builtins.ListSerializer(PayoutMethodDto.serializer()).descriptor
+
+    override fun deserialize(decoder: Decoder): List<PayoutMethodDto> {
+        val input = decoder as? JsonDecoder ?: return emptyList()
+        val el = input.decodeJsonElement()
+        val array = el as? kotlinx.serialization.json.JsonArray ?: return emptyList()
+        return array.mapNotNull { item ->
+            when {
+                item is JsonPrimitive && item.isString ->
+                    PayoutMethodDto(key = item.content)
+                item is JsonObject ->
+                    runCatching {
+                        input.json.decodeFromJsonElement(PayoutMethodDto.serializer(), item)
+                    }.getOrNull()
+                else -> null
+            }
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: List<PayoutMethodDto>) {
+        val output = encoder as? JsonEncoder ?: return
+        output.encodeJsonElement(
+            kotlinx.serialization.json.JsonArray(
+                value.map { output.json.encodeToJsonElement(PayoutMethodDto.serializer(), it) },
+            ),
+        )
+    }
+}
+
+object FlexTextSerializer : KSerializer<Localized> {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("FlexText") {
+        element<String>("en")
+        element<String>("ar")
+    }
+
+    override fun deserialize(decoder: Decoder): Localized {
+        val input = decoder as? JsonDecoder ?: return Localized()
+        return when (val el = input.decodeJsonElement()) {
+            is JsonPrimitive -> if (el.isString) Localized(el.content, el.content) else Localized()
+            is JsonObject -> Localized(
+                en = (el["en"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                ar = (el["ar"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+            )
+            else -> Localized()
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: Localized) {
+        val output = encoder as? JsonEncoder ?: return
+        output.encodeJsonElement(buildJsonObject { put("en", value.en); put("ar", value.ar) })
+    }
 }
 
 @Serializable
@@ -103,7 +176,9 @@ data class AppConfig(
 data class RemoteConfig(
     val configVersion: Int = 0,
     val tabs: List<AppTab> = emptyList(),
-    val payoutMethods: List<AppPayoutMethod> = emptyList(),
+    // The methods the site offers, in the site's order, each with the minimum and the fee the site
+    // stated for it. The app shows those numbers and never works a fee out for itself.
+    val payouts: List<PayoutOption> = emptyList(),
     val notices: List<AppNotice> = emptyList(),
     val labels: Map<String, Localized> = emptyMap(),
     val pointsPerDollar: Long = 1000,
@@ -155,7 +230,7 @@ data class RemoteConfig(
     // exist, their labels, their filters and their empty states. A key we do not know keeps its
     // relative place after the known ones.
     fun orderedTabs(tabs: List<AppTab>): List<AppTab> {
-        val known = listOf("surveys", "videos", "offers")
+        val known = listOf("surveys", "games", "videos", "offers")
         return tabs.sortedWith(
             compareBy({ known.indexOf(it.key).let { i -> if (i < 0) known.size else i } }, { tabs.indexOf(it) }),
         )
@@ -180,12 +255,14 @@ data class RemoteConfig(
         tab.emptyBody?.text(arabic)?.takeIf { it.isNotBlank() } ?: fallback
 
     fun payoutLabel(key: String, arabic: Boolean, fallback: String): String =
-        payoutMethods.firstOrNull { it.key == key }?.label?.text(arabic)?.takeIf { it.isNotBlank() } ?: fallback
+        payouts.firstOrNull { it.key == key }?.label?.text(arabic)?.takeIf { it.isNotBlank() } ?: fallback
+
+    fun payoutOption(key: String): PayoutOption? = payouts.firstOrNull { it.key == key }
 
     // Server order wins, but only for methods this build can actually collect details for.
     // An unknown method is not offered rather than sending the wrong fields to the API.
     fun payoutOrder(collectable: List<String>): List<String> {
-        val fromServer = payoutMethods.map { it.key }.filter { it in collectable }.distinct()
+        val fromServer = payouts.map { it.key }.filter { it in collectable }.distinct()
         return fromServer.ifEmpty { collectable }
     }
 
@@ -217,7 +294,7 @@ data class RemoteConfig(
             return RemoteConfig(
                 configVersion = app?.configVersion ?: 0,
                 tabs = app?.tabs.orEmpty().filter { it.key.isNotBlank() },
-                payoutMethods = app?.payoutMethods.orEmpty().filter { it.key.isNotBlank() },
+                payouts = mergePayouts(cfg.payoutMethods, app?.payoutMethods.orEmpty()),
                 notices = app?.notices.orEmpty(),
                 labels = app?.labels.orEmpty(),
                 pointsPerDollar = cfg.pointsPerDollar,
@@ -227,6 +304,30 @@ data class RemoteConfig(
         }
     }
 }
+
+// The site sends the rules at the top level and the labels under "app". One list comes out of the
+// two, in the site's order, and a method the site lists without a label still gets its key shown.
+internal fun mergePayouts(
+    rules: List<PayoutMethodDto>,
+    labels: List<AppPayoutMethod>,
+): List<PayoutOption> {
+    val labelFor = labels.associate { it.key to it.label }
+    val fromRules = rules.filter { it.key.isNotBlank() }.map { rule ->
+        PayoutOption(rule.key, labelFor[rule.key] ?: Localized(), rule.minCents, rule.feePercent)
+    }
+    if (fromRules.isNotEmpty()) return fromRules
+    // No rules sent: keep the labels the site did send, with nothing claimed about minimum or fee.
+    return labels.filter { it.key.isNotBlank() }.map { PayoutOption(it.key, it.label, 0, 0.0) }
+}
+
+// One payout method as the site describes it. minCents and feePercent are the site's numbers, shown
+// as given; the app never computes a fee from them.
+data class PayoutOption(
+    val key: String,
+    val label: Localized,
+    val minCents: Long,
+    val feePercent: Double,
+)
 
 private fun arabicDigits(s: String): String = s.map { c ->
     if (c in '0'..'9') ('\u0660'.code + (c - '0')).toChar() else c

@@ -30,6 +30,11 @@ import us.ci.kasb.app.data.WithdrawalDto
 import us.ci.kasb.app.ui.Lang
 import kotlin.math.roundToLong
 
+// The three orders the site sorts the offers list in. The values are the site's parameter values.
+const val OFFERS_SORT_NEWEST = "newest"
+const val OFFERS_SORT_HIGHEST = "highest_reward"
+const val OFFERS_SORT_RECOMMENDED = "recommended"
+
 sealed class Screen {
     data object Splash : Screen()
     data object Onboarding : Screen()
@@ -79,6 +84,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // on every screen that shows data; never cached in the build.
     var config by mutableStateOf(RemoteConfig.EMPTY); private set
     var syncing by mutableStateOf(false); private set
+    // What the offers screen is asking the site for. The site does the sorting and the narrowing,
+    // so the app only holds the choice and puts it in the request.
+    var offersSort by mutableStateOf(OFFERS_SORT_RECOMMENDED); private set
+    var offersType by mutableStateOf(""); private set
+    var offersDevice by mutableStateOf(""); private set
+    // Every kind and device the site has shown, kept so a filter's own choices do not disappear
+    // from the row once it is applied.
+    var offersKinds by mutableStateOf<List<String>>(emptyList()); private set
+    var offersDevices by mutableStateOf<List<String>>(emptyList()); private set
     // True only while the first load of account data is running, so a screen can tell "nothing
     // here yet" apart from "nothing here".
     var loading by mutableStateOf(false); private set
@@ -229,6 +243,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         error = null
         notice = null
         screen = if (signedIn) Screen.Dashboard else Screen.Login
+    }
+
+    fun openOffers() {
+        go(Screen.Offers)
+    }
+
+    fun chooseSort(sort: String) {
+        if (sort == offersSort) return
+        offersSort = sort
+        sync(force = true)
+    }
+
+    fun chooseType(type: String) {
+        if (type == offersType) return
+        offersType = type
+        sync(force = true)
+    }
+
+    fun chooseDevice(device: String) {
+        if (device == offersDevice) return
+        offersDevice = device
+        sync(force = true)
     }
 
     fun chooseLang(next: Lang) {
@@ -468,7 +504,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun requestWithdraw(amountDollars: String, method: String, details: Map<String, String>) {
         val cents = (amountDollars.trim().toDoubleOrNull() ?: 0.0).times(100).roundToLong()
-        if (cents <= 0) {
+        // The site states a minimum per method. Below it the request is refused here rather than
+        // sent to fail, and the number used is the site's, not one the app made up.
+        val methodMinimum = config.payoutOption(method)?.minCents ?: 0L
+        if (cents <= 0 || cents < methodMinimum) {
             error = "amount_below_minimum"
             return
         }
@@ -552,9 +591,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ledger = entries.value.entries
             reached = true
         }
-        val offers = api.offers()
+        val offers = api.offers(offersSort, offersType, offersDevice)
         if (offers is Api.Res.Ok) {
             networks = offers.value.networks
+            offersKinds = (offersKinds + networks.map { it.kind })
+                .filter { it.isNotBlank() }.distinct()
+            offersDevices = (offersDevices + networks.flatMap { it.devices })
+                .filter { it.isNotBlank() }.distinct()
             reached = true
         }
         val ref = api.referral()
@@ -604,12 +647,55 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         networks = listOf(
             NetworkDto(
                 slug = "offer-1",
-                name = "عرض ١",
+                name = "Shopper Survey",
                 kind = "surveys",
                 available = true,
                 wallUrl = "https://kasb.us.ci/",
                 external = true,
                 rewardCents = 320,
+                rewardPoints = 3200,
+                bonusPercent = 0.0,
+                estMinutes = 8,
+                difficulty = "easy",
+                devices = listOf("android", "ios"),
+                iconUrl = "",
+            ),
+            // A game offer, in the shape the networks send: the reward the server worked out, and
+            // the network's own words for what the offer asks.
+            NetworkDto(
+                slug = "game-1",
+                name = "Tile Match",
+                kind = "games",
+                available = true,
+                wallUrl = "https://kasb.us.ci/",
+                external = true,
+                rewardCents = 85,
+                rewardPoints = 850,
+                bonusPercent = 25.0,
+                estMinutes = 15,
+                difficulty = "medium",
+                devices = listOf("android"),
+                iconUrl = "",
+                steps = us.ci.kasb.app.data.Localized(
+                    "Install and open the game, then reach level 5.",
+                    "ثبّت اللعبة وافتحها، واوصل للمستوى ٥.",
+                ),
+            ),
+            // An app-install offer, so the screenshot shows every kind tag the app can draw.
+            NetworkDto(
+                slug = "app-1",
+                // No published name from the network: the card falls back to what it is.
+                name = "",
+                kind = "apps",
+                available = false,
+                wallUrl = "",
+                external = true,
+                rewardCents = 140,
+                rewardPoints = 1400,
+                bonusPercent = 0.0,
+                estMinutes = 3,
+                difficulty = "easy",
+                devices = listOf("android"),
                 iconUrl = "",
             ),
         )
@@ -624,16 +710,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             invited = 6,
             qualified = 4,
         )
+        // The kinds and devices the site has shown, so the filter rows are drawn in the shots.
+        offersKinds = listOf("surveys", "games", "apps")
+        offersDevices = listOf("android", "ios")
         config = RemoteConfig.from(previewConfig())
         signedIn = true
         screen = screenToShow
+    }
+
+    // Debug builds only: lets the screenshot harness show the games tab with nothing in it.
+    fun previewNoNetworks() {
+        if (!BuildConfig.DEBUG) return
+        networks = emptyList()
     }
 
     // The shape the live /api/v1/config returns today, used only for debug screenshots.
     private fun previewConfig(): ConfigResponse = ConfigResponse(
         pointsPerDollar = 1000,
         minWithdrawCents = 1500,
-        payoutMethods = listOf("vodafone_cash", "paypal", "bank_transfer"),
+        payoutMethods = listOf(
+            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 1500, 0.0),
+            us.ci.kasb.app.data.PayoutMethodDto("paypal", 1500, 0.0),
+            us.ci.kasb.app.data.PayoutMethodDto("bank_transfer", 2000, 2.5),
+        ),
         app = us.ci.kasb.app.data.AppConfig(
             configVersion = 1,
             tabs = listOf(

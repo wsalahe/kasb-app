@@ -6,6 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +18,17 @@ import us.ci.kasb.app.ui.screens.DeleteAccountScreen
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.espresso.Espresso.pressBackUnconditionally
 import us.ci.kasb.app.data.AppVersionDto
+import kotlinx.serialization.json.Json
+import us.ci.kasb.app.data.NetworkDto
+import us.ci.kasb.app.ui.screens.deviceName
+import us.ci.kasb.app.ui.screens.difficultyLabel
+import us.ci.kasb.app.ui.screens.feePercentText
+import us.ci.kasb.app.ui.screens.offerName
+import us.ci.kasb.app.ui.screens.pointsValue
+import us.ci.kasb.app.ui.screens.sortLabel
+import us.ci.kasb.app.ui.screens.kindLabel
+import us.ci.kasb.app.data.ConfigResponse
+import us.ci.kasb.app.data.RemoteConfig
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -430,7 +443,12 @@ class ScreenshotTest {
         assertEquals("Soon", config.label("unavailable", false, "Not available"))
         // Server order is kept for methods this build can collect details for, and a method it
         // cannot collect for is not offered.
-        assertEquals(listOf("paypal", "vodafone_cash"), config.payoutOrder(listOf("vodafone_cash", "paypal", "bank_transfer")))
+        // The methods now arrive with their own minimum and fee, so the site's order is kept in full
+        // and the labels still come from the app object.
+        assertEquals(
+            listOf("vodafone_cash", "paypal", "bank_transfer"),
+            config.payoutOrder(listOf("vodafone_cash", "paypal", "bank_transfer")),
+        )
         assertEquals("PayPal fast", config.payoutLabel("paypal", false, "PayPal"))
         val notice = checkNotNull(config.activeNotice("home", false, 1_800_000_000))
         assertEquals("Payouts move on Sunday", notice.text.text(false))
@@ -523,10 +541,10 @@ class ScreenshotTest {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         val network = json.decodeFromString(
             us.ci.kasb.app.data.NetworkDto.serializer(),
-            """{"slug":"offer-1","name":"عرض ١","kind":"surveys","available":true,"wall_url":"https://example.net/wall","external":true}""",
+            """{"slug":"offer-1","name":"Shopper Survey","kind":"surveys","available":true,"wall_url":"https://example.net/wall","external":true}""",
         )
         assertTrue(network.external)
-        assertEquals("عرض ١", network.name)
+        assertEquals("Shopper Survey", network.name)
         assertEquals("https://example.net/wall", network.wallUrl)
         // A payload without the flag keeps the in-app frame.
         val framed = json.decodeFromString(
@@ -539,7 +557,7 @@ class ScreenshotTest {
         // points formatter, absent when it is missing or zero, and only an https icon is drawn.
         val withReward = json.decodeFromString(
             us.ci.kasb.app.data.NetworkDto.serializer(),
-            """{"slug":"offer-1","name":"عرض ١","kind":"surveys","available":true,"wall_url":"https://example.net/w",
+            """{"slug":"offer-1","name":"Shopper Survey","kind":"surveys","available":true,"wall_url":"https://example.net/w",
                "external":true,"reward_cents":320,"icon_url":"https://cdn.example.net/i.png"}""",
         )
         assertEquals(320L, withReward.rewardCents)
@@ -558,6 +576,175 @@ class ScreenshotTest {
         assertEquals(0L, zeroReward.rewardCents)
         // Plain http icons are not drawn; the app only takes an https icon the network supplied.
         assertEquals(false, zeroReward.iconUrl.startsWith("https://"))
+    }
+
+    @Test
+    fun stepsReadAsAPlainStringOrAsEnglishAndArabic() {
+        val one = Json.decodeFromString(
+            NetworkDto.serializer(),
+            """{"slug":"g","kind":"games","steps":"Install and open for 3 days"}""",
+        )
+        assertEquals("Install and open for 3 days", one.steps.en)
+        assertEquals("Install and open for 3 days", one.steps.text(arabic = true))
+        val two = Json.decodeFromString(
+            NetworkDto.serializer(),
+            """{"slug":"g","kind":"games","target":{"en":"Reach level 5","ar":"اوصل للمستوى ٥"}}""",
+        )
+        assertEquals("Reach level 5", two.target.en)
+        assertEquals("اوصل للمستوى ٥", two.target.text(arabic = true))
+        assertEquals("", two.steps.text(arabic = false))
+    }
+
+    @Test
+    fun theCardReadsTheServersOwnPointsBonusAndEffort() {
+        val net = Json.decodeFromString(
+            NetworkDto.serializer(),
+            """{"slug":"g","kind":"games","name":"Tile Match","reward_points":850,"reward_cents":85,
+               "bonus_percent":25,"est_minutes":15,"difficulty":"medium","devices":["mobile","desktop"]}""",
+        )
+        assertEquals(850L, net.rewardPoints)
+        assertEquals(85L, net.rewardCents)
+        assertEquals(25.0, net.bonusPercent, 0.001)
+        assertEquals(15, net.estMinutes)
+        assertEquals("Medium", difficultyLabel(net.difficulty, StrEn))
+        assertEquals("Mobile, Desktop", net.devices.joinToString(", ") { deviceName(it, StrEn) })
+        assertEquals("850", pointsValue(850L))
+        val named = Json.decodeFromString(NetworkDto.serializer(), """{"slug":"o","kind":"surveys","name":"Shopper Survey"}""")
+        assertEquals("Shopper Survey", offerName(named, StrEn))
+        val nameless = Json.decodeFromString(NetworkDto.serializer(), """{"slug":"o","kind":"games","name":"  "}""")
+        assertEquals("Game", offerName(nameless, StrEn))
+        assertEquals("لعبة", offerName(nameless, StrAr))
+        assertEquals("Recommended for you", sortLabel(OFFERS_SORT_RECOMMENDED, StrEn))
+        assertEquals("Highest reward", sortLabel(OFFERS_SORT_HIGHEST, StrEn))
+        assertEquals("Newest", sortLabel(OFFERS_SORT_NEWEST, StrEn))
+        assertEquals("3,200", pointsValue(3200L))
+    }
+
+    @Test
+    fun theOffersSortStartsAtRecommendedAndFollowsTheChoice() {
+        val model = vm()
+        model.applyPreviewState()
+        assertEquals(OFFERS_SORT_RECOMMENDED, model.offersSort)
+        model.chooseSort(OFFERS_SORT_NEWEST)
+        assertEquals(OFFERS_SORT_NEWEST, model.offersSort)
+        model.chooseSort(OFFERS_SORT_HIGHEST)
+        assertEquals(OFFERS_SORT_HIGHEST, model.offersSort)
+        assertEquals("highest_reward", OFFERS_SORT_HIGHEST)
+    }
+
+    @Test
+    fun theOffersScreenIsOneListAndTheFiltersAskTheSiteForTheRest() {
+        val model = vm()
+        model.applyPreviewState()
+        render { OffersScreen(model) }
+        // Every kind is in the same list, together.
+        rule.onNodeWithText("Shopper Survey").assertIsDisplayed()
+        // The list is one list: every kind is in it, whether or not it fits on the first screen.
+        rule.onNodeWithText("Tile Match").assertExists()
+        // A nameless offer says what it is instead of showing a number, in the same words as its
+        // kind tag, so it appears twice on that card rather than once.
+        assertTrue(rule.onAllNodesWithText("App").fetchSemanticsNodes().size >= 2)
+        // The controls sit behind one collapsed row until it is opened.
+        rule.onNodeWithTag("kind-Game").assertDoesNotExist()
+        rule.onNodeWithTag("filters-toggle").performClick()
+        rule.waitForIdle()
+        // The kind and the device are requests to the site, held by the view model, not a local
+        // re-sort of the list: that is what keeps the app and the site showing the same thing.
+        rule.onNodeWithTag("kind-Game").performClick()
+        rule.waitForIdle()
+        assertEquals("games", model.offersType)
+        rule.onNodeWithTag("kind-Mobile").performClick()
+        rule.waitForIdle()
+        assertEquals("mobile", model.offersDevice)
+    }
+
+    @Test
+    fun eachKindGetsItsOwnWordAndAnythingElseIsAnOffer() {
+        assertEquals("Survey", kindLabel("surveys", StrEn))
+        assertEquals("Game", kindLabel("games", StrEn))
+        assertEquals("App", kindLabel("apps", StrEn))
+        assertEquals("Offer", kindLabel("cpm", StrEn))
+        assertEquals("استبيان", kindLabel("surveys", StrAr))
+    }
+
+    @Test
+    fun payoutMethodsReadAsObjectsAndAsBareStrings() {
+        val objects = Json.decodeFromString(
+            ConfigResponse.serializer(),
+            """{"payout_methods":[{"key":"paypal","min_cents":1500,"fee_percent":2.5}]}""",
+        )
+        assertEquals(1, objects.payoutMethods.size)
+        assertEquals("paypal", objects.payoutMethods[0].key)
+        assertEquals(1500L, objects.payoutMethods[0].minCents)
+        assertEquals(2.5, objects.payoutMethods[0].feePercent, 0.001)
+
+        val strings = Json.decodeFromString(
+            ConfigResponse.serializer(),
+            """{"payout_methods":["vodafone_cash","paypal"]}""",
+        )
+        assertEquals(listOf("vodafone_cash", "paypal"), strings.payoutMethods.map { it.key })
+        assertEquals(0L, strings.payoutMethods[0].minCents)
+    }
+
+    @Test
+    fun theSiteMinimumAndFeeReachTheMethodWithoutAnyClientArithmetic() {
+        val cfg = Json.decodeFromString(
+            ConfigResponse.serializer(),
+            """{"payout_methods":[{"key":"bank_transfer","min_cents":2000,"fee_percent":2.5}],
+               "app":{"payout_methods":[{"key":"bank_transfer","label":{"en":"Bank transfer","ar":"تحويل بنكي"}}]}}""",
+        )
+        val config = RemoteConfig.from(cfg)
+        val option = config.payoutOption("bank_transfer")
+        assertEquals(2000L, option?.minCents)
+        assertEquals(2.5, option?.feePercent ?: 0.0, 0.001)
+        assertEquals("Bank transfer", config.payoutLabel("bank_transfer", arabic = false, fallback = "x"))
+        assertEquals("2.5%", feePercentText(option?.feePercent ?: 0.0))
+        assertEquals("0%", feePercentText(0.0))
+    }
+
+    @Test
+    fun aWithdrawalBelowTheMethodsMinimumIsRefusedBeforeItIsSent() {
+        val model = vm()
+        model.applyPreviewState()
+        // The preview's bank transfer asks for $20 and the request below is $1.
+        model.requestWithdraw("1", "bank_transfer", mapOf("holder" to "h", "account" to "a", "bank" to "b", "country" to "EG"))
+        assertEquals("amount_below_minimum", model.error)
+    }
+
+    @Test
+    fun offersListShowsEveryKindTogether() {
+        val model = vm()
+        model.applyPreviewState()
+        render { OffersScreen(model) }
+        capture("37_offers_one_list")
+    }
+
+    @Test
+    fun offersFiltersOpenFromTheCollapsedRow() {
+        val model = vm()
+        model.applyPreviewState()
+        render { OffersScreen(model) }
+        rule.onNodeWithTag("filters-toggle").performClick()
+        rule.waitForIdle()
+        capture("38_offers_filters_open")
+    }
+
+    @Test
+    fun offersListWithTheGamesTypeAsked() {
+        val model = vm()
+        model.applyPreviewState()
+        model.chooseType("games")
+        render { OffersScreen(model) }
+        capture("39_offers_type_games")
+    }
+
+    @Test
+    fun offersListWithNothingInItSaysSoInArabic() {
+        val model = vm()
+        model.applyPreviewState()
+        model.previewNoNetworks()
+        render(arabic = true) { OffersScreen(model) }
+        capture("40_offers_empty_ar")
     }
 
     @Test
@@ -604,7 +791,7 @@ class ScreenshotTest {
         // A tab the app does not know keeps its place after the known ones instead of vanishing.
         val withExtra = tabs + us.ci.kasb.app.data.AppTab(key = "games")
         assertEquals(
-            listOf("surveys", "videos", "offers", "games"),
+            listOf("surveys", "games", "videos", "offers"),
             us.ci.kasb.app.data.RemoteConfig.EMPTY.orderedTabs(withExtra).map { it.key },
         )
     }
@@ -615,7 +802,8 @@ class ScreenshotTest {
         model.applyPreviewState(Screen.Offers)
         render { OffersScreen(model) }
         // Surveys is the first tab now, so the screen opens on it and no click is needed.
-        rule.onNodeWithText("3,200 points").assertIsDisplayed()
+        // The card now prints the points and the cash the server stated, in one line.
+        rule.onNodeWithText("3,200 points", substring = true).assertIsDisplayed()
         capture("36_offers_reward")
     }
 
