@@ -753,8 +753,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!BuildConfig.DEBUG) return
         user = UserDto(
             id = 42,
-            email = "waleed@example.com",
-            username = "waleed",
+            email = "sample@example.com",
+            username = "sample",
             dob = "1998-06-04",
             country = "EG",
             phone = "01012345678",
@@ -763,13 +763,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             createdAt = 1797085000,
             avatarUrl = "",
         )
-        balanceCents = 1840
-        points = 18400
-        minWithdrawCents = 1500
+        // A small, obviously-sample account: the numbers here end up in debug captures, and a
+        // capture that looks like somebody's real balance is a trap.
+        balanceCents = 0
+        points = 3
+        minWithdrawCents = 500
         ledger = listOf(
-            LedgerEntry(1, "offer_credit", 320, 3200, "CPX Research", 1797085000),
-            LedgerEntry(2, "offer_credit", 150, 1500, "AdGem", 1797070000),
-            LedgerEntry(3, "withdrawal_hold", -1500, -15000, "paypal", 1797060000),
+            LedgerEntry(1, "offer_credit", 0, 3, "Sample offer", 1797085000),
         )
         // The same shape the API returns today: CPX is the only network in the table that is
         // enabled, and it has no wall URL until its publisher review clears, so nothing here is
@@ -877,11 +877,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The shape the live /api/v1/config returns today, used only for debug screenshots.
     private fun previewConfig(): ConfigResponse = ConfigResponse(
         pointsPerDollar = 1000,
-        minWithdrawCents = 1500,
+        minWithdrawCents = 500,
         payoutMethods = listOf(
-            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 1500, 0.0),
-            us.ci.kasb.app.data.PayoutMethodDto("paypal", 1500, 0.0),
-            us.ci.kasb.app.data.PayoutMethodDto("bank_transfer", 2000, 2.5),
+            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 500, 0.0),
+            us.ci.kasb.app.data.PayoutMethodDto("paypal", 500, 0.0),
+            us.ci.kasb.app.data.PayoutMethodDto("bank_transfer", 500, 0.0),
         ),
         app = us.ci.kasb.app.data.AppConfig(
             configVersion = 1,

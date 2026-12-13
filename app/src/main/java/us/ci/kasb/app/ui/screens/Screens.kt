@@ -292,8 +292,11 @@ private fun LedgerLine(entry: LedgerEntry) {
             )
             Text(formatDate(entry.createdAt), style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
         }
+        // The server sends the entry's own points. Falling back to the cents keeps an older
+        // payload readable instead of showing zero.
+        val entryPoints = if (entry.points != 0L) entry.points else entry.amountCents * 10
         Text(
-            (if (entry.amountCents >= 0) "+" else "") + pointsText(entry.amountCents) + " ",
+            (if (entryPoints >= 0) "+" else "") + pointsValue(entryPoints) + " ",
             style = MaterialTheme.typography.bodyMedium,
             color = if (entry.amountCents >= 0) Kasb.Good else Kasb.Bad,
             fontWeight = FontWeight.Bold,
