@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.15
+
+- The debug-only session seed is gone. It existed so a capture run could put a token in place; the capture runs now sign in through the real login screen, so nothing carries a credential in the build any more.
+
 ## 1.2.14
 
 - Surveys have their own screen, reached from its own tile on the home panel next to Offers. It shows survey cards and nothing else: no filters, no other networks, no ad slot, because the survey network's terms keep their offers apart from every other incentivised offer and forbid altering how they look. Tapping a card asks the server for a fresh signed link and opens the survey wall in the phone's browser.

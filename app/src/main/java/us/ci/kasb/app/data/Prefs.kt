@@ -106,12 +106,6 @@ class Prefs(context: Context) {
             return fresh
         }
 
-    // Debug builds only: the capture script can pin the device token a QA session was issued
-    // against, instead of the random one this install generated.
-    fun setDeviceToken(value: String) {
-        sp.edit().putString("device_token", value).commit()
-    }
-
     val deviceFingerprint: String
         get() {
             val id = try {

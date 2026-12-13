@@ -55,10 +55,6 @@ class MainActivity : ComponentActivity() {
         // sample data, so the pictures need no sign-in and no test framework. A release build has
         // no preview state to show, so this extra does nothing there.
         if (BuildConfig.DEBUG) {
-            // A real session for the signed-in flows, seeded from the capture script.
-            intent?.getStringExtra("seed_token")?.takeIf { it.isNotBlank() }?.let { seed ->
-                vm.seedSession(seed, intent?.getStringExtra("seed_device"))
-            }
             // Two ways in, because an intent extra is easy to lose between a shell and an activity:
             // the extra, or a marker file the capture script writes with run-as.
             val asked = intent?.getStringExtra("preview")

@@ -682,14 +682,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Screenshot runs need every screen filled in without touching a live account. This is the
     // only place sample values enter the app, and it is never called from the normal flow.
-    // Debug builds only: put a real session in place so a capture run can drive the signed-in
-    // flows against the real server. A release build carries this function and it does nothing.
-    fun seedSession(token: String, device: String?) {
-        if (!BuildConfig.DEBUG) return
-        if (!device.isNullOrBlank()) prefs.setDeviceToken(device)
-        prefs.token = token
-    }
-
     fun applyPreviewState(screenToShow: Screen = Screen.Dashboard) {
         // Debug builds only. A release APK carries this function but it does nothing, so sample
         // data can never reach a real user's screen.
