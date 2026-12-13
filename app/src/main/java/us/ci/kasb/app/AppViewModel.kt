@@ -181,6 +181,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal fun endsSession(code: String): Boolean = code == "unauthorized"
 
     private fun endSession(code: String) {
+        // A preview has no session to lose: the sample screens are on show and must stay on show,
+        // even though the requests they make are unauthenticated and come back rejected.
+        if (previewMode) return
         prefs.token = null
         signedIn = false
         user = null
