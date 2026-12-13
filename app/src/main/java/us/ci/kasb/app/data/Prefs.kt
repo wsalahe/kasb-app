@@ -108,6 +108,13 @@ class Prefs(context: Context) {
         return us.ci.kasb.app.UpdatePolicy.decide(installed, cachedMinimum())
     }
 
+    // The PKCE verifier for the Google attempt in flight. It lives in prefs, not in memory,
+    // because the browser trip can kill the process and a verifier kept only in memory would be
+    // gone exactly when the callback arrives. It is cleared after the attempt, whatever the answer.
+    var googleCodeVerifier: String?
+        get() = sp.getString("google_code_verifier", null)
+        set(value) { sp.edit().putString("google_code_verifier", value).apply() }
+
     var pendingInvite: String
         get() = sp.getString("invite", "") ?: ""
         set(value) { sp.edit().putString("invite", value).apply() }

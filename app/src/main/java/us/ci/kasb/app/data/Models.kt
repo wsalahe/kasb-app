@@ -234,6 +234,9 @@ data class LoginRequest(
 @Serializable
 data class GoogleExchangeRequest(
     val code: String,
+    // PKCE (RFC 8252): the verifier proves the app redeeming the code is the app that started the
+    // flow. Null only when the attempt began before this app version existed.
+    @SerialName("code_verifier") val codeVerifier: String? = null,
     @SerialName("device_token") val deviceToken: String,
     @SerialName("device_fp") val deviceFp: String,
 )

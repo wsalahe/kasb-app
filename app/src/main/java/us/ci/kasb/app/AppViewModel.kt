@@ -1002,8 +1002,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun startGoogleSignIn() {
         if (busy) return
         error = null
+        // PKCE (RFC 8252). A fresh verifier per attempt, kept in prefs because the browser can kill
+        // this process, and only its SHA-256 travels in the URL.
+        val verifier = googleVerifier()
+        prefs.googleCodeVerifier = verifier
+        val challenge = googleChallenge(verifier)
         val suffix = if (lang.arabic) "&lang=ar" else ""
-        googleStartUrl = "https://kasb.us.ci/auth/google/start?app=1$suffix"
+        googleStartUrl = "https://kasb.us.ci/auth/google/start?app=1" +
+            "&code_challenge=$challenge&code_challenge_method=S256$suffix"
+        if (BuildConfig.DEBUG) {
+            // The challenge is public by design; the verifier never goes in a log.
+            android.util.Log.i("KasbGoogle", "start verifier=${verifier.length}ch $googleStartUrl")
+        }
+    }
+
+    private fun googleVerifier(): String {
+        val bytes = ByteArray(32)
+        java.security.SecureRandom().nextBytes(bytes)
+        return android.util.Base64.encodeToString(bytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+    }
+
+    private fun googleChallenge(verifier: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(verifier.toByteArray(Charsets.US_ASCII))
+        return android.util.Base64.encodeToString(digest, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
     }
 
     // The Activity launches the browser once, then clears this: a rotation must not open it again.
@@ -1028,10 +1050,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (BuildConfig.DEBUG) {
             android.util.Log.i("KasbGoogle", "code received, exchanging")
         }
+        val verifier = prefs.googleCodeVerifier
         viewModelScope.launch {
             busy = true
             error = null
-            val request = GoogleExchangeRequest(clean, prefs.deviceToken, prefs.deviceFingerprint)
+            val request = GoogleExchangeRequest(clean, verifier, prefs.deviceToken, prefs.deviceFingerprint)
+            // One attempt per verifier: whatever the answer, the next sign-in starts a fresh one.
+            prefs.googleCodeVerifier = null
             when (val result = api.googleExchange(request)) {
                 is Api.Res.Ok -> {
                     prefs.token = result.value.token

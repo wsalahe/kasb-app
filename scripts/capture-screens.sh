@@ -192,3 +192,32 @@ echo "what is on screen:"
 adb shell dumpsys activity activities 2>/dev/null | grep -m1 -iE "ResumedActivity|topResumedActivity" | tr -d '\r' || true
 echo "what the app made of the link:"
 adb logcat -d -s KasbGoogle | tail -5 || true
+
+# The Google entry point: the login screen has to hand the browser a start URL that carries a
+# PKCE challenge, and the verifier has to be waiting for the callback. No account needed for that.
+echo "=== google start"
+adb shell pm clear "$PKG" >/dev/null 2>&1 || true
+adb logcat -c
+adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 5
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui.xml /tmp/ui_google.xml >/dev/null 2>&1 || true
+GB=$(tr '>' '\n' < /tmp/ui_google.xml 2>/dev/null | grep -F 'Continue with Google' \
+  | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+if [ -n "$GB" ]; then
+  GX=$(echo "$GB" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1/')
+  GY=$(echo "$GB" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\2/')
+  GX2=$(echo "$GB" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
+  GY2=$(echo "$GB" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
+  adb shell input tap $(( (GX + GX2) / 2 )) $(( (GY + GY2) / 2 ))
+  sleep 8
+  echo "what the app asked for:"
+  adb logcat -d -s KasbGoogle | tail -4 || true
+  echo "what is on screen:"
+  adb shell dumpsys activity activities 2>/dev/null | grep -m1 -iE "ResumedActivity|topResumedActivity" | tr -d '\r' || true
+  adb shell screencap -p /sdcard/gstart.png >/dev/null 2>&1 || true
+  adb pull /sdcard/gstart.png /tmp/42_google_start.png >/dev/null 2>&1 || true
+  adb shell input keyevent 4
+else
+  echo "google button not on screen"
+fi
