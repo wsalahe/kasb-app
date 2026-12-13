@@ -62,17 +62,24 @@ perf_tap "Games" "games cold"
 perf_tap "Games" "games warm"
 perf_tap "Surveys" "surveys cold"
 perf_tap "Surveys" "surveys warm"
+# Learn loads without a session, so its paint can be timed where the two lists cannot.
+adb shell run-as "$PKG" sh -c "echo dashboard > files/preview" >/dev/null 2>&1 || true
+adb shell am start -W -n "$PKG/.MainActivity" --es preview dashboard >/dev/null
+sleep 5
+perf_tap "Learn" "learn cold"
+perf_tap "Learn" "learn warm"
 
 # The invite link: the app takes the token from the intent and keeps it, with nothing to type.
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 adb shell am start -W -a android.intent.action.VIEW -d "kasb://ref?t=probetoken123" "$PKG" >/dev/null 2>&1 || true
 sleep 6
 echo "token after the link:"
-adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null || echo "  none stored"
+TOKEN=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null | tr -d '\r')
+echo "token after the link: ${TOKEN:-none stored}"
 adb shell am force-stop "$PKG"
 sleep 2
-echo "token after a force-stop:"
-adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null || echo "  none stored"
+TOKEN2=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null | tr -d '\r')
+echo "token after a force-stop: ${TOKEN2:-none stored}"
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 learn_shot learnar 40_learn_ar
 learn_shot termsar 44_terms_ar
