@@ -34,6 +34,35 @@ learn_shot() { # $1 = preview marker, $2 = output file
 }
 learn_shot gift 42_gift
 
+# How long a section takes to show something: cold (first open after install) and warm (the same
+# section again, on the WebView kept alive). The app logs KasbPerf around each step.
+perf_tap() { # $1 = label to tap, $2 = note
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+  B=$(tr '>' '\n' < /tmp/ui.xml 2>/dev/null | grep -F "text=\"$1\"" \
+    | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+  if [ -z "$B" ]; then echo "perf: not on screen: $1"; return 1; fi
+  X1=$(echo "$B" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1/')
+  Y1=$(echo "$B" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\2/')
+  X2=$(echo "$B" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
+  Y2=$(echo "$B" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
+  echo "=== perf $2"
+  adb logcat -c
+  adb shell input tap $(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))
+  sleep 12
+  adb logcat -d -s KasbPerf | tail -6 || true
+  adb shell input keyevent 4
+  sleep 3
+}
+adb shell pm clear "$PKG" >/dev/null 2>&1 || true
+adb shell run-as "$PKG" sh -c "echo dashboard > files/preview" >/dev/null 2>&1 || true
+adb shell am start -W -n "$PKG/.MainActivity" --es preview dashboard >/dev/null
+sleep 6
+perf_tap "Games" "games cold"
+perf_tap "Games" "games warm"
+perf_tap "Surveys" "surveys cold"
+perf_tap "Surveys" "surveys warm"
+
 # The invite link: the app takes the token from the intent and keeps it, with nothing to type.
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 adb shell am start -W -a android.intent.action.VIEW -d "kasb://ref?t=probetoken123" "$PKG" >/dev/null 2>&1 || true

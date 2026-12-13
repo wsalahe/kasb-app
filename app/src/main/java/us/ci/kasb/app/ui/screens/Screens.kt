@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import us.ci.kasb.app.AppViewModel
+import us.ci.kasb.app.EmbedPage
 import us.ci.kasb.app.OFFERS_SORT_HIGHEST
 import us.ci.kasb.app.OFFERS_SORT_NEWEST
 import us.ci.kasb.app.OFFERS_SORT_RECOMMENDED
@@ -379,11 +380,23 @@ fun DashboardScreen(vm: AppViewModel) {
         // a tap never leaves for a browser.
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
-                Tile(s.games, s.gamesSub, listOf(Color(0xFF5B21B6), Color(0xFF2E1065))) { vm.openGames() }
+                Tile(
+                    s.games,
+                    s.gamesSub,
+                    listOf(Color(0xFF5B21B6), Color(0xFF2E1065)),
+                    onClick = { vm.openGames() },
+                    onPress = { vm.prefetchEmbed(EmbedPage.Games) },
+                )
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
-                Tile(s.surveys, s.surveysTileSub, listOf(Color(0xFF065F46), Color(0xFF022C22))) { vm.openSurveysPage() }
+                Tile(
+                    s.surveys,
+                    s.surveysTileSub,
+                    listOf(Color(0xFF065F46), Color(0xFF022C22)),
+                    onClick = { vm.openSurveysPage() },
+                    onPress = { vm.prefetchEmbed(EmbedPage.Surveys) },
+                )
             }
         }
         Spacer(Modifier.height(12.dp))

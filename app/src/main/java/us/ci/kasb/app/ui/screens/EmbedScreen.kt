@@ -1,6 +1,7 @@
 package us.ci.kasb.app.ui.screens
 
 import android.app.Activity
+import android.os.SystemClock
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -164,34 +166,53 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                     // The first page that finishes decides whether the handover worked: the page
                     // it was sent to is the only landing that counts.
                     val landed = remember { booleanArrayOf(false) }
+                    // Nothing is painted over the app's own background until the page has
+                    // something to show, so a slow section never looks like a black screen.
+                    var painted by remember(url) { mutableStateOf(false) }
+                    val openedAt = remember(url) { SystemClock.elapsedRealtime() }
+                    if (!painted) {
+                        CircularProgressIndicator(
+                            color = Kasb.Violet,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(22.dp).align(Alignment.Center),
+                        )
+                    }
                     AndroidView(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().alpha(if (painted) 1f else 0f),
                         factory = { context ->
-                            WebView(context).apply {
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true
-                                // Same restrictions the offer walls get: no file access, no content
-                                // access, no location, no popups, no mixed content, no JavaScript
-                                // bridge. The page is the site's own, but it is still a page.
-                                settings.allowFileAccess = false
-                                settings.allowContentAccess = false
-                                settings.setGeolocationEnabled(false)
-                                settings.javaScriptCanOpenWindowsAutomatically = false
-                                settings.setSupportMultipleWindows(false)
-                                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                                // Never a cached copy of the embed page: a page the site has since
-                                // fixed must not come back from the disk, and the old flow landed
-                                // every open on the same /surveys?embed=1 URL.
-                                settings.cacheMode = WebSettings.LOAD_NO_CACHE
-                                settings.loadWithOverviewMode = true
-                                settings.useWideViewPort = true
-                                settings.setSupportZoom(false)
-                                // The user agent is left alone on purpose: the pages read it to
-                                // decide what a phone is shown.
-                                CookieManager.getInstance().setAcceptCookie(true)
-                                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                                webChromeClient = WebChromeClient()
-                                webViewClient = object : WebViewClient() {
+                            val view = EmbedCache.get(page) {
+                                WebView(context).apply {
+                                    settings.javaScriptEnabled = true
+                                    settings.domStorageEnabled = true
+                                    // Same restrictions the offer walls get: no file access, no content
+                                    // access, no location, no popups, no mixed content, no JavaScript
+                                    // bridge. The page is the site's own, but it is still a page.
+                                    settings.allowFileAccess = false
+                                    settings.allowContentAccess = false
+                                    settings.setGeolocationEnabled(false)
+                                    settings.javaScriptCanOpenWindowsAutomatically = false
+                                    settings.setSupportMultipleWindows(false)
+                                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                    // The site's own headers decide what may be reused: its embed
+                                    // documents are no-store, its CSS revalidates with an ETag. The
+                                    // app neither overrides that nor refetches every stylesheet.
+                                    settings.cacheMode = WebSettings.LOAD_DEFAULT
+                                    settings.loadWithOverviewMode = true
+                                    settings.useWideViewPort = true
+                                    settings.setSupportZoom(false)
+                                    // The user agent is left alone on purpose: the pages read it to
+                                    // decide what a phone is shown.
+                                    CookieManager.getInstance().setAcceptCookie(true)
+                                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                    webChromeClient = WebChromeClient()
+                                    // The document's own backdrop is the app's colour, so no frame
+                                    // between the tap and the paint is ever black.
+                                    setBackgroundColor(android.graphics.Color.parseColor("#08080C"))
+                                }
+                            }
+                            // A reused view still needs this open's callbacks and this open's URL:
+                            // the client closes over the state of the screen showing it.
+                            view.webViewClient = object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(
                                         view: WebView?,
                                         request: WebResourceRequest?,
@@ -201,11 +222,28 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                         return target.scheme?.lowercase() != "https"
                                     }
 
+                                    override fun onPageCommitVisible(view: WebView?, url: String?) {
+                                        painted = true
+                                        if (us.ci.kasb.app.BuildConfig.DEBUG) {
+                                            android.util.Log.i(
+                                                "KasbPerf",
+                                                "$page first paint ${SystemClock.elapsedRealtime() - openedAt}ms",
+                                            )
+                                        }
+                                    }
+
                                     override fun onPageFinished(view: WebView?, address: String?) {
                                         if (us.ci.kasb.app.BuildConfig.DEBUG) {
                                             android.util.Log.i(
                                                 "KasbEmbed",
                                                 "finished url=$address landed=${landed[0]}",
+                                            )
+                                        }
+                                        painted = true
+                                        if (us.ci.kasb.app.BuildConfig.DEBUG) {
+                                            android.util.Log.i(
+                                                "KasbPerf",
+                                                "$page finished ${SystemClock.elapsedRealtime() - openedAt}ms",
                                             )
                                         }
                                         if (landed[0]) return
@@ -261,15 +299,13 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                             failed = true
                                         }
                                     }
-
-                                }
-                                loadUrl(url)
                             }
+                            view.loadUrl(url)
+                            view
                         },
                         onRelease = { view ->
+                            // Kept, not destroyed: the next visit to this section reuses it.
                             view.stopLoading()
-                            view.loadUrl("about:blank")
-                            view.destroy()
                         },
                     )
                 }

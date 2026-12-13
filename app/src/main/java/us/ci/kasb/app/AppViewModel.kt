@@ -101,6 +101,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // would not take looks like.
     var embedPage by mutableStateOf(EmbedPage.Games); private set
     var embedUrl by mutableStateOf(""); private set
+    private var prefetchedUrl: String? = null
+    private var prefetchedPage: EmbedPage? = null
+    private var prefetchedAt = 0L
     var embedLoading by mutableStateOf(false); private set
     var embedFailed by mutableStateOf(false); private set
     var embedMissed by mutableStateOf(false); private set
@@ -339,12 +342,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun openEmbed(page: EmbedPage) {
         embedPage = page
+        // A code minted on tap-down is used here, so the page starts loading with the finger still
+        // on the tile. It lives a minute, so anything older than forty seconds is thrown away
+        // rather than handed to the page dead.
+        val ready = prefetchedUrl
+        val usable = ready != null && prefetchedPage == page &&
+            android.os.SystemClock.elapsedRealtime() - prefetchedAt < 40_000
+        prefetchedUrl = null
+        prefetchedPage = null
+        embedUrl = ""
         go(Screen.Embed(page))
-        mintEmbedSession()
+        if (usable && ready != null) {
+            embedFailed = false
+            embedMissed = false
+            embedUrl = ready
+        } else {
+            mintEmbedSession()
+        }
+    }
+
+    // Warms a section before the tap lands: the mint is the one round trip the app controls, and
+    // doing it on tap-down takes it off the critical path.
+    fun prefetchEmbed(page: EmbedPage) {
+        if (!signedIn || prefetchedUrl != null) return
+        if (embedPage == page && embedUrl.isNotBlank()) return
+        viewModelScope.launch {
+            val res = api.webSession()
+            if (res is Api.Res.Ok && res.value.code.isNotBlank()) {
+                prefetchedUrl = embedBase(page, lang.arabic) + res.value.code
+                prefetchedPage = page
+                prefetchedAt = android.os.SystemClock.elapsedRealtime()
+            }
+        }
     }
 
     fun mintEmbedSession() {
         if (!signedIn || embedLoading) return
+        val mintedAt = android.os.SystemClock.elapsedRealtime()
         embedLoading = true
         embedFailed = false
         embedMissed = false
@@ -368,6 +402,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             embedLoading = false
+            if (BuildConfig.DEBUG) {
+                android.util.Log.i(
+                    "KasbPerf",
+                    "mint $embedPage ${android.os.SystemClock.elapsedRealtime() - mintedAt}ms",
+                )
+            }
         }
     }
 

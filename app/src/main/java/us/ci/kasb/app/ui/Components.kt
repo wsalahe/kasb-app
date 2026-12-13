@@ -326,7 +326,13 @@ fun SectionTitle(text: String) {
 }
 
 @Composable
-fun Tile(title: String, subtitle: String, colors: List<Color>, onClick: () -> Unit) {
+fun Tile(
+    title: String,
+    subtitle: String,
+    colors: List<Color>,
+    onClick: () -> Unit,
+    onPress: (() -> Unit)? = null,
+) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -334,6 +340,14 @@ fun Tile(title: String, subtitle: String, colors: List<Color>, onClick: () -> Un
             .clip(RoundedCornerShape(18.dp))
             .background(Brush.linearGradient(colors))
             .clickable(onClick = onClick)
+            // Fires on the way down, before the click, so a section can start warming while the
+            // finger is still on the tile.
+            .then(
+                if (onPress == null) Modifier else Modifier.pointerInput(Unit) {
+                    androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                    onPress()
+                },
+            )
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
