@@ -44,6 +44,9 @@ internal fun DeleteAccountScreen(
     hasPassword: Boolean,
     onKeep: () -> Unit,
     onDelete: suspend (String) -> DeleteAccountResult,
+    // Only tests pass this: it keeps the browser out of the instrumentation run, where a real
+    // ACTION_VIEW would take the app off screen and the capture would be of another app.
+    onOpenPage: ((String) -> Unit)? = null,
 ) {
     var reauthenticate by remember { mutableStateOf(false) }
     var confirmed by remember { mutableStateOf(false) }
@@ -53,7 +56,7 @@ internal fun DeleteAccountScreen(
     val scope = rememberCoroutineScope()
     val s = LocalStr.current
     val context = LocalContext.current
-    val openPage: (String) -> Unit = { url ->
+    val openPage: (String) -> Unit = onOpenPage ?: { url ->
         try {
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

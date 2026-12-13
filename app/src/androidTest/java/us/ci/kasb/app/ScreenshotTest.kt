@@ -812,7 +812,7 @@ class ScreenshotTest {
         render {
             DeleteAccountScreen(arabic = false, hasPassword = false, onKeep = {}, onDelete = {
                 DeleteAccountResult.NoPassword("https://kasb.us.ci/delete")
-            })
+            }, onOpenPage = { })
         }
         rule.onNodeWithText("I understand this cannot be undone.").performScrollTo().performClick()
         rule.onNodeWithText("Delete my account").performScrollTo().performClick()
