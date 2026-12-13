@@ -163,6 +163,12 @@ class Api(private val base: String, private val prefs: Prefs) {
         }
     }
 
+    // The surveys payload: the per-survey list (empty, the network publishes none) and the openable
+    // entries with signed wall links that carry an expiry.
+    suspend fun surveys(): Res<SurveysResponse> = call("GET", "/surveys", null, true) {
+        json.decodeFromString(SurveysResponse.serializer(), it)
+    }
+
     suspend fun wall(slug: String): Res<WallDto> = call("GET", "/offers/$slug", null, true) {
         json.decodeFromString(WallDto.serializer(), it)
     }

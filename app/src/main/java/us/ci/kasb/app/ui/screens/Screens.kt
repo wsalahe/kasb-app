@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -740,61 +741,122 @@ internal fun feePercentText(percent: Double): String {
 }
 
 // Surveys, on their own. TheoremReach's terms forbid mixing their surveys with other incentivised
-// offers and forbid altering how they look, so this screen shows survey cards and nothing else: no
-// filters, no other networks, no ad slot.
+// offers and forbid altering how they look, so this screen shows survey entries and nothing else:
+// no filters, no other networks, no ad slot.
+//
+// The network publishes no per-survey feed, so `surveys` is normally empty and `networks` carries
+// the openable entries. A number appears only when the server stated one; null means no number at
+// all, never a zero and never a guess.
 @Composable
 fun SurveysScreen(vm: AppViewModel) {
     val s = LocalStr.current
     val arabic = vm.lang.arabic
-    val surveys = vm.networks.filter { it.kind == "surveys" }
+    LaunchedEffect(Unit) { vm.loadSurveys() }
+    val payload = vm.surveys
+    val items = payload?.surveys.orEmpty()
+    val entries = payload?.networks.orEmpty()
+    val gate = payload?.gate
+    val locked = gate?.enabled == true && !gate.unlocked
     KasbScaffold(
         title = s.surveysTitle,
         onBack = { vm.back() },
-        onRefresh = { vm.sync(force = true) },
-        refreshing = vm.syncing,
+        onRefresh = { vm.loadSurveys() },
+        refreshing = vm.surveysLoading,
     ) {
         Text(s.surveysSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
         Spacer(Modifier.height(14.dp))
         Messages(vm)
-        if (surveys.isEmpty() && vm.loading) {
+        payload?.lockNote?.text(arabic)?.takeIf { it.isNotBlank() }?.let { note ->
+            Panel(Modifier.padding(bottom = 12.dp)) {
+                Text(note, style = MaterialTheme.typography.bodyMedium, color = Kasb.Text)
+            }
+        }
+        if (payload == null) {
             Panel { Text(s.loading, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
-        } else if (surveys.isEmpty()) {
+        } else if (items.isEmpty() && entries.isEmpty()) {
             Panel { Text(s.surveysEmpty, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
         } else {
-            surveys.forEach { net ->
-                Panel(Modifier.padding(bottom = 12.dp)) {
-                    Text(offerName(net, s), style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                    val effort = buildList {
-                        if (net.estMinutes > 0) add(net.estMinutes.toString() + " " + s.minutesShort)
-                        if (net.difficulty.isNotBlank()) add(difficultyLabel(net.difficulty, s))
-                        if (net.devices.isNotEmpty()) add(net.devices.joinToString(", ") { deviceName(it, s) })
-                    }
-                    if (effort.isNotEmpty()) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(effort.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
-                    }
-                    if (net.rewardPoints > 0 || net.rewardCents > 0) {
-                        Spacer(Modifier.height(2.dp))
-                        val parts = buildList {
-                            if (net.rewardPoints > 0) add(pointsValue(net.rewardPoints) + " " + s.points)
-                            if (net.rewardCents > 0) add(money(net.rewardCents))
-                        }
-                        Text(parts.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Kasb.Good)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    PrimaryButton(
-                        vm.config.label("open", arabic, s.open),
-                        {
-                            // The wall link the server hands out is signed and carries an expiry, so
-                            // it is fetched fresh at the tap rather than reused from the list.
-                            vm.openWall(net.slug, offerName(net, s), external = true, knownUrl = "")
-                        },
-                    )
-                }
+            items.forEach { item ->
+                val title = surveyName(item.name, item.nameEn, arabic, s)
+                SurveyCard(
+                    title = title,
+                    points = item.points,
+                    rewardCents = item.rewardCents,
+                    minutes = item.minutes,
+                    rating = item.rating,
+                    openLabel = vm.config.label("open", arabic, s.open),
+                    enabled = !locked,
+                    onOpen = { vm.openSurveyWall(item.id, title) },
+                    s = s,
+                )
+            }
+            entries.forEach { entry ->
+                val title = surveyName(entry.name, entry.nameEn, arabic, s)
+                SurveyCard(
+                    title = title,
+                    points = entry.points,
+                    rewardCents = entry.rewardCents,
+                    minutes = entry.minutes,
+                    rating = entry.rating,
+                    openLabel = vm.config.label("open", arabic, s.open),
+                    enabled = entry.available && !entry.locked && !locked,
+                    onOpen = { vm.openSurveyWall(entry.slug, title) },
+                    s = s,
+                )
             }
         }
     }
 }
+
+// The server's own label for a survey: its English name in English, its Arabic name in Arabic, and
+// never a network company name. A numbered label is the server's choice and is shown as sent.
+internal fun surveyName(ar: String, en: String, arabic: Boolean, s: Str): String {
+    val chosen = if (arabic) ar.ifBlank { en } else en.ifBlank { ar }
+    return chosen.ifBlank { s.surveysTitle }
+}
+
+@Composable
+private fun SurveyCard(
+    title: String,
+    points: Long?,
+    rewardCents: Long?,
+    minutes: Int?,
+    rating: Double?,
+    openLabel: String,
+    enabled: Boolean,
+    onOpen: () -> Unit,
+    s: Str,
+) {
+    Panel(Modifier.padding(bottom = 12.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+        val facts = buildList {
+            if (minutes != null && minutes > 0) add(minutes.toString() + " " + s.minutesShort)
+            if (rating != null && rating > 0) add(ratingText(rating))
+        }
+        if (facts.isNotEmpty()) {
+            Spacer(Modifier.height(2.dp))
+            Text(facts.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+        }
+        val figures = buildList {
+            if (points != null && points > 0) add(pointsValue(points) + " " + s.points)
+            if (rewardCents != null && rewardCents > 0) add(money(rewardCents))
+        }
+        if (figures.isNotEmpty()) {
+            Spacer(Modifier.height(2.dp))
+            Text(figures.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Kasb.Good)
+        }
+        Spacer(Modifier.height(10.dp))
+        if (enabled) {
+            PrimaryButton(openLabel, onOpen)
+        } else {
+            Text(s.unavailable, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+        }
+    }
+}
+
+// A rating as the server stated it, to one decimal place. The app never invents one.
+internal fun ratingText(rating: Double): String =
+    String.format(java.util.Locale.US, "%.1f", rating) + " / 5"
 
 // A row of choices that wraps onto a second line instead of scrolling off the edge, so every
 // choice is visible on a narrow screen and stays visible when the site adds more of them.

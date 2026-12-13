@@ -23,6 +23,7 @@ import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.data.ReferralResponse
 import us.ci.kasb.app.data.RemoteConfig
 import us.ci.kasb.app.data.SignupRequest
+import us.ci.kasb.app.data.SurveysResponse
 import us.ci.kasb.app.data.UserDto
 import us.ci.kasb.app.data.VerifyRequest
 import us.ci.kasb.app.data.WithdrawRequest
@@ -94,6 +95,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var offersDevice by mutableStateOf(""); private set
     // Every kind and device the site has shown, kept so a filter's own choices do not disappear
     // from the row once it is applied.
+    // The surveys payload as the server last sent it. Its wall links are signed and expire within
+    // the hour, so this is refreshed at the moment of a tap rather than trusted from earlier.
+    var surveys by mutableStateOf<SurveysResponse?>(null); private set
+    var surveysLoading by mutableStateOf(false); private set
     var offersKinds by mutableStateOf<List<String>>(emptyList()); private set
     var offersDevices by mutableStateOf<List<String>>(emptyList()); private set
     // True only while the first load of account data is running, so a screen can tell "nothing
@@ -263,6 +268,52 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openSurveys() {
         go(Screen.Surveys)
+        loadSurveys()
+    }
+
+    fun loadSurveys() {
+        if (!signedIn || surveysLoading) return
+        surveysLoading = true
+        viewModelScope.launch {
+            when (val res = api.surveys()) {
+                is Api.Res.Ok -> surveys = res.value
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else error = res.code
+            }
+            surveysLoading = false
+        }
+    }
+
+    // A survey tap always asks for a fresh payload first: the stored link may already be past its
+    // expiry, and a stale one comes back 410. Only an https link the server just sent is opened.
+    fun openSurveyWall(slug: String, title: String) {
+        error = null
+        viewModelScope.launch {
+            val fresh = when (val res = api.surveys()) {
+                is Api.Res.Ok -> res.value
+                is Api.Res.Err -> {
+                    if (endsSession(res.code)) endSession(res.code) else error = res.code
+                    return@launch
+                }
+            }
+            surveys = fresh
+            val entry = fresh.networks.firstOrNull { it.slug == slug }
+            val now = System.currentTimeMillis() / 1000
+            val url = entry?.wallUrl.orEmpty()
+            if (entry == null || url.isBlank()) {
+                error = "offer_unavailable"
+                return@launch
+            }
+            if (entry.expiresAt in 1..now) {
+                // The server handed back a link that has already expired. Say so rather than open it.
+                error = "offer_unavailable"
+                return@launch
+            }
+            if (!url.startsWith("https://")) {
+                error = "offer_unavailable"
+                return@launch
+            }
+            if (!openExternally(url)) error = "no_browser"
+        }
     }
 
     fun chooseSort(sort: String) {
@@ -737,6 +788,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // The kinds and devices the site has shown, so the filter rows are drawn in the shots.
         offersKinds = listOf("surveys", "games", "apps")
         offersDevices = listOf("android", "ios")
+        surveys = us.ci.kasb.app.data.SurveysResponse(
+            surveys = emptyList(),
+            count = 0,
+            networks = listOf(
+                us.ci.kasb.app.data.SurveyNetworkDto(
+                    id = "1", slug = "survey-1", kind = "surveys", available = true, external = true,
+                    name = "استبيان ١", nameEn = "Survey 1",
+                    wallUrl = "https://kasb.us.ci/go/survey-1", expiresAt = 0,
+                ),
+            ),
+            pointsPerDollar = 1000,
+            gate = us.ci.kasb.app.data.SurveyGateDto(enabled = true, unlocked = true, hours = 24),
+            note = "surveys_no_feed",
+        )
         config = RemoteConfig.from(previewConfig())
         signedIn = true
         // Nothing may run the real launch path on top of a preview: it would replace the screen.

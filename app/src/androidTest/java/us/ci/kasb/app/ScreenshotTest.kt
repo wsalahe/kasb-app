@@ -25,7 +25,10 @@ import us.ci.kasb.app.ui.screens.difficultyLabel
 import us.ci.kasb.app.ui.screens.feePercentText
 import us.ci.kasb.app.ui.screens.offerName
 import us.ci.kasb.app.ui.screens.pointsValue
+import us.ci.kasb.app.ui.screens.ratingText
 import us.ci.kasb.app.ui.screens.sortLabel
+import us.ci.kasb.app.ui.screens.surveyName
+import us.ci.kasb.app.ui.screens.SurveysScreen
 import us.ci.kasb.app.ui.screens.kindLabel
 import us.ci.kasb.app.data.ConfigResponse
 import us.ci.kasb.app.data.RemoteConfig
@@ -618,6 +621,41 @@ class ScreenshotTest {
         assertEquals("Highest reward", sortLabel(OFFERS_SORT_HIGHEST, StrEn))
         assertEquals("Newest", sortLabel(OFFERS_SORT_NEWEST, StrEn))
         assertEquals("3,200", pointsValue(3200L))
+    }
+
+    @Test
+    fun theSurveysPayloadReadsItsNumbersAndNeverInventsOne() {
+        val payload = Json.decodeFromString(
+            us.ci.kasb.app.data.SurveysResponse.serializer(),
+            """{"surveys":[],"count":0,"networks":[{"id":"1","slug":"s1","kind":"surveys",
+               "available":true,"external":true,"name":"استبيان ١","name_en":"Survey 1",
+               "wall_url":"https://kasb.us.ci/go/s1?u=27","expires_at":1800000000,
+               "points":null,"reward_cents":null,"minutes":null,"rating":null,
+               "locked":false,"click":false}],
+               "points_per_dollar":1000,
+               "gate":{"enabled":true,"unlocked":true,"hours":24,"unlocked_until":1800000000,"seconds_left":83411},
+               "lock_note":null,"note":"surveys_no_feed"}""",
+        )
+        assertEquals(0, payload.surveys.size)
+        assertEquals(1, payload.networks.size)
+        val entry = payload.networks[0]
+        // The server states no number for this entry, so the app must show none.
+        assertEquals(null, entry.points)
+        assertEquals(null, entry.rewardCents)
+        assertEquals(null, entry.minutes)
+        assertEquals(null, entry.rating)
+        assertEquals("Survey 1", surveyName(entry.name, entry.nameEn, arabic = false, s = StrEn))
+        assertEquals("استبيان ١", surveyName(entry.name, entry.nameEn, arabic = true, s = StrEn))
+        assertEquals(true, payload.gate?.unlocked)
+        assertEquals("4.5 / 5", ratingText(4.5))
+    }
+
+    @Test
+    fun theSurveysScreenShowsTheServersEntry() {
+        val model = vm()
+        model.applyPreviewState(Screen.Surveys)
+        render { SurveysScreen(model) }
+        capture("07_surveys")
     }
 
     @Test

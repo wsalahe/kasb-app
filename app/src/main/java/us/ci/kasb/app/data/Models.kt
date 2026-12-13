@@ -250,3 +250,60 @@ data class PayoutMethodDto(
     @SerialName("min_cents") val minCents: Long = 0,
     @SerialName("fee_percent") val feePercent: Double = 0.0,
 )
+
+// GET /api/v1/surveys. `surveys` is the per-survey list, which the network does not publish, so it
+// is empty today and may stay empty; `networks` are the openable entries. Nothing here states a
+// number that the server did not state: points, reward_cents, minutes and rating arrive null when
+// no source knows them, and the app then shows no number at all.
+@Serializable
+data class SurveysResponse(
+    val surveys: List<SurveyItemDto> = emptyList(),
+    val count: Int = 0,
+    val networks: List<SurveyNetworkDto> = emptyList(),
+    @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
+    val gate: SurveyGateDto? = null,
+    @SerialName("lock_note") val lockNote: Localized? = null,
+    val note: String = "",
+)
+
+@Serializable
+data class SurveyItemDto(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("name_en") val nameEn: String = "",
+    val points: Long? = null,
+    @SerialName("reward_cents") val rewardCents: Long? = null,
+    val minutes: Int? = null,
+    val rating: Double? = null,
+    @SerialName("wall_url") val wallUrl: String = "",
+    @SerialName("expires_at") val expiresAt: Long = 0,
+)
+
+@Serializable
+data class SurveyNetworkDto(
+    val id: String = "",
+    val slug: String = "",
+    val kind: String = "",
+    val available: Boolean = false,
+    val external: Boolean = false,
+    val name: String = "",
+    @SerialName("name_en") val nameEn: String = "",
+    @SerialName("offer_name") val offerName: String = "",
+    @SerialName("wall_url") val wallUrl: String = "",
+    @SerialName("expires_at") val expiresAt: Long = 0,
+    val points: Long? = null,
+    @SerialName("reward_cents") val rewardCents: Long? = null,
+    val minutes: Int? = null,
+    val rating: Double? = null,
+    val locked: Boolean = false,
+    val click: Boolean = false,
+)
+
+@Serializable
+data class SurveyGateDto(
+    val enabled: Boolean = false,
+    val unlocked: Boolean = false,
+    val hours: Int = 0,
+    @SerialName("unlocked_until") val unlockedUntil: Long = 0,
+    @SerialName("seconds_left") val secondsLeft: Long = 0,
+)
