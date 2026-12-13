@@ -132,7 +132,6 @@ data class WithdrawResponse(
     val points: Long = 0,
 )
 
-@Serializable
 // What the two counters mean, in the site's own words. Older responses carry no `how` at all, and
 // then the screen shows the counters alone rather than a gap.
 @Serializable
