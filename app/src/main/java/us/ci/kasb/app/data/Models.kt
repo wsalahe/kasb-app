@@ -307,3 +307,9 @@ data class SurveyGateDto(
     @SerialName("unlocked_until") val unlockedUntil: Long = 0,
     @SerialName("seconds_left") val secondsLeft: Long = 0,
 )
+
+@Serializable
+data class WebSessionDto(
+    val code: String = "",
+    @SerialName("expires_in") val expiresIn: Int = 0,
+)

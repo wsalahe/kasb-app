@@ -169,6 +169,12 @@ class Api(private val base: String, private val prefs: Prefs) {
         json.decodeFromString(SurveysResponse.serializer(), it)
     }
 
+    // A one-time web session for the games page the app shows inside itself. The code is what the
+    // page trades for a cookie, so the app's own token never appears in a URL or in the page.
+    suspend fun webSession(): Res<WebSessionDto> = call("POST", "/web-session", "{}", true) {
+        json.decodeFromString(WebSessionDto.serializer(), it)
+    }
+
     suspend fun wall(slug: String): Res<WallDto> = call("GET", "/offers/$slug", null, true) {
         json.decodeFromString(WallDto.serializer(), it)
     }

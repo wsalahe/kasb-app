@@ -94,6 +94,20 @@ adb exec-out screencap -p > captures/13_after_sign_in.png
 dump_ui
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -25 || true
 
+# The Games tile: the site's games page, loaded inside the app on a session the server mints for
+# this tap. No browser is involved, so this is the page as the app shows it.
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
+sleep 8
+adb exec-out screencap -p > captures/20_dashboard_signed_in.png
+tap_text "Games" || true
+sleep 12
+adb exec-out screencap -p > captures/21_games_in_app.png
+# Back to the dashboard, so the offer step below starts where it expects to.
+adb shell input keyevent 4
+sleep 3
+adb exec-out screencap -p > captures/22_back_on_dashboard.png
+
 # Chrome's first-run screen would hide the network's own page, so ask Chrome to skip it.
 adb shell 'echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line' >/dev/null 2>&1 || true
 adb shell am set-debug-app --persistent com.android.chrome >/dev/null 2>&1 || true
