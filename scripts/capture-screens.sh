@@ -66,7 +66,14 @@ perf_tap "Surveys" "surveys warm"
 adb shell run-as "$PKG" sh -c "echo dashboard > files/preview" >/dev/null 2>&1 || true
 adb shell am start -W -n "$PKG/.MainActivity" --es preview dashboard >/dev/null
 sleep 5
+# The Learn button sits under the tiles, so it has to be scrolled into view before it can be found.
+SIZE=$(adb shell wm size | tr -d '\r' | awk -F'[: ]+' '{print $3}')
+W=${SIZE%x*}; H=${SIZE#*x}
+adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 400 >/dev/null 2>&1 || true
+sleep 2
 perf_tap "Learn" "learn cold"
+adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 400 >/dev/null 2>&1 || true
+sleep 2
 perf_tap "Learn" "learn warm"
 
 # The invite link: the app takes the token from the intent and keeps it, with nothing to type.
