@@ -18,6 +18,9 @@ data class UserDto(
 )
 
 @Serializable
+data class BindReferralRequest(val token: String)
+
+@Serializable
 data class GiftLabel(val ar: String = "", val en: String = "")
 
 // What the site wants shown once: the points it credited, what they are worth and the words for

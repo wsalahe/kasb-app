@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 "privacyar" -> vm.previewEmbed(EmbedPage.Privacy, arabic = true)
             }
         }
+        takeReferral(intent)
         setContent {
             val arabic = vm.lang.arabic
             CompositionLocalProvider(
@@ -106,6 +107,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // The invite page hands over a referral token, as kasb://ref?t=<token> or through the site's
+    // https redirect. The app holds it and never asks the user to type a code.
+    private fun takeReferral(intent: Intent?) {
+        val data = intent?.data ?: return
+        val path = data.path.orEmpty()
+        val token = when {
+            data.scheme == "kasb" && data.host == "ref" -> data.getQueryParameter("t")
+            data.scheme == "https" && data.host == "kasb.us.ci" && path.startsWith("/ref/") ->
+                path.removePrefix("/ref/").trimEnd('/')
+            else -> null
+        }
+        if (!token.isNullOrBlank()) vm.acceptReferralToken(token)
+    }
+
     override fun onResume() {
         super.onResume()
         // Every return to the app: check the version, then quietly refresh the data behind it.
@@ -115,6 +130,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        takeReferral(intent)
         vm.handleDeepLink(intent.data)
     }
 }

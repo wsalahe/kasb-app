@@ -193,6 +193,17 @@ class Api(private val base: String, private val prefs: Prefs) {
         json.decodeFromString(GiftShownResponse.serializer(), it)
     }
 
+    // Binds the token from an invite link. A token the site does not know, or one already used, is
+    // a no-op there; nothing is credited until the invitee's first confirmed earning.
+    suspend fun bindReferral(token: String): Res<StatusResponse> = call(
+        "POST",
+        "/referral/bind",
+        json.encodeToString(BindReferralRequest.serializer(), BindReferralRequest(token)),
+        true,
+    ) {
+        json.decodeFromString(StatusResponse.serializer(), it)
+    }
+
     suspend fun referral(): Res<ReferralResponse> = call("GET", "/referral", null, true) {
         json.decodeFromString(ReferralResponse.serializer(), it)
     }

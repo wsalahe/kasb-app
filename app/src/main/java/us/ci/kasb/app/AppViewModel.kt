@@ -106,6 +106,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var embedMissed by mutableStateOf(false); private set
     var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
     var signedIn by mutableStateOf(false); private set
+    // True while an invite link's token is waiting for an account to exist.
+    val hasPendingReferral: Boolean get() = prefs.pendingReferralToken != null
+
     // The gift the site wants shown once, straight from its response. Null means nothing to show.
     var pendingGift by mutableStateOf<us.ci.kasb.app.data.PendingGift?>(null); private set
     // The net amount of the last withdrawal request, which is what he actually receives.
@@ -529,6 +532,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     signedIn = true
                     screen = Screen.Dashboard
                     considerGift(result.value.pendingGift)
+                    bindPendingReferral()
                     loadAll()
                 }
                 is Api.Res.Err -> error = result.code
@@ -954,6 +958,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun giftKey(gift: us.ci.kasb.app.data.PendingGift): String = "${gift.points}:${gift.usd}"
+
+    // A token from the invite page, held until an account exists.
+    fun acceptReferralToken(token: String) {
+        val clean = token.trim()
+        if (clean.isNotEmpty()) prefs.pendingReferralToken = clean
+    }
+
+    // The token is spent once there is an account: bind once, then forget it whatever the answer,
+    // because the site treats an unknown or already-used token as a no-op.
+    private fun bindPendingReferral() {
+        val token = prefs.pendingReferralToken ?: return
+        prefs.pendingReferralToken = null
+        viewModelScope.launch { api.bindReferral(token) }
+    }
 
     fun dismissGift() {
         val gift = pendingGift ?: return

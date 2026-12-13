@@ -239,7 +239,11 @@ fun SignupScreen(vm: AppViewModel) {
         Spacer(Modifier.height(14.dp))
         KasbField(s.phone, phone, { phone = it }, keyboard = KeyboardType.Phone, placeholder = s.phoneHint)
         Spacer(Modifier.height(14.dp))
-        KasbField(s.inviteCode + " (" + s.optional + ")", invite, { invite = it })
+        // With a token from an invite link there is nothing to type: the code is applied when the
+        // account is created, so the field stays away entirely.
+        if (!vm.hasPendingReferral) {
+            KasbField(s.inviteCode + " (" + s.optional + ")", invite, { invite = it })
+        }
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = ageOk, onCheckedChange = { ageOk = it })

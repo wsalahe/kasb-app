@@ -33,6 +33,18 @@ learn_shot() { # $1 = preview marker, $2 = output file
   adb exec-out screencap -p > "captures/$2.png"
 }
 learn_shot gift 42_gift
+
+# The invite link: the app takes the token from the intent and keeps it, with nothing to type.
+adb shell pm clear "$PKG" >/dev/null 2>&1 || true
+adb shell am start -W -a android.intent.action.VIEW -d "kasb://ref?t=probetoken123" "$PKG" >/dev/null 2>&1 || true
+sleep 6
+echo "token after the link:"
+adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null || echo "  none stored"
+adb shell am force-stop "$PKG"
+sleep 2
+echo "token after a force-stop:"
+adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null || echo "  none stored"
+adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 learn_shot learnar 40_learn_ar
 learn_shot termsar 44_terms_ar
 learn_shot privacyar 45_privacy_ar

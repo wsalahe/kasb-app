@@ -78,6 +78,12 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("gift_report_pending", false)
         set(value) { sp.edit().putBoolean("gift_report_pending", value).apply() }
 
+    // The referral token from an invite link. It outlives the launch it arrived in, because a
+    // download today and a signup tomorrow still has to bind.
+    var pendingReferralToken: String?
+        get() = sp.getString("referral_token", null)
+        set(value) { sp.edit().putString("referral_token", value).apply() }
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(value) { sp.edit().putBoolean("onboarded", value).apply() }

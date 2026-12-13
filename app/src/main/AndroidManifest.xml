@@ -34,6 +34,20 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="kasb.us.ci" android:pathPrefix="/install" />
             </intent-filter>
+            <!-- The invite page hands the app a referral token: the site redirects to
+                 kasb://ref?t=<token>, with the https form for browsers that ignore the scheme. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kasb" android:host="ref" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="kasb.us.ci" android:pathPrefix="/ref/" />
+            </intent-filter>
         </activity>
 
         <!-- The AdMob app id. It must be the account the units in ads/AdConfig.kt belong to. -->
