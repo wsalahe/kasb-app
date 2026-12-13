@@ -71,14 +71,21 @@ jobs:
             echo "package: $("$BT/aapt2" dump badging "$APK" 2>/dev/null | head -1)"
             echo "permissions:"
             "$BT/aapt2" dump permissions "$APK" 2>/dev/null | sed -n '2,20p' | sed 's/^/  /'
-            echo "has updater pieces (both must be absent in the appgallery build):"
-            for needle in REQUEST_INSTALL_PACKAGES com.google.android.gms.ads; do
-              if unzip -p "$APK" AndroidManifest.xml 2>/dev/null | strings | grep -q "$needle"; then
+            # Read the compiled manifest through aapt2: grepping the zipped binary manifest
+            # always says "absent", which is worse than no check at all.
+            echo "updater and ad pieces (both must be absent in the appgallery build):"
+            for needle in REQUEST_INSTALL_PACKAGES com.google.android.gms.permission.AD_ID; do
+              if "$BT/aapt2" dump permissions "$APK" 2>/dev/null | grep -q "$needle"; then
                 echo "  $needle: PRESENT"
               else
                 echo "  $needle: absent"
               fi
             done
+            if "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -q 'ads.APPLICATION_ID'; then
+              echo "  AdMob application id: PRESENT"
+            else
+              echo "  AdMob application id: absent"
+            fi
           done
 
       - uses: actions/upload-artifact@v4
