@@ -491,7 +491,11 @@ private fun NetworkCard(
                         offerName(net, s),
                         style = MaterialTheme.typography.titleMedium,
                         color = Kasb.Text,
-                        modifier = Modifier.weight(1f, fill = false),
+                        // The name gets the row's spare width and wraps at word boundaries, so a
+                        // long published name never breaks mid-word against the kind tag.
+                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.width(8.dp))
                     KindTag(kindLabel)
@@ -711,10 +715,11 @@ internal fun difficultyLabel(difficulty: String, s: Str): String = when (difficu
 internal const val DEVICE_MOBILE = "mobile"
 internal const val DEVICE_DESKTOP = "desktop"
 
-internal fun deviceName(device: String, s: Str): String = when (device) {
+internal fun deviceName(device: String, s: Str): String = when (device.lowercase()) {
     DEVICE_MOBILE -> s.deviceMobile
     DEVICE_DESKTOP -> s.deviceDesktop
-    else -> device
+    // The site's own device word, capitalised, when the app does not have a word for it.
+    else -> device.replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.US) else it.toString() }
 }
 
 // The site's fee percentage, shown as the site stated it. The app never turns it into money.

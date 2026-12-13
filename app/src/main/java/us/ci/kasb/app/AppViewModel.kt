@@ -663,7 +663,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 bonusPercent = 0.0,
                 estMinutes = 8,
                 difficulty = "easy",
-                devices = listOf("android", "ios"),
+                devices = listOf("mobile", "desktop"),
                 iconUrl = "",
             ),
             // A game offer, in the shape the networks send: the reward the server worked out, and
@@ -680,7 +680,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 bonusPercent = 25.0,
                 estMinutes = 15,
                 difficulty = "medium",
-                devices = listOf("android"),
+                devices = listOf("mobile"),
                 iconUrl = "",
                 steps = us.ci.kasb.app.data.Localized(
                     "Install and open the game, then reach level 5.",
@@ -701,7 +701,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 bonusPercent = 0.0,
                 estMinutes = 3,
                 difficulty = "easy",
-                devices = listOf("android"),
+                devices = listOf("mobile"),
                 iconUrl = "",
             ),
         )
