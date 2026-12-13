@@ -168,3 +168,20 @@ sleep 2
 adb exec-out screencap -p > captures/05_offers_card.png
 
 ls -la captures
+
+# Google sign-in comes back as an App Link. Two things are worth proving on a device without a
+# Google account: Android hands the link to the app rather than the browser, and the code reaches
+# the exchange and comes back with the site's own answer. A made-up code is enough for both; the
+# site answers code_invalid, which is the point.
+echo "=== google callback"
+adb logcat -c
+adb shell pm clear "$PKG" >/dev/null 2>&1 || true
+GCODE=$(openssl rand -hex 24)
+echo "code length: ${#GCODE}"
+adb shell am start -W -a android.intent.action.VIEW -d "https://kasb.us.ci/app/google?code=$GCODE" >/tmp/am_google.txt 2>&1 || true
+tail -5 /tmp/am_google.txt || true
+sleep 8
+echo "what is on screen:"
+adb shell dumpsys activity activities 2>/dev/null | grep -m1 -iE "ResumedActivity|topResumedActivity" | tr -d '\r' || true
+echo "what the app made of the link:"
+adb logcat -d -s KasbGoogle | tail -5 || true
