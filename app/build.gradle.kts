@@ -33,6 +33,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Probe only: the debug build carries the release signature, so the in-app update's
+            // signature check can pass on the emulator and the installer can replace this build.
+            if (hasKeystore) signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

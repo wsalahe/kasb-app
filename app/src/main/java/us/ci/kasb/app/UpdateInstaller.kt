@@ -61,10 +61,14 @@ internal object UpdateInstaller {
                 .get()
                 .build()
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext UpdateDownload.Failed("http_${response.code}")
+                if (!response.isSuccessful) {
+                    debugLog("http ${response.code} from $url")
+                    return@withContext UpdateDownload.Failed("http_${response.code}")
+                }
                 val body = response.body ?: return@withContext UpdateDownload.Failed("empty")
                 val total = if (expectedSize > 0) expectedSize else body.contentLength()
                 if (total <= 0 || total > UpdatePolicy.MAX_APK_BYTES) {
+                    debugLog("bad size: expected=$expectedSize contentLength=${body.contentLength()}")
                     return@withContext UpdateDownload.Failed("bad_size")
                 }
                 var received = 0L
@@ -97,17 +101,26 @@ internal object UpdateInstaller {
                 }
                 val problem = verify(context, target, version)
                 if (problem != null) {
+                    debugLog("verify refused the file: $problem (${target.length()} bytes)")
                     target.delete()
                     return@withContext UpdateDownload.Failed(problem)
                 }
+                debugLog("verify passed, ready: ${target.length()} bytes")
                 UpdateDownload.Ready(target, version)
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            debugLog("download threw ${e.javaClass.simpleName}: ${e.message}")
             part.delete()
             UpdateDownload.Failed("network")
         }
+    }
+
+    // The failure the card shows is one generic sentence, so the reason itself goes to the log: a
+    // refusal has to say which check refused, not leave it to a guess.
+    private fun debugLog(message: String) {
+        if (BuildConfig.DEBUG) android.util.Log.i("KasbUpdate", message)
     }
 
     // The file must be a newer build of this same package, signed by the same key that signed the

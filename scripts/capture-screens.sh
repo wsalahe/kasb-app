@@ -23,8 +23,11 @@ shoot() { # $1 = preview screen, $2 = output file
 
 shoot dashboard 01_dashboard
 
-# The in-app update, end to end. This probe build reports 10218 and the site publishes 10219.
+# The in-app update, end to end. This probe build reports 10218 and carries the release signature,
+# so the download's own check can pass and the installer can replace it with 1.2.20.
 adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
+adb shell settings put global verifier_verify_adb_installs 0 >/dev/null 2>&1 || true
+echo "before:"; adb shell dumpsys package "$PKG" | grep -m2 -E 'versionCode|versionName' || true
 adb shell am force-stop "$PKG"
 adb shell run-as "$PKG" sh -c "echo dashboard > files/preview" >/dev/null 2>&1 || true
 adb shell am start -W -n "$PKG/.MainActivity" --es preview dashboard >/dev/null
@@ -46,15 +49,18 @@ tap_label() { # $1 = exact label
 }
 
 tap_label "Get the update" || true
-sleep 30
-adb exec-out screencap -p > captures/31_update_downloaded.png
+sleep 2
+adb exec-out screencap -p > captures/31a_update_downloading.png
+sleep 25
+adb exec-out screencap -p > captures/31b_update_ready.png
 tap_label "Install update" || true
 sleep 6
-adb exec-out screencap -p > captures/32_update_install_now.png
-tap_label "Install" || true
-sleep 15
+adb exec-out screencap -p > captures/32_update_installer.png
+tap_label "Install" || tap_label "Update" || true
+sleep 20
 adb exec-out screencap -p > captures/33_update_result.png
-adb shell dumpsys package "$PKG" | grep -m2 -E 'versionCode|versionName' || true
+echo "after:"; adb shell dumpsys package "$PKG" | grep -m2 -E 'versionCode|versionName' || true
+adb logcat -d -s KasbUpdate | tail -40 || true
 
 # The home panel runs past the bottom of the screen: the ad slot sits under the tiles, so take a
 # second picture with the panel scrolled up to it. The swipe is measured from the device's own
