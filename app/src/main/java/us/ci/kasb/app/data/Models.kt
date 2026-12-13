@@ -229,6 +229,15 @@ data class LoginRequest(
     @SerialName("device_fp") val deviceFp: String,
 )
 
+// The browser hands the app a one-time code; the app trades it for a session. The code is single
+// use and lives two minutes, so it is sent once and never kept.
+@Serializable
+data class GoogleExchangeRequest(
+    val code: String,
+    @SerialName("device_token") val deviceToken: String,
+    @SerialName("device_fp") val deviceFp: String,
+)
+
 @Serializable
 data class EmailRequest(val email: String, val lang: String = "en")
 

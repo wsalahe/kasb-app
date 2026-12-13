@@ -187,6 +187,18 @@ fun LoginScreen(vm: AppViewModel) {
         Spacer(Modifier.height(22.dp))
         PrimaryButton(s.signIn, { vm.login(identifier, password) }, busy = vm.busy)
         Spacer(Modifier.height(8.dp))
+        // Google happens in the phone's browser, in a Custom Tab: the app never asks for a Google
+        // password and never sees one.
+        GhostButton(s.googleSignIn, { vm.startGoogleSignIn() })
+        Spacer(Modifier.height(6.dp))
+        Text(
+            s.googleSignInNote,
+            style = MaterialTheme.typography.bodySmall,
+            color = Kasb.Muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
         GhostButton(s.forgotPassword, { vm.go(Screen.Forgot) })
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {

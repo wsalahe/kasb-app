@@ -86,6 +86,22 @@ class MainActivity : ComponentActivity() {
             ) {
                 KasbTheme(arabic = arabic) {
                     Surface(Modifier.fillMaxSize(), color = Kasb.Ink) {
+                        // Google sign-in leaves the app for the phone's browser and comes back
+                        // through an App Link, so the browser is opened once per request, from
+                        // here, and a recomposition cannot open it twice.
+                        androidx.compose.runtime.LaunchedEffect(vm) {
+                            vm.consumeGoogleStart()?.let { url ->
+                                try {
+                                    val tab = androidx.browser.customtabs.CustomTabsIntent.Builder().build()
+                                    tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    tab.launchUrl(this@MainActivity, android.net.Uri.parse(url))
+                                } catch (e: Exception) {
+                                    // No browser that takes a Custom Tab: any browser will do,
+                                    // the App Link still comes back to us.
+                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                                }
+                            }
+                        }
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                             AppVersionGate(vm.updateGate, onRetry = vm::checkForUpdate) { KasbApp(vm) }
                             // The welcome gift, once per account. The numbers and the words come
@@ -118,6 +134,17 @@ class MainActivity : ComponentActivity() {
             return
         }
         val path = data.path.orEmpty()
+        // The Google callback is its own path on our own domain. It is checked first and kept
+        // apart from the invite token, so a code can never be stored as an invite and an invite
+        // can never be spent as a code.
+        if (data.scheme == "https" && data.host == "kasb.us.ci" && path.trimEnd('/') == "/app/google") {
+            val code = data.getQueryParameter("code")
+            if (BuildConfig.DEBUG) {
+                android.util.Log.i("KasbGoogle", "callback code length=${code?.length ?: 0}")
+            }
+            if (!code.isNullOrBlank()) vm.acceptGoogleCode(code)
+            return
+        }
         val token = when {
             data.scheme == "kasb" && data.host == "ref" -> data.getQueryParameter("t")
             data.scheme == "https" && data.host == "kasb.us.ci" && path.startsWith("/ref/") ->

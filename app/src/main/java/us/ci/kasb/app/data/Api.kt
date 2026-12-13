@@ -117,6 +117,14 @@ class Api(private val base: String, private val prefs: Prefs) {
         json.decodeFromString(RefreshResponse.serializer(), it)
     }
 
+    // Google sign-in: the browser does the consent, the app only trades the code it comes back
+    // with. No session exists on the app path until this call answers.
+    suspend fun googleExchange(req: GoogleExchangeRequest): Res<AuthResponse> = call(
+        "POST", "/auth/google/exchange", json.encodeToString(GoogleExchangeRequest.serializer(), req), false,
+    ) {
+        json.decodeFromString(AuthResponse.serializer(), it)
+    }
+
     suspend fun me(): Res<MeResponse> = call("GET", "/me", null, true) {
         json.decodeFromString(MeResponse.serializer(), it)
     }

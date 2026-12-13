@@ -48,6 +48,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="kasb.us.ci" android:pathPrefix="/ref/" />
             </intent-filter>
+            <!-- Google sign-in comes back to us as an App Link on our own domain, with a code
+                 that lives two minutes and works once. autoVerify is what makes Android open it
+                 here instead of in the browser, and it depends on the site serving
+                 /.well-known/assetlinks.json for this package and our signing certificate. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="kasb.us.ci" android:path="/app/google" />
+            </intent-filter>
         </activity>
 
         <!-- The AdMob app id. It must be the account the units in ads/AdConfig.kt belong to. -->

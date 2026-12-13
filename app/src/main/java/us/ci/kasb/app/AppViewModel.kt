@@ -993,6 +993,69 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun giftKey(gift: us.ci.kasb.app.data.PendingGift): String = "${gift.points}:${gift.usd}"
 
+    // Google sign-in: the browser does the consent and comes back through an App Link on our own
+    // domain. The app never sees a password, and the code it comes back with is single use and
+    // lives two minutes, so it is exchanged once and not kept anywhere.
+    internal var googleStartUrl: String? = null
+        private set
+
+    fun startGoogleSignIn() {
+        if (busy) return
+        error = null
+        val suffix = if (lang.arabic) "&lang=ar" else ""
+        googleStartUrl = "https://kasb.us.ci/auth/google/start?app=1$suffix"
+    }
+
+    // The Activity launches the browser once, then clears this: a rotation must not open it again.
+    fun consumeGoogleStart(): String? {
+        val url = googleStartUrl
+        googleStartUrl = null
+        return url
+    }
+
+    fun acceptGoogleCode(code: String) {
+        val clean = code.trim()
+        // The site sends 48 hex characters. Anything else is not a code this app should send on,
+        // and sending it would only burn a request against the rate limit.
+        val looksRight = clean.length == 48 && clean.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+        if (!looksRight) {
+            if (BuildConfig.DEBUG) {
+                android.util.Log.i("KasbGoogle", "not a code: ${clean.length} chars")
+            }
+            error = "code_invalid"
+            return
+        }
+        if (BuildConfig.DEBUG) {
+            android.util.Log.i("KasbGoogle", "code received, exchanging")
+        }
+        viewModelScope.launch {
+            busy = true
+            error = null
+            val request = GoogleExchangeRequest(clean, prefs.deviceToken, prefs.deviceFingerprint)
+            when (val result = api.googleExchange(request)) {
+                is Api.Res.Ok -> {
+                    prefs.token = result.value.token
+                    applyMe(result.value.user, result.value.balanceCents, result.value.points)
+                    signedIn = true
+                    screen = Screen.Dashboard
+                    considerGift(result.value.pendingGift)
+                    bindPendingReferral()
+                    loadAll()
+                    if (BuildConfig.DEBUG) {
+                        android.util.Log.i("KasbGoogle", "exchange ok, dashboard")
+                    }
+                }
+                is Api.Res.Err -> {
+                    error = result.code
+                    if (BuildConfig.DEBUG) {
+                        android.util.Log.i("KasbGoogle", "exchange refused ${result.code}")
+                    }
+                }
+            }
+            busy = false
+        }
+    }
+
     // A token from the invite page, held until an account exists.
     fun acceptReferralToken(token: String) {
         val clean = token.trim()
