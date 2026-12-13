@@ -200,7 +200,6 @@ data class Str(
     val version: String = "Version",
     val pointsRate: String = "1,000 points = $1",
     val errGeneric: String = "Something went wrong. Try again.",
-    val errNetworkBlocked: String = "This network is not allowed.",
     val errNetwork: String = "No connection. Check your internet and try again.",
     val errRate: String = "Too many attempts. Wait a little and try again.",
     val errCredentials: String = "Email or password is not right.",
@@ -209,6 +208,12 @@ data class Str(
     val errPhone: String = "Enter an Egyptian mobile number.",
     val errPassword: String = "Password needs 10 characters or more, with a letter, a number and a symbol.",
     val errAccountExists: String = "There is already an account with that email, username or phone number.",
+    val errUsernameTaken: String = "That username is taken.",
+    val errPasswordLength: String = "At least 10 characters",
+    val errPasswordLetter: String = "A letter is needed",
+    val errPasswordDigit: String = "A number is needed",
+    val errPasswordSymbol: String = "A symbol is needed",
+    val errPhoneIntl: String = "Enter the number in international form, starting with + and the country code.",
     val errUsername: String = "That username is not allowed or already taken.",
     val errDob: String = "Enter your date of birth correctly. You must be 18 or older.",
     val errDevice: String = "An account already exists on this phone.",
@@ -410,17 +415,22 @@ val StrAr = Str(
     version = "الإصدار",
     pointsRate = "١٠٠٠ نقطة = ١ دولار",
     errGeneric = "حصلت مشكلة. جرّب تاني.",
-    errNetworkBlocked = "الشبكة اللي بتستخدمها مش مسموح بيها.",
     errNetwork = "مفيش اتصال. اتأكد من النت وجرّب تاني.",
-    errRate = "محاولات كتير. استنى شوية وجرّب تاني.",
+    errRate = "محاولات كتير، جرّب بعد شوية",
     errCredentials = "البريد أو كلمة السر مش صح.",
     errCode = "الكود مش صح أو انتهت مدته.",
-    errEmail = "اكتب إيميل صحيح، زي name@example.com",
-    errPhone = "اكتب رقم موبايل مصري.",
-    errPassword = "كلمة السر لازم 10 حروف على الأقل وفيها حرف ورقم ورمز.",
+    errEmail = "الإيميل مش صحيح",
+    errPhone = "رقم الموبايل مش صحيح للدولة اللي اخترتها.",
+    errPhoneIntl = "اكتب الرقم بصيغة دولية تبدأ بـ + وكود الدولة.",
+    errPassword = "كلمة السر لازم 10 حروف على الأقل",
+    errPasswordLength = "كلمة السر لازم 10 حروف على الأقل",
+    errPasswordLetter = "لازم حرف",
+    errPasswordDigit = "لازم رقم",
+    errPasswordSymbol = "لازم رمز",
+    errUsernameTaken = "اسم المستخدم محجوز",
     errAccountExists = "في حساب بنفس الإيميل أو اسم المستخدم أو رقم الموبايل.",
     errUsername = "اسم المستخدم ده مش مسموح أو محجوز.",
-    errDob = "اكتب تاريخ ميلادك صح، ولازم يكون عندك 18 سنة أو أكتر.",
+    errDob = "مش بنقدر نعمل حساب بتاريخ الميلاد ده.",
     errDevice = "فيه حساب بالفعل على الموبايل ده.",
     errAmount = "اكتب مبلغ أكبر من أو يساوي الحد الأدنى.",
     errBalance = "المبلغ أكبر من رصيدك.",
@@ -437,17 +447,24 @@ val LocalStr = staticCompositionLocalOf { StrEn }
 fun Str.errorFor(code: String?): String = when (code) {
     null, "" -> errGeneric
     "network" -> errNetwork
-    "blocked_network" -> errNetworkBlocked
-    "rate_limited" -> errRate
+    // A blocked visitor is deliberately not told their network is blocked: the site answers with
+    // the rate-limit sentence, and the app says the same thing so the two cannot be compared.
+    "rate_limited", "blocked_network" -> errRate
     "credentials_invalid" -> errCredentials
     "code_invalid" -> errCode
     "email_invalid" -> errEmail
-    "phone_invalid", "err_phone", "err_phone_intl" -> errPhone
-    "password_length", "password_letter", "password_digit", "password_symbol" -> errPassword
-    // An address that already has an account does not come back as an error at all: the server
-    // answers 200 with verify_sent on purpose, so nobody can probe which addresses exist. This
-    // sentence is for the three that do answer 409.
-    "username_taken", "phone_taken", "device_used" -> errAccountExists
+    "phone_invalid", "err_phone" -> errPhone
+    "err_phone_intl" -> errPhoneIntl
+    // The site shows these three beside the hint line that states the whole rule, so each one is
+    // short on its own and reads as part of that sentence.
+    "password_length" -> errPasswordLength
+    "password_letter" -> errPasswordLetter
+    "password_digit" -> errPasswordDigit
+    "password_symbol" -> errPasswordSymbol
+    // An address that already has an account never comes back as an error: the server answers 200
+    // with verify_sent on purpose, so nobody can probe which addresses exist.
+    "username_taken" -> errUsernameTaken
+    "phone_taken", "device_used" -> errAccountExists
     "username_invalid", "username_reserved" -> errUsername
     "dob_invalid" -> errDob
     "device_required" -> errDevice
