@@ -36,8 +36,13 @@ const val OFFERS_SORT_NEWEST = "newest"
 const val OFFERS_SORT_HIGHEST = "highest_reward"
 const val OFFERS_SORT_RECOMMENDED = "recommended"
 
-// The games page in its embed form. A one-time code is appended at the moment of each open.
+// The pages the app shows inside itself, in their embed form. A one-time code is appended at the
+// moment of each open.
 const val GAMES_EMBED_URL = "https://kasb.us.ci/games?embed=1&wsc="
+const val SURVEYS_EMBED_URL = "https://kasb.us.ci/surveys?embed=1&wsc="
+
+// Which in-app page is open. Both are pages on the site and both take a session code on the way in.
+enum class EmbedPage { Games, Surveys }
 
 sealed class Screen {
     data object Splash : Screen()
@@ -50,8 +55,8 @@ sealed class Screen {
     // TheoremReach's terms keep their surveys away from every other incentivised offer, so they
     // get a screen of their own: survey cards, plainly, and nothing else on it.
     data object Surveys : Screen()
-    // The games page, shown inside the app on a session the server mints for each open.
-    data object Games : Screen()
+    // A page from the site, shown inside the app on a session the server mints for each open.
+    data class Embed(val page: EmbedPage) : Screen()
     data class Wall(val slug: String, val title: String) : Screen()
     data object Withdraw : Screen()
     data object Referral : Screen()
@@ -85,12 +90,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var withdrawals by mutableStateOf<List<WithdrawalDto>>(emptyList()); private set
     var referral by mutableStateOf<ReferralResponse?>(null); private set
     var wallUrl by mutableStateOf(""); private set
-    // The games page: a one-time URL from the server, whether minting it failed, and whether the
-    // page itself landed signed out, which is what a code that did not take looks like.
-    var gamesUrl by mutableStateOf(""); private set
-    var gamesLoading by mutableStateOf(false); private set
-    var gamesFailed by mutableStateOf(false); private set
-    var gamesSignedOut by mutableStateOf(false); private set
+    // The in-app page: which one is open, the one-time URL from the server, whether minting it
+    // failed, and whether the page did not land where it was sent, which is what a code the site
+    // would not take looks like.
+    var embedPage by mutableStateOf(EmbedPage.Games); private set
+    var embedUrl by mutableStateOf(""); private set
+    var embedLoading by mutableStateOf(false); private set
+    var embedFailed by mutableStateOf(false); private set
+    var embedMissed by mutableStateOf(false); private set
     var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
     var signedIn by mutableStateOf(false); private set
     internal var updateGate by mutableStateOf<UpdateGate>(UpdateGate.Checking); private set
@@ -285,32 +292,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Every open and every retry mints a fresh code. A code is single use and lives for a minute,
     // so keeping one around would only ever hand the page a dead one.
     fun openGames() {
-        go(Screen.Games)
-        mintGamesSession()
+        openEmbed(EmbedPage.Games)
     }
 
-    fun mintGamesSession() {
-        if (!signedIn || gamesLoading) return
-        gamesLoading = true
-        gamesFailed = false
-        gamesSignedOut = false
-        gamesUrl = ""
+    fun openSurveysPage() {
+        openEmbed(EmbedPage.Surveys)
+    }
+
+    private fun openEmbed(page: EmbedPage) {
+        embedPage = page
+        go(Screen.Embed(page))
+        mintEmbedSession()
+    }
+
+    fun mintEmbedSession() {
+        if (!signedIn || embedLoading) return
+        embedLoading = true
+        embedFailed = false
+        embedMissed = false
+        embedUrl = ""
         viewModelScope.launch {
             when (val res = api.webSession()) {
                 is Api.Res.Ok -> {
                     val code = res.value.code
-                    if (code.isBlank()) gamesFailed = true else gamesUrl = GAMES_EMBED_URL + code
+                    if (code.isBlank()) {
+                        embedFailed = true
+                    } else {
+                        val base = if (embedPage == EmbedPage.Games) GAMES_EMBED_URL else SURVEYS_EMBED_URL
+                        embedUrl = base + code
+                    }
                 }
-                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else gamesFailed = true
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else embedFailed = true
             }
-            gamesLoading = false
+            embedLoading = false
         }
     }
 
-    // The page answers a code it will not take with a redirect to the site's own sign-in page.
-    // The screen says so and offers a fresh code instead of showing a sign-in form in the app.
-    fun gamesLandedSignedOut() {
-        gamesSignedOut = true
+    // The page did not land where it was sent. The site answers a code it will not take with its
+    // own sign-in page, or with the offers list, so the screen offers a fresh code rather than
+    // showing the wrong page inside the app.
+    fun embedMissedLanding() {
+        embedMissed = true
     }
 
     fun loadSurveys() {

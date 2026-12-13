@@ -28,7 +28,7 @@ import us.ci.kasb.app.ui.screens.ArticleScreen
 import us.ci.kasb.app.ui.screens.DashboardScreen
 import us.ci.kasb.app.ui.screens.FaqScreen
 import us.ci.kasb.app.ui.screens.ForgotScreen
-import us.ci.kasb.app.ui.screens.GamesScreen
+import us.ci.kasb.app.ui.screens.EmbedScreen
 import us.ci.kasb.app.ui.screens.LearnScreen
 import us.ci.kasb.app.ui.screens.LegalScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
@@ -116,7 +116,7 @@ fun KasbApp(vm: AppViewModel) {
             is Screen.Dashboard -> DashboardScreen(vm)
             is Screen.Offers -> OffersScreen(vm)
             is Screen.Surveys -> SurveysScreen(vm)
-            is Screen.Games -> GamesScreen(vm)
+            is Screen.Embed -> EmbedScreen(vm, current.page)
             is Screen.Wall -> WallScreen(vm, current.slug, current.title)
             is Screen.Ads -> AdsScreen(vm)
             is Screen.Withdraw -> WithdrawScreen(vm)

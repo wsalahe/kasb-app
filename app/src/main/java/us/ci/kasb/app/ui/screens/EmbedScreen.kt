@@ -1,5 +1,6 @@
 package us.ci.kasb.app.ui.screens
 
+import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -35,28 +36,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import us.ci.kasb.app.AppViewModel
+import us.ci.kasb.app.EmbedPage
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.LocalStr
 
-// The games page, inside the app. The app never loads the page with its own token: it asks the
-// server for a one-time code and the page trades that code for a session cookie of its own. A
-// fresh code is minted for every open, and the retry mints another one, because a code is single
-// use and expires in a minute.
+// A page from the site, inside the app: the games list and the surveys list. The app never loads
+// either with its own token. It asks the server for a one-time code and the page trades that code
+// for a session cookie of its own. A fresh code is minted for every open, and the retry mints
+// another one, because a code is single use and expires in a minute.
 @Composable
-fun GamesScreen(vm: AppViewModel) {
+fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
     val s = LocalStr.current
+    val title = if (page == EmbedPage.Games) s.gamesTitle else s.surveysTitle
+    val expectedPath = if (page == EmbedPage.Games) "/games" else "/surveys"
     var failed by remember { mutableStateOf(false) }
-    val url = vm.gamesUrl
-    val blocked = vm.gamesFailed || vm.gamesSignedOut || failed
+    val url = vm.embedUrl
+    val blocked = vm.embedFailed || vm.embedMissed || failed
     Column(Modifier.fillMaxSize().background(Kasb.Ink)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                s.gamesTitle,
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 color = Kasb.Text,
                 modifier = Modifier.weight(1f),
@@ -73,7 +77,7 @@ fun GamesScreen(vm: AppViewModel) {
                     Spacer(Modifier.height(12.dp))
                     GhostButton(s.updateRetry, {
                         failed = false
-                        vm.mintGamesSession()
+                        vm.mintEmbedSession()
                     })
                 }
             }
@@ -87,6 +91,9 @@ fun GamesScreen(vm: AppViewModel) {
                     modifier = Modifier.size(22.dp).align(Alignment.Center),
                 )
                 else -> key(url) {
+                    // The first page that finishes decides whether the handover worked: the page
+                    // it was sent to is the only landing that counts.
+                    val landed = remember { booleanArrayOf(false) }
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { context ->
@@ -105,8 +112,8 @@ fun GamesScreen(vm: AppViewModel) {
                                 settings.loadWithOverviewMode = true
                                 settings.useWideViewPort = true
                                 settings.setSupportZoom(false)
-                                // The user agent is left alone on purpose: the page reads it to
-                                // decide which offers a phone is shown.
+                                // The user agent is left alone on purpose: the pages read it to
+                                // decide what a phone is shown.
                                 CookieManager.getInstance().setAcceptCookie(true)
                                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                                 webChromeClient = WebChromeClient()
@@ -116,16 +123,19 @@ fun GamesScreen(vm: AppViewModel) {
                                         request: WebResourceRequest?,
                                     ): Boolean {
                                         val target = request?.url ?: return true
-                                        // https only, so the page cannot pivot the app elsewhere.
+                                        // https only, so a page cannot pivot the app elsewhere.
                                         return target.scheme?.lowercase() != "https"
                                     }
 
                                     override fun onPageFinished(view: WebView?, address: String?) {
-                                        // A code the site will not take is answered with its own
-                                        // sign-in page. Say it plainly and offer a fresh code.
-                                        val landed = address.orEmpty()
-                                        if (landed.contains("/login") || landed.contains("/signup")) {
-                                            vm.gamesLandedSignedOut()
+                                        if (landed[0]) return
+                                        val path = Uri.parse(address.orEmpty()).path.orEmpty()
+                                        if (path == expectedPath) {
+                                            landed[0] = true
+                                        } else {
+                                            // A code the site would not take lands on its sign-in
+                                            // page, or on the offers list. Neither is this screen.
+                                            vm.embedMissedLanding()
                                         }
                                     }
 
