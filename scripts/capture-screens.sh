@@ -22,6 +22,20 @@ shoot() { # $1 = preview screen, $2 = output file
 }
 
 shoot dashboard 01_dashboard
+
+# The home panel runs past the bottom of the screen: the ad slot sits under the tiles, so take a
+# second picture with the panel scrolled up to it. The swipe is measured from the device's own
+# screen size rather than guessed, so it works on any emulator profile.
+adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" sh -c "echo dashboard > files/preview" >/dev/null 2>&1 || true
+adb shell am start -W -n "$PKG/.MainActivity" --es preview dashboard >/dev/null
+sleep 5
+SIZE=$(adb shell wm size | tr -d '\r' | awk -F'[: ]+' '{print $3}')
+W=${SIZE%x*}
+H=${SIZE#*x}
+adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 400 >/dev/null 2>&1 || true
+sleep 3
+adb exec-out screencap -p > captures/01b_dashboard_scrolled.png
 shoot withdraw 02_withdraw
 shoot offers 03_offers
 shoot surveys 06_surveys
