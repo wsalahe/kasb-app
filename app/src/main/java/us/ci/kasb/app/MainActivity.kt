@@ -35,6 +35,8 @@ import us.ci.kasb.app.ui.screens.OnboardingScreen
 import us.ci.kasb.app.ui.screens.ProfileScreen
 import us.ci.kasb.app.ui.screens.ReferralScreen
 import us.ci.kasb.app.ui.screens.SettingsScreen
+import us.ci.kasb.app.ui.screens.SignupGift
+import us.ci.kasb.app.ui.screens.SignupGiftDialog
 import us.ci.kasb.app.ui.screens.SurveysScreen
 import us.ci.kasb.app.ui.screens.SignupScreen
 import us.ci.kasb.app.ui.screens.SplashScreen
@@ -70,6 +72,7 @@ class MainActivity : ComponentActivity() {
                 "withdraw" -> vm.applyPreviewState(Screen.Withdraw)
                 "learn" -> vm.previewEmbed(EmbedPage.Learn)
                 "learnar" -> vm.previewEmbed(EmbedPage.Learn, arabic = true)
+                "gift" -> vm.previewGift()
             }
         }
         setContent {
@@ -82,6 +85,18 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.fillMaxSize(), color = Kasb.Ink) {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                             AppVersionGate(vm.updateGate, onRetry = vm::checkForUpdate) { KasbApp(vm) }
+                            // The welcome gift, once per account. The numbers and the words come
+                            // from the site's own response; with no gift there is no card.
+                            vm.pendingGift?.let { gift ->
+                                SignupGiftDialog(
+                                    gift = SignupGift(
+                                        points = String.format("%,d", gift.points),
+                                        dollars = "$" + gift.usd,
+                                        title = if (arabic) gift.label.ar else gift.label.en,
+                                    ),
+                                    onClose = { vm.dismissGift() },
+                                )
+                            }
                         }
                     }
                 }

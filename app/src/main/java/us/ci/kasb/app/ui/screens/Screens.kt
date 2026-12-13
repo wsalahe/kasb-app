@@ -97,6 +97,8 @@ private fun Messages(vm: AppViewModel) {
         NoticeNote(
             when (note) {
                 "withdraw_requested" -> s.withdrawSent
+                // The figure he actually receives, never the fee.
+                "withdraw_sent_net" -> String.format(s.withdrawSentNet, money(vm.lastWithdrawNetCents))
                 "password_changed" -> s.passwordChanged
                 else -> s.resendDone
             },

@@ -67,6 +67,17 @@ class Prefs(context: Context) {
         get() = sp.getString("lang", "en") ?: "en"
         set(value) { sp.edit().putString("lang", value).apply() }
 
+    // The gift this account has already been shown. Kept locally because the site is only told
+    // after the fact: if that call fails the card still never comes back, and the report is
+    // retried on the next launch.
+    var giftShownFor: String?
+        get() = sp.getString("gift_shown_for", null)
+        set(value) { sp.edit().putString("gift_shown_for", value).apply() }
+
+    var giftReportPending: Boolean
+        get() = sp.getBoolean("gift_report_pending", false)
+        set(value) { sp.edit().putBoolean("gift_report_pending", value).apply() }
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(value) { sp.edit().putBoolean("onboarded", value).apply() }

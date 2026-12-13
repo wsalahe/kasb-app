@@ -103,6 +103,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var embedMissed by mutableStateOf(false); private set
     var pendingInvite by mutableStateOf(prefs.pendingInvite); private set
     var signedIn by mutableStateOf(false); private set
+    // The gift the site wants shown once, straight from its response. Null means nothing to show.
+    var pendingGift by mutableStateOf<us.ci.kasb.app.data.PendingGift?>(null); private set
+    // The net amount of the last withdrawal request, which is what he actually receives.
+    var lastWithdrawNetCents by mutableStateOf(0L); private set
     internal var updateGate by mutableStateOf<UpdateGate>(UpdateGate.Checking); private set
     internal var optionalUpdate by mutableStateOf<UpdatePolicy.Optional?>(null); private set
     // Everything the server controls about how the app looks. Refetched on every foreground and
@@ -509,6 +513,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     applyMe(result.value.user, result.value.balanceCents, result.value.points)
                     signedIn = true
                     screen = Screen.Dashboard
+                    considerGift(result.value.pendingGift)
                     loadAll()
                 }
                 is Api.Res.Err -> error = result.code
@@ -541,6 +546,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     applyMe(result.value.user, result.value.balanceCents, result.value.points)
                     signedIn = true
                     screen = Screen.Dashboard
+                    considerGift(result.value.pendingGift)
                     loadAll()
                 }
                 is Api.Res.Err -> error = result.code
@@ -673,7 +679,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             error = null
             when (val result = api.requestWithdrawal(WithdrawRequest(cents, method, details))) {
                 is Api.Res.Ok -> {
-                    notice = "withdraw_requested"
+                    lastWithdrawNetCents = result.value.netCents
+                    notice = if (result.value.netCents > 0) "withdraw_sent_net" else "withdraw_requested"
                     balanceCents = result.value.balanceCents
                     points = result.value.points
                     (api.withdrawals() as? Api.Res.Ok)?.let { withdrawals = it.value.withdrawals }
@@ -734,6 +741,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (me is Api.Res.Ok) {
             applyMe(me.value.user, me.value.balanceCents, me.value.points)
+            considerGift(me.value.pendingGift)
+            reportGiftShown()
             // Which account this phone is on, and the country the server holds for it: a surveys
             // page that shows nothing can be right about a country that has no inventory.
             if (us.ci.kasb.app.BuildConfig.DEBUG) {
@@ -800,7 +809,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // capture that looks like somebody's real balance is a trap.
         balanceCents = 0
         points = 3
-        minWithdrawCents = 500
+        minWithdrawCents = 600
         ledger = listOf(
             LedgerEntry(1, "offer_credit", 0, 3, "Sample offer", 1797085000),
         )
@@ -921,6 +930,44 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         screen = screenToShow
     }
 
+    // The site decides whether there is a gift and what it is worth. The card shows once per
+    // account: the local record means a report that failed never brings it back.
+    private fun considerGift(gift: us.ci.kasb.app.data.PendingGift?) {
+        if (gift == null) return
+        if (prefs.giftShownFor == giftKey(gift)) return
+        pendingGift = gift
+    }
+
+    private fun giftKey(gift: us.ci.kasb.app.data.PendingGift): String = "${gift.points}:${gift.usd}"
+
+    fun dismissGift() {
+        val gift = pendingGift ?: return
+        pendingGift = null
+        prefs.giftShownFor = giftKey(gift)
+        prefs.giftReportPending = true
+        reportGiftShown()
+    }
+
+    // Runs on every launch while a report is outstanding, so a request that failed on a bad
+    // connection is not lost and the card is never shown again in the meantime.
+    fun reportGiftShown() {
+        if (!prefs.giftReportPending || !signedIn) return
+        viewModelScope.launch {
+            if (api.giftShown() is Api.Res.Ok) prefs.giftReportPending = false
+        }
+    }
+
+    // Debug builds only: the card with the numbers the site sends him, for a capture.
+    fun previewGift() {
+        if (!BuildConfig.DEBUG) return
+        applyPreviewState(Screen.Dashboard)
+        pendingGift = us.ci.kasb.app.data.PendingGift(
+            points = 1000,
+            usd = "1.00",
+            label = us.ci.kasb.app.data.GiftLabel(ar = "هدية تسجيل", en = "Signup gift"),
+        )
+    }
+
     // Debug builds only: shows an embed page on its public URL, with no session and no mint, so a
     // capture can show the site's own page without a real account.
     fun previewEmbed(page: EmbedPage, arabic: Boolean = false) {
@@ -939,7 +986,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The shape the live /api/v1/config returns today, used only for debug screenshots.
     private fun previewConfig(): ConfigResponse = ConfigResponse(
         pointsPerDollar = 1000,
-        minWithdrawCents = 500,
+        minWithdrawCents = 600,
         payoutMethods = listOf(
             us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 500, 0.0),
             us.ci.kasb.app.data.PayoutMethodDto("paypal", 500, 0.0),

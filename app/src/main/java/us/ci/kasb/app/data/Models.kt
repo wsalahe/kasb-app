@@ -18,6 +18,24 @@ data class UserDto(
 )
 
 @Serializable
+data class GiftLabel(val ar: String = "", val en: String = "")
+
+// What the site wants shown once: the points it credited, what they are worth and the words for
+// it. A null means there is nothing to show, and the app holds no figure of its own.
+@Serializable
+data class PendingGift(
+    val points: Long = 0,
+    val usd: String = "",
+    val label: GiftLabel = GiftLabel(),
+)
+
+@Serializable
+data class GiftShownResponse(
+    val cleared: Boolean = false,
+    @SerialName("pending_gift") val pendingGift: PendingGift? = null,
+)
+
+@Serializable
 data class AuthResponse(
     val status: String = "",
     val token: String = "",
@@ -32,6 +50,7 @@ data class ReferralsDto(val invited: Int = 0, val qualified: Int = 0)
 
 @Serializable
 data class MeResponse(
+    @SerialName("pending_gift") val pendingGift: PendingGift? = null,
     val user: UserDto = UserDto(),
     @SerialName("balance_cents") val balanceCents: Long = 0,
     val points: Long = 0,
@@ -128,6 +147,8 @@ data class WithdrawResponse(
     val status: String = "",
     val id: Long = 0,
     @SerialName("amount_cents") val amountCents: Long = 0,
+    // What actually reaches him once the fee is taken: the only figure the app may show.
+    @SerialName("net_cents") val netCents: Long = 0,
     @SerialName("balance_cents") val balanceCents: Long = 0,
     val points: Long = 0,
 )

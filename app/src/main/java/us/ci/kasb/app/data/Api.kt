@@ -187,6 +187,12 @@ class Api(private val base: String, private val prefs: Prefs) {
         "POST", "/withdrawals", json.encodeToString(WithdrawRequest.serializer(), req), true
     ) { json.decodeFromString(WithdrawResponse.serializer(), it) }
 
+    // Tells the site the gift was shown so it is never shown again. Safe to repeat: the site
+    // answers cleared=false the second time.
+    suspend fun giftShown(): Res<GiftShownResponse> = call("POST", "/gift/shown", "{}", true) {
+        json.decodeFromString(GiftShownResponse.serializer(), it)
+    }
+
     suspend fun referral(): Res<ReferralResponse> = call("GET", "/referral", null, true) {
         json.decodeFromString(ReferralResponse.serializer(), it)
     }
