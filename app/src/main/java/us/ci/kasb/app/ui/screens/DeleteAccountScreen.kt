@@ -14,8 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import android.content.Intent
+import android.net.Uri
 import us.ci.kasb.app.data.DeleteAccountResult
 import us.ci.kasb.app.ui.*
 
@@ -45,6 +48,7 @@ internal fun DeleteAccountScreen(
     var result by remember { mutableStateOf<DeleteAccountResult?>(null) }
     val scope = rememberCoroutineScope()
     val s = LocalStr.current
+    val context = LocalContext.current
     val keep = if (arabic) "سيب حسابي" else "Keep my account"
     BackHandler { if (!busy) onKeep() }
     KasbScaffold(title = deleteAccountLabel(arabic), onBack = if (busy) null else onKeep) {
@@ -82,6 +86,31 @@ internal fun DeleteAccountScreen(
                     result = null
                     scope.launch { result = onDelete(provided); busy = false }
                 }, enabled = password.isNotEmpty() && confirmed, busy = busy)
+                Spacer(Modifier.height(12.dp))
+                // An account made with Google has no password to confirm, so this step cannot finish
+                // it. The site has a passwordless delete page for exactly that, and it emails a
+                // single-use link: the account goes when that link is opened, not when this is tapped.
+                Text(
+                    if (arabic) "الحساب ده اتعمل بحساب جوجل؟ يبقى مفيش كلمة سر، واحذفه من صفحة الحذف."
+                    else "Was this account made with Google? Then it has no password, and the delete page handles it.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Kasb.Muted,
+                )
+                Spacer(Modifier.height(8.dp))
+                GhostButton(
+                    if (arabic) "افتح صفحة الحذف" else "Open the delete page",
+                    {
+                        val url = if (arabic) "https://kasb.us.ci/ar/delete" else "https://kasb.us.ci/delete"
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } catch (e: Exception) {
+                            // No browser: nothing here pretends the account was deleted.
+                        }
+                    },
+                    enabled = !busy,
+                )
             } else {
                 Panel {
                     disclosures(arabic).forEach {
