@@ -127,6 +127,11 @@ jobs:
           emulator-options: -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-window
           emulator-boot-timeout: 900
           script: |
+            # The store asks for phone-size screenshots, and the default AVD is small. This sets a
+            # real phone panel before anything renders, so every capture is 1080x1920.
+            adb shell wm size 1080x1920
+            adb shell wm density 420
+            sleep 3
             gradle --no-daemon connectedStoreDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
             mkdir -p screenshots
             adb shell ls -la /sdcard/Pictures/Kasb || true
