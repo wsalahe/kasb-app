@@ -165,6 +165,10 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                 settings.javaScriptCanOpenWindowsAutomatically = false
                                 settings.setSupportMultipleWindows(false)
                                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                // Never a cached copy of the embed page: a page the site has since
+                                // fixed must not come back from the disk, and the old flow landed
+                                // every open on the same /surveys?embed=1 URL.
+                                settings.cacheMode = WebSettings.LOAD_NO_CACHE
                                 settings.loadWithOverviewMode = true
                                 settings.useWideViewPort = true
                                 settings.setSupportZoom(false)
@@ -184,6 +188,12 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                     }
 
                                     override fun onPageFinished(view: WebView?, address: String?) {
+                                        if (us.ci.kasb.app.BuildConfig.DEBUG) {
+                                            android.util.Log.i(
+                                                "KasbEmbed",
+                                                "finished url=$address landed=${landed[0]}",
+                                            )
+                                        }
                                         if (landed[0]) return
                                         // A trailing slash is the same page, so trim it before
                                         // deciding: "/surveys/" must count as "/surveys".
@@ -203,6 +213,37 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                         error: WebResourceError?,
                                     ) {
                                         if (request?.isForMainFrame == true) failed = true
+                                    }
+
+                                    // The site answers a request that carried no valid session with
+                                    // 401 and x-kasb-auth: required, and that body is one line of
+                                    // nothing. Without this the path still looks right, the screen
+                                    // counts the handover as done, and he is left on a blank page.
+                                    // Every error is logged with its URL, main frame or not, because
+                                    // a page shell can arrive 200 while its own data call is refused.
+                                    override fun onReceivedHttpError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        errorResponse: WebResourceResponse?,
+                                    ) {
+                                        val status = errorResponse?.statusCode ?: 0
+                                        val authRequired = errorResponse?.responseHeaders
+                                            ?.entries
+                                            ?.firstOrNull { it.key.equals("x-kasb-auth", true) }
+                                            ?.value
+                                        if (us.ci.kasb.app.BuildConfig.DEBUG) {
+                                            android.util.Log.i(
+                                                "KasbEmbed",
+                                                "http $status main=${request?.isForMainFrame == true} " +
+                                                    "auth=$authRequired url=${request?.url}",
+                                            )
+                                        }
+                                        if (request?.isForMainFrame != true) return
+                                        if (status == 401 ||
+                                            authRequired?.equals("required", true) == true
+                                        ) {
+                                            failed = true
+                                        }
                                     }
 
                                     // The site answers a request that carried no valid session with

@@ -713,6 +713,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (me is Api.Res.Ok) {
             applyMe(me.value.user, me.value.balanceCents, me.value.points)
+            // Which account this phone is on, and the country the server holds for it: a surveys
+            // page that shows nothing can be right about a country that has no inventory.
+            if (us.ci.kasb.app.BuildConfig.DEBUG) {
+                android.util.Log.i(
+                    "KasbAccount",
+                    "id=${me.value.user.id} country=${me.value.user.country}",
+                )
+            }
             reached = true
         }
         val balance = api.balance()
