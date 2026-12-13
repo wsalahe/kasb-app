@@ -207,8 +207,10 @@ data class Str(
     val errEmail: String = "Enter a valid email address.",
     val errPhone: String = "Enter an Egyptian mobile number.",
     val errPassword: String = "Password needs 10 characters or more, with a letter, a number and a symbol.",
+    val errAccountExists: String = "There is already an account with that email, username or phone number.",
     val errUsername: String = "That username is not allowed or already taken.",
-    val errDob: String = "Enter your date of birth as YYYY-MM-DD. You must be 18 or older.",
+    val errDob: String = "You must be 18 or older.",
+    val errDobFormat: String = "Enter your date of birth as YYYY-MM-DD.",
     val errDevice: String = "An account already exists on this phone.",
     val errAmount: String = "Enter an amount at or above the minimum.",
     val errBalance: String = "That is more than your balance.",
@@ -248,11 +250,11 @@ val StrAr = Str(
     loginTitle = "أهلاً بيك تاني",
     loginSub = "سجّل دخولك بالبريد الإلكتروني أو اسم المستخدم.",
     signupTitle = "اعمل حسابك",
-    signupSub = "حساب واحد لكل شخص ولكل موبايل، ولازم يكون سنك ١٨ سنة أو أكثر.",
+    signupSub = "حساب واحد لكل شخص ولكل موبايل، ولازم يكون سنك 18 سنة أو أكثر.",
     noAccount = "معندكش حساب؟",
     haveAccount = "عندك حساب بالفعل؟",
-    passwordHint = "١٠ حروف على الأقل، فيهم حرف ورقم ورمز.",
-    ageConfirm = "سنّي ١٨ سنة أو أكثر وأنا موافق على الشروط",
+    passwordHint = "10 حروف على الأقل، فيهم حرف ورقم ورمز.",
+    ageConfirm = "سنّي 18 سنة أو أكثر وأنا موافق على الشروط",
     verifyTitle = "اتأكد من بريدك",
     verifySubPrefix = "بعتنالك كود من ٦ أرقام على",
     code = "الكود",
@@ -412,11 +414,13 @@ val StrAr = Str(
     errRate = "محاولات كتير. استنى شوية وجرّب تاني.",
     errCredentials = "البريد أو كلمة السر مش صح.",
     errCode = "الكود مش صح أو انتهت مدته.",
-    errEmail = "اكتب بريد إلكتروني صحيح.",
+    errEmail = "اكتب إيميل صحيح، زي name@example.com",
     errPhone = "اكتب رقم موبايل مصري.",
-    errPassword = "كلمة السر لازم ١٠ حروف على الأقل وفيها حرف ورقم ورمز.",
+    errPassword = "كلمة السر لازم 10 حروف على الأقل وفيها حرف ورقم ورمز.",
+    errAccountExists = "في حساب بنفس الإيميل أو اسم المستخدم أو رقم الموبايل.",
     errUsername = "اسم المستخدم ده مش مسموح أو محجوز.",
-    errDob = "اكتب تاريخ الميلاد بصيغة سنة-شهر-يوم، ولازم سنك ١٨ أو أكثر.",
+    errDob = "لازم يكون عندك 18 سنة أو أكتر",
+    errDobFormat = "اكتب تاريخ الميلاد بصيغة سنة-شهر-يوم.",
     errDevice = "فيه حساب بالفعل على الموبايل ده.",
     errAmount = "اكتب مبلغ أكبر من أو يساوي الحد الأدنى.",
     errBalance = "المبلغ أكبر من رصيدك.",
@@ -424,7 +428,7 @@ val StrAr = Str(
     errSuspended = "الحساب ده موقوف.",
     errSession = "الجلسة انتهت. سجّل دخولك تاني.",
     errPayout = "راجع بيانات التحويل.",
-    agreeRequired = "أكّد إن سنك ١٨ سنة أو أكثر.",
+    agreeRequired = "أكّد إن سنك 18 سنة أو أكثر.",
     withdrawSent = "الطلب اتبعت وهو قيد المراجعة دلوقتي.",
 )
 
@@ -439,8 +443,13 @@ fun Str.errorFor(code: String?): String = when (code) {
     "email_invalid" -> errEmail
     "phone_invalid" -> errPhone
     "password_length", "password_letter", "password_digit", "password_symbol" -> errPassword
-    "username_taken", "username_invalid", "username_reserved" -> errUsername
-    "dob_invalid" -> errDob
+    // The site answers one sentence for all three: an account already holds that email, username
+    // or phone. Which code it sends for each is still being confirmed, so the names below are
+    // provisional and the generic branch catches anything else.
+    "username_taken", "email_taken", "phone_taken", "account_exists", "duplicate_account" -> errAccountExists
+    "username_invalid", "username_reserved" -> errUsername
+    "dob_invalid", "dob_format" -> errDobFormat
+    "under_age", "age_required", "age_invalid" -> errDob
     "device_used", "device_required" -> errDevice
     "amount_below_minimum", "amount_over_balance" -> if (code == "amount_over_balance") errBalance else errAmount
     "verify_required" -> errVerifyRequired
