@@ -44,6 +44,20 @@ tap_text() { # $1 = exact label to tap, $2 = optional fallback substring
   sleep 2
 }
 
+back_to_app() {
+  for i in 1 2 3 4 5; do
+    FOCUS=$(adb shell dumpsys window 2>/dev/null | grep -m1 -E "mCurrentFocus" || true)
+    case "$FOCUS" in
+      *"$PKG"*) echo "the app is in front again"; return 0;;
+    esac
+    echo "back ($i): still not the app"
+    adb shell input keyevent 4
+    sleep 2
+  done
+  echo "could not get back to the app"
+  return 1
+}
+
 tap_field() { # $1 = 1-based index of the editable field
   dump_ui
   B=$(tr '>' '\n' < /tmp/ui.xml 2>/dev/null | grep 'class="android.widget.EditText"' \
@@ -91,8 +105,10 @@ adb exec-out screencap -p > captures/14_offers_signed_in.png
 tap_text "Open" || true
 sleep 8
 adb exec-out screencap -p > captures/15_offer_page.png
-adb shell input keyevent 4
-sleep 3
+# Back until the app itself is in front. One press is not enough when the browser is showing a
+# prompt of its own: that press dismisses the prompt, not the browser.
+back_to_app
+sleep 2
 adb exec-out screencap -p > captures/16_back_in_app.png
 
 # 3. A withdrawal request, end to end, at the account's own minimum. A pending request is the
