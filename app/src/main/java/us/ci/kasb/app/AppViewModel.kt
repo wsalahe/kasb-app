@@ -853,6 +853,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             installLink = "https://kasb.us.ci/install/waleed",
             invited = 6,
             qualified = 4,
+            how = us.ci.kasb.app.data.ReferralHow(
+                ar = us.ci.kasb.app.data.ReferralHowText(
+                    invited = "اللي سجلوا بكودك.",
+                    confirmed = "أول ما حد فيهم يخلّص عرض أو استبيان وتتأكد الشبكة، بتاخد 5 نقاط.",
+                ),
+                en = us.ci.kasb.app.data.ReferralHowText(
+                    invited = "The people who signed up with your code.",
+                    confirmed = "Once one of them finishes an offer or a survey and the network confirms it, you get 5 points.",
+                ),
+            ),
         )
         // The kinds and devices the site has shown, so the filter rows are drawn in the shots.
         offersKinds = listOf("surveys", "games", "apps")

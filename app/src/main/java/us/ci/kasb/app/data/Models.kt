@@ -133,6 +133,21 @@ data class WithdrawResponse(
 )
 
 @Serializable
+// What the two counters mean, in the site's own words. Older responses carry no `how` at all, and
+// then the screen shows the counters alone rather than a gap.
+@Serializable
+data class ReferralHowText(
+    val invited: String = "",
+    val confirmed: String = "",
+)
+
+@Serializable
+data class ReferralHow(
+    val ar: ReferralHowText? = null,
+    val en: ReferralHowText? = null,
+)
+
+@Serializable
 data class ReferralResponse(
     val code: String = "",
     val username: String = "",
@@ -140,6 +155,7 @@ data class ReferralResponse(
     @SerialName("install_link") val installLink: String = "",
     val invited: Int = 0,
     val qualified: Int = 0,
+    val how: ReferralHow? = null,
 )
 
 @Serializable

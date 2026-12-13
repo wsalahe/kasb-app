@@ -1241,6 +1241,16 @@ fun ReferralScreen(vm: AppViewModel) {
                     Text("${ref?.qualified ?: 0}", style = MaterialTheme.typography.titleLarge, color = Kasb.Text)
                 }
             }
+            // The site explains its own two counters, and it sends the words in both languages.
+            val how = if (vm.lang.arabic) ref?.how?.ar else ref?.how?.en
+            how?.invited?.takeIf { it.isNotBlank() }?.let { line ->
+                Spacer(Modifier.height(8.dp))
+                Text(line, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            }
+            how?.confirmed?.takeIf { it.isNotBlank() }?.let { line ->
+                Spacer(Modifier.height(4.dp))
+                Text(line, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            }
             Spacer(Modifier.height(14.dp))
             ref?.installLink?.let { link ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
