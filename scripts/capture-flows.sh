@@ -54,6 +54,13 @@ tap_field() { # $1 = 1-based index of the editable field
   sleep 1
 }
 
+# The emulator needs a working network for any of this to mean anything.
+for i in $(seq 1 20); do
+  if adb shell ping -c 1 -W 2 kasb.us.ci >/dev/null 2>&1; then echo "network is up"; break; fi
+  echo "waiting for the emulator's network ($i)"; sleep 5
+done
+adb shell ping -c 1 -W 2 kasb.us.ci >/dev/null 2>&1 || echo "NO NETWORK: the flows below will show the app's offline screens"
+
 # 1. The real login, through the real login screen.
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null

@@ -220,8 +220,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // server named, and its absence never blocks a working install.
                 prefs.cachedUpdateGate(installed, System.currentTimeMillis())
             }
-            // A check that fails while the app is already open must not close the app.
-            updateGate = if (decided == UpdateGate.Unavailable && wasReady) UpdateGate.Ready else decided
+            // A version check that could not run never locks the app. Offline at launch, a captive
+            // portal, a flaky network: none of that is a reason to refuse to open. A floor the
+            // server actually named still enforces, and the screens behind the gate report their
+            // own failures honestly.
+            updateGate = if (decided == UpdateGate.Unavailable) UpdateGate.Ready else decided
             optionalUpdate = if (updateGate == UpdateGate.Ready && fresh != null) {
                 fresh.takeIf { it.versionCode > installed }?.versionName
             } else null
