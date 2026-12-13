@@ -5,6 +5,12 @@ on:
     branches: [ main ]
     tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      qa_password:
+        description: 'Throwaway QA login password for the signed-in flow captures (leave empty to skip)'
+        required: false
+        default: ''
+
 
 jobs:
   apk:
@@ -165,8 +171,10 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch'
     env:
-      QA_TOKEN: ${{ secrets.QA_BEARER_TOKEN }}
-      QA_DEVICE: ${{ secrets.QA_DEVICE_HASH }}
+      QA_EMAIL: qa-app@kasb.us.ci
+      # A throwaway QA login, supplied when the run is dispatched and deleted with the account
+      # afterwards. Never written into this file.
+      QA_PASSWORD: ${{ inputs.qa_password }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
