@@ -38,7 +38,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -166,19 +165,9 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                     // The first page that finishes decides whether the handover worked: the page
                     // it was sent to is the only landing that counts.
                     val landed = remember { booleanArrayOf(false) }
-                    // Nothing is painted over the app's own background until the page has
-                    // something to show, so a slow section never looks like a black screen.
-                    var painted by remember(url) { mutableStateOf(false) }
                     val openedAt = remember(url) { SystemClock.elapsedRealtime() }
-                    if (!painted) {
-                        CircularProgressIndicator(
-                            color = Kasb.Violet,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(22.dp).align(Alignment.Center),
-                        )
-                    }
                     AndroidView(
-                        modifier = Modifier.fillMaxSize().alpha(if (painted) 1f else 0f),
+                        modifier = Modifier.fillMaxSize(),
                         factory = { context ->
                             val view = EmbedCache.get(page) {
                                 WebView(context).apply {
@@ -205,9 +194,6 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                     CookieManager.getInstance().setAcceptCookie(true)
                                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                                     webChromeClient = WebChromeClient()
-                                    // The document's own backdrop is the app's colour, so no frame
-                                    // between the tap and the paint is ever black.
-                                    setBackgroundColor(android.graphics.Color.parseColor("#08080C"))
                                 }
                             }
                             // A reused view still needs this open's callbacks and this open's URL:
@@ -223,7 +209,6 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                     }
 
                                     override fun onPageCommitVisible(view: WebView?, url: String?) {
-                                        painted = true
                                         if (us.ci.kasb.app.BuildConfig.DEBUG) {
                                             android.util.Log.i(
                                                 "KasbPerf",
@@ -239,7 +224,6 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                                 "finished url=$address landed=${landed[0]}",
                                             )
                                         }
-                                        painted = true
                                         if (us.ci.kasb.app.BuildConfig.DEBUG) {
                                             android.util.Log.i(
                                                 "KasbPerf",
