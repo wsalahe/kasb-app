@@ -598,7 +598,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     applyMe(result.value.user, result.value.balanceCents, result.value.points)
                     signedIn = true
                     screen = Screen.Dashboard
-                    considerGift(result.value.pendingGift)
                     loadAll()
                 }
                 is Api.Res.Err -> error = result.code
@@ -793,7 +792,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (me is Api.Res.Ok) {
             applyMe(me.value.user, me.value.balanceCents, me.value.points)
-            considerGift(me.value.pendingGift)
+            // No gift on a launch: the card belongs to the signup flow alone. A pending_gift the
+            // site still reports is not shown again here, not after a login and not after a
+            // reinstall; the report retry below only tells the site it was already shown.
             reportGiftShown()
             // Which account this phone is on, and the country the server holds for it: a surveys
             // page that shows nothing can be right about a country that has no inventory.
