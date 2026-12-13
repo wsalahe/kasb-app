@@ -8,6 +8,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.input.ImeAction
@@ -330,8 +332,8 @@ fun Tile(
     title: String,
     subtitle: String,
     colors: List<Color>,
-    onClick: () -> Unit,
     onPress: (() -> Unit)? = null,
+    onClick: () -> Unit,
 ) {
     Column(
         Modifier
@@ -344,7 +346,7 @@ fun Tile(
             // finger is still on the tile.
             .then(
                 if (onPress == null) Modifier else Modifier.pointerInput(Unit) {
-                    androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                    awaitFirstDown(requireUnconsumed = false)
                     onPress()
                 },
             )
