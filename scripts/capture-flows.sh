@@ -85,7 +85,7 @@ sleep 3
 adb exec-out screencap -p > captures/11_login_screen.png
 tap_field 1 && adb shell input text "$EMAIL"
 tap_field 2 && adb shell input text "$PASSWORD"
-adb shell input keyevent 4
+adb shell input keyevent 111
 sleep 1
 adb exec-out screencap -p > captures/12_login_filled.png
 tap_text "Sign in" "Log in" || true
@@ -120,7 +120,7 @@ tap_text "Withdraw" || true
 sleep 3
 adb exec-out screencap -p > captures/17_withdraw_form.png
 tap_field 1 && adb shell input text "15"
-adb shell input keyevent 4
+adb shell input keyevent 111
 sleep 1
 adb exec-out screencap -p > captures/18_withdraw_amount.png
 # The request button sits below the fold on this screen: scroll it into view first.
