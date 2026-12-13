@@ -50,7 +50,9 @@ perf_tap() { # $1 = label to tap, $2 = note
   adb logcat -c
   adb shell input tap $(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))
   sleep 12
-  adb logcat -d -s KasbPerf | tail -6 || true
+  adb logcat -d -s KasbPerf KasbEmbed | tail -8 || true
+  adb shell screencap -p /sdcard/perf.png >/dev/null 2>&1 || true
+  adb pull /sdcard/perf.png "/tmp/perf_${2// /_}.png" >/dev/null 2>&1 || true
   adb shell input keyevent 4
   sleep 3
 }
@@ -84,7 +86,9 @@ adb shell am start -W -a android.intent.action.VIEW -d "kasb://ref?t=probetoken1
 sleep 6
 adb logcat -d -s KasbRef | tail -4 || true
 echo "token after the link:"
-TOKEN=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null | tr -d '\r')
+echo "prefs read:"
+adb shell run-as "$PKG" ls -l shared_prefs 2>&1 | tr -d '\r' | tail -3
+TOKEN=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>&1 | tr -d '\r')
 echo "token after the link: ${TOKEN:-none stored}"
 echo "second case, the https form:"
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
@@ -103,6 +107,12 @@ learn_shot learnar 40_learn_ar
 learn_shot termsar 44_terms_ar
 learn_shot privacyar 45_privacy_ar
 learn_shot learn 41_learn_en
+adb logcat -c
+adb shell am force-stop "$PKG"
+sleep 2
+adb shell am start -W -n "$PKG/.MainActivity" --es preview learn >/dev/null
+sleep 14
+adb logcat -d -s KasbPerf KasbEmbed | tail -8 || true
 
 # The home panel runs past the bottom of the screen: the ad slot sits under the tiles, so take a
 # second picture with the panel scrolled up to it. The swipe is measured from the device's own
