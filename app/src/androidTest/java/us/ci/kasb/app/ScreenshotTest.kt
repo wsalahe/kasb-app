@@ -179,6 +179,10 @@ class ScreenshotTest {
         val model = vm()
         model.applyPreviewState()
         render { ReferralScreen(model) }
+        // Scrolled to the explanation lines so the joined and qualified counters, which are sample
+        // numbers in a preview, are not in the picture at all.
+        rule.onNodeWithText("Once one of them finishes an offer or a survey and the network confirms it, the points land in your balance.")
+            .performScrollTo()
         capture("09_referral")
     }
 

@@ -847,14 +847,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             installLink = "https://kasb.us.ci/install/waleed",
             invited = 6,
             qualified = 4,
+            // No number in these sample sentences on purpose: the figure is the site's to send, and
+            // a sample that printed one would read as a real reward.
             how = us.ci.kasb.app.data.ReferralHow(
                 ar = us.ci.kasb.app.data.ReferralHowText(
                     invited = "اللي سجلوا بكودك.",
-                    confirmed = "أول ما حد فيهم يخلّص عرض أو استبيان وتتأكد الشبكة، بتاخد 5 نقاط.",
+                    confirmed = "أول ما حد فيهم يخلّص عرض أو استبيان وتتأكد الشبكة، بتاخد النقاط.",
                 ),
                 en = us.ci.kasb.app.data.ReferralHowText(
                     invited = "The people who signed up with your code.",
-                    confirmed = "Once one of them finishes an offer or a survey and the network confirms it, you get 5 points.",
+                    confirmed = "Once one of them finishes an offer or a survey and the network confirms it, the points land in your balance.",
                 ),
             ),
         )
