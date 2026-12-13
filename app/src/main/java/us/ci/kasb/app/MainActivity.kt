@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import us.ci.kasb.app.ads.initAds
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.KasbTheme
 import us.ci.kasb.app.ui.LocalStr
