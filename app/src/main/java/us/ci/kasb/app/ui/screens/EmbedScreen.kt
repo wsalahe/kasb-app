@@ -8,6 +8,7 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -202,6 +203,28 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                         error: WebResourceError?,
                                     ) {
                                         if (request?.isForMainFrame == true) failed = true
+                                    }
+
+                                    // The site answers a request that carried no valid session with
+                                    // 401 and x-kasb-auth: required, and that body has nothing in
+                                    // it. Without this the path still looks right, the screen counts
+                                    // the handover as done, and he is left staring at a blank page.
+                                    // Treat it as a miss so the retry mints a fresh code.
+                                    override fun onReceivedHttpError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        errorResponse: WebResourceResponse?,
+                                    ) {
+                                        if (request?.isForMainFrame != true) return
+                                        val authRequired = errorResponse?.responseHeaders
+                                            ?.entries
+                                            ?.firstOrNull { it.key.equals("x-kasb-auth", true) }
+                                            ?.value
+                                        if (errorResponse?.statusCode == 401 ||
+                                            authRequired?.equals("required", true) == true
+                                        ) {
+                                            failed = true
+                                        }
                                     }
                                 }
                                 loadUrl(url)
