@@ -76,7 +76,6 @@ sealed class Screen {
     data object DeleteAccount : Screen()
     data object Ledger : Screen()
     data object Forgot : Screen()
-    data class Legal(val kind: String) : Screen()
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
