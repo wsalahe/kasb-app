@@ -67,7 +67,6 @@ sealed class Screen {
     data object Learn : Screen()
     data class Article(val slug: String) : Screen()
     data object Faq : Screen()
-    data object Ads : Screen()
     data object Forgot : Screen()
     data class Legal(val kind: String) : Screen()
 }

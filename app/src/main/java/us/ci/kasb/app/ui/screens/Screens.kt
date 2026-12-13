@@ -1376,7 +1376,3 @@ fun SettingsScreen(vm: AppViewModel) {
         GhostButton(s.signOut, { vm.logout() })
     }
 }
-
-// The ads screen shows the same in-flow banner as the rest of the app. Nothing opens by itself,
-// there is no button to press, and the app never credits anything for an ad.
-@Composable
