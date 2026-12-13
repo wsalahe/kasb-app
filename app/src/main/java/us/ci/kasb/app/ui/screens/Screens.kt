@@ -617,34 +617,30 @@ fun OffersScreen(vm: AppViewModel) {
             Spacer(Modifier.height(12.dp))
             Text(s.filterKind, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+            ChipRow {
                 KindChip(s.allOffers, vm.offersType.isBlank()) { vm.chooseType("") }
                 vm.offersKinds.forEach { kind ->
-                    Spacer(Modifier.width(8.dp))
                     KindChip(kindLabel(kind, s), vm.offersType == kind) { vm.chooseType(kind) }
                 }
             }
             // Device: the tokens the site takes. An offer with no devices is served under both.
             Text(s.filterDevice, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+            ChipRow {
                 KindChip(s.allDevices, vm.offersDevice.isBlank()) { vm.chooseDevice("") }
                 listOf(DEVICE_MOBILE, DEVICE_DESKTOP).forEach { device ->
-                    Spacer(Modifier.width(8.dp))
                     KindChip(deviceName(device, s), vm.offersDevice == device) { vm.chooseDevice(device) }
                 }
             }
             Text(s.filterSort, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+            ChipRow {
                 KindChip(s.sortRecommended, vm.offersSort == OFFERS_SORT_RECOMMENDED) {
                     vm.chooseSort(OFFERS_SORT_RECOMMENDED)
                 }
-                Spacer(Modifier.width(8.dp))
                 KindChip(s.sortHighest, vm.offersSort == OFFERS_SORT_HIGHEST) {
                     vm.chooseSort(OFFERS_SORT_HIGHEST)
                 }
-                Spacer(Modifier.width(8.dp))
                 KindChip(s.sortNewest, vm.offersSort == OFFERS_SORT_NEWEST) {
                     vm.chooseSort(OFFERS_SORT_NEWEST)
                 }
@@ -731,6 +727,18 @@ internal fun feePercentText(percent: Double): String {
         String.format(java.util.Locale.US, "%.2f", percent).trimEnd('0').trimEnd('.')
     }
     return number + "%"
+}
+
+// A row of choices that wraps onto a second line instead of scrolling off the edge, so every
+// choice is visible on a narrow screen and stays visible when the site adds more of them.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipRow(content: @Composable () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { content() }
 }
 
 @Composable
