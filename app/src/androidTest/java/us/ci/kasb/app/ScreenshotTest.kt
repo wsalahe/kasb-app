@@ -53,7 +53,6 @@ import us.ci.kasb.app.ui.Lang
 import us.ci.kasb.app.ui.StrEn
 import us.ci.kasb.app.ui.screens.DashboardScreen
 import us.ci.kasb.app.ui.screens.ForgotScreen
-import us.ci.kasb.app.ui.screens.LegalScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
 import us.ci.kasb.app.ui.screens.LoginScreen
 import us.ci.kasb.app.ui.screens.OnboardingScreen
@@ -276,21 +275,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun terms() {
-        val model = vm()
-        model.chooseLang(Lang.EN)
-        model.applyPreviewState()
-        render { LegalScreen(model, "terms") }
-        capture("18_terms")
-    }
-
     @Test
-    fun privacyArabic() {
-        val model = vm()
-        model.chooseLang(Lang.AR)
-        render(arabic = true) { LegalScreen(model, "privacy") }
-        capture("20_privacy_ar")
-    }
     @Test
     fun forgot() {
         val model = vm()

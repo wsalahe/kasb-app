@@ -27,7 +27,6 @@ import us.ci.kasb.app.ui.StrEn
 import us.ci.kasb.app.ui.screens.DashboardScreen
 import us.ci.kasb.app.ui.screens.ForgotScreen
 import us.ci.kasb.app.ui.screens.EmbedScreen
-import us.ci.kasb.app.ui.screens.LegalScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
 import us.ci.kasb.app.ui.screens.LoginScreen
 import us.ci.kasb.app.ui.screens.OffersScreen
@@ -73,6 +72,9 @@ class MainActivity : ComponentActivity() {
                 "learn" -> vm.previewEmbed(EmbedPage.Learn)
                 "learnar" -> vm.previewEmbed(EmbedPage.Learn, arabic = true)
                 "gift" -> vm.previewGift()
+                "terms" -> vm.previewEmbed(EmbedPage.Terms)
+                "termsar" -> vm.previewEmbed(EmbedPage.Terms, arabic = true)
+                "privacyar" -> vm.previewEmbed(EmbedPage.Privacy, arabic = true)
             }
         }
         setContent {
@@ -146,7 +148,6 @@ fun KasbApp(vm: AppViewModel) {
             )
             is Screen.Ledger -> LedgerScreen(vm)
             is Screen.Forgot -> ForgotScreen(vm)
-            is Screen.Legal -> LegalScreen(vm, current.kind)
         }
     }
 }

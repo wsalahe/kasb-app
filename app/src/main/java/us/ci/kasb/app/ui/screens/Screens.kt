@@ -1362,9 +1362,9 @@ fun SettingsScreen(vm: AppViewModel) {
             Text(s.legal, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth()) {
-                GhostButton(s.terms, { vm.go(Screen.Legal("terms")) }, Modifier.weight(1f))
+                GhostButton(s.terms, { vm.openTerms() }, Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
-                GhostButton(s.privacy, { vm.go(Screen.Legal("privacy")) }, Modifier.weight(1f))
+                GhostButton(s.privacy, { vm.openPrivacy() }, Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(16.dp))

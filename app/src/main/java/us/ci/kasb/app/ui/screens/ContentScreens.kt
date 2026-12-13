@@ -37,47 +37,6 @@ import us.ci.kasb.app.ui.Panel
 // the live page on the site. Learn and the FAQ are the site's pages inside the app instead, so
 // there is no copy of them here to fall behind.
 
-@Composable
-fun LegalScreen(vm: AppViewModel, kind: String) {
-    val strings = LocalStr.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val arabic = vm.lang.arabic
-    val privacy = kind == "privacy"
-    val resource = when {
-        privacy && arabic -> us.ci.kasb.app.R.raw.privacy_ar
-        privacy -> us.ci.kasb.app.R.raw.privacy_en
-        arabic -> us.ci.kasb.app.R.raw.terms_ar
-        else -> us.ci.kasb.app.R.raw.terms_en
-    }
-    val paragraphs = remember(resource) {
-        context.resources.openRawResource(resource).bufferedReader().use { reader ->
-            val json = org.json.JSONArray(reader.readText())
-            List(json.length()) { index ->
-                val item = json.getJSONObject(index)
-                item.getBoolean("heading") to item.getString("text")
-            }
-        }
-    }
-    KasbScaffold(title = if (privacy) strings.privacy else strings.terms, onBack = { vm.back() }) {
-        Spacer(Modifier.height(8.dp))
-        Panel {
-            paragraphs.forEach { (heading, text) ->
-                Text(text, style = if (heading) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                    color = if (heading) Kasb.Text else Kasb.Muted,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        GhostButton(if (arabic) "افتح النسخة على الموقع" else "Open the current version on the website", {
-            val language = if (arabic) "/ar" else ""
-            val document = if (privacy) "privacy" else "terms"
-            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse("https://kasb.us.ci$language/$document"))) }
-        })
-        vm.config.bannerFor(if (privacy) "privacy" else "terms", "end_of_content")?.let { slot -> AdBanner(slot) }
-    }
-}
-
 private fun Modifier.clickableCard(onClick: () -> Unit): Modifier = this.clickable(onClick = onClick)
 
 @Composable

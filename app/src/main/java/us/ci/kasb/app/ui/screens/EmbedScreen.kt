@@ -67,12 +67,16 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
         EmbedPage.Surveys -> s.surveysTitle
         EmbedPage.Learn -> s.learn
         EmbedPage.Faq -> s.faq
+        EmbedPage.Terms -> s.terms
+        EmbedPage.Privacy -> s.privacy
     }
     val expectedPath = when (page) {
         EmbedPage.Games -> "/games"
         EmbedPage.Surveys -> "/surveys"
         EmbedPage.Learn -> "/learn"
         EmbedPage.Faq -> "/faq"
+        EmbedPage.Terms -> "/terms"
+        EmbedPage.Privacy -> "/privacy"
     }
     var failed by remember { mutableStateOf(false) }
     val url = vm.embedUrl

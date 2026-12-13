@@ -34,6 +34,8 @@ learn_shot() { # $1 = preview marker, $2 = output file
 }
 learn_shot gift 42_gift
 learn_shot learnar 40_learn_ar
+learn_shot termsar 44_terms_ar
+learn_shot privacyar 45_privacy_ar
 learn_shot learn 41_learn_en
 
 # The home panel runs past the bottom of the screen: the ad slot sits under the tiles, so take a

@@ -47,9 +47,13 @@ const val LEARN_EMBED_URL = "https://kasb.us.ci/learn?embed=1&wsc="
 const val LEARN_EMBED_URL_AR = "https://kasb.us.ci/ar/learn?embed=1&wsc="
 const val FAQ_EMBED_URL = "https://kasb.us.ci/faq?embed=1&wsc="
 const val FAQ_EMBED_URL_AR = "https://kasb.us.ci/ar/faq?embed=1&wsc="
+const val TERMS_EMBED_URL = "https://kasb.us.ci/terms?embed=1&wsc="
+const val TERMS_EMBED_URL_AR = "https://kasb.us.ci/ar/terms?embed=1&wsc="
+const val PRIVACY_EMBED_URL = "https://kasb.us.ci/privacy?embed=1&wsc="
+const val PRIVACY_EMBED_URL_AR = "https://kasb.us.ci/ar/privacy?embed=1&wsc="
 
 // Which in-app page is open. Both are pages on the site and both take a session code on the way in.
-enum class EmbedPage { Games, Surveys, Learn, Faq }
+enum class EmbedPage { Games, Surveys, Learn, Faq, Terms, Privacy }
 
 sealed class Screen {
     data object Splash : Screen()
@@ -321,6 +325,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         openEmbed(EmbedPage.Faq)
     }
 
+    // Terms and privacy are the site's documents. The app keeps its own screen, the words are the
+    // site's, so a change there is a change here with no build.
+    fun openTerms() {
+        openEmbed(EmbedPage.Terms)
+    }
+
+    fun openPrivacy() {
+        openEmbed(EmbedPage.Privacy)
+    }
+
     private fun openEmbed(page: EmbedPage) {
         embedPage = page
         go(Screen.Embed(page))
@@ -333,7 +347,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         embedFailed = false
         embedMissed = false
         embedUrl = ""
-        val publicPage = embedPage == EmbedPage.Learn || embedPage == EmbedPage.Faq
+        val publicPage = embedPage != EmbedPage.Games && embedPage != EmbedPage.Surveys
         viewModelScope.launch {
             when (val res = api.webSession()) {
                 is Api.Res.Ok -> {
@@ -361,6 +375,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         EmbedPage.Surveys -> SURVEYS_EMBED_URL
         EmbedPage.Learn -> if (arabic) LEARN_EMBED_URL_AR else LEARN_EMBED_URL
         EmbedPage.Faq -> if (arabic) FAQ_EMBED_URL_AR else FAQ_EMBED_URL
+        EmbedPage.Terms -> if (arabic) TERMS_EMBED_URL_AR else TERMS_EMBED_URL
+        EmbedPage.Privacy -> if (arabic) PRIVACY_EMBED_URL_AR else PRIVACY_EMBED_URL
     }
 
     // The page did not land where it was sent. The site answers a code it will not take with its
