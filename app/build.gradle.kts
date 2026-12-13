@@ -15,8 +15,8 @@ android {
         applicationId = "us.ci.kasb.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10234
-        versionName = "1.2.34"
+        versionCode = 10235
+        versionName = "1.2.35"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE", "\"https://kasb.us.ci/api/v1\"")
     }

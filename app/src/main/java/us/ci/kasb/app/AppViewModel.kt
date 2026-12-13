@@ -18,6 +18,7 @@ import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.LoginRequest
 import us.ci.kasb.app.data.NetworkDto
 import us.ci.kasb.app.data.ForgotRequest
+import us.ci.kasb.app.data.GoogleExchangeRequest
 import us.ci.kasb.app.data.PasswordRequest
 import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.data.ReferralResponse
