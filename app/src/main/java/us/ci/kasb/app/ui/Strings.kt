@@ -200,6 +200,7 @@ data class Str(
     val version: String = "Version",
     val pointsRate: String = "1,000 points = $1",
     val errGeneric: String = "Something went wrong. Try again.",
+    val errNetworkBlocked: String = "This network is not allowed.",
     val errNetwork: String = "No connection. Check your internet and try again.",
     val errRate: String = "Too many attempts. Wait a little and try again.",
     val errCredentials: String = "Email or password is not right.",
@@ -209,8 +210,7 @@ data class Str(
     val errPassword: String = "Password needs 10 characters or more, with a letter, a number and a symbol.",
     val errAccountExists: String = "There is already an account with that email, username or phone number.",
     val errUsername: String = "That username is not allowed or already taken.",
-    val errDob: String = "You must be 18 or older.",
-    val errDobFormat: String = "Enter your date of birth as YYYY-MM-DD.",
+    val errDob: String = "Enter your date of birth correctly. You must be 18 or older.",
     val errDevice: String = "An account already exists on this phone.",
     val errAmount: String = "Enter an amount at or above the minimum.",
     val errBalance: String = "That is more than your balance.",
@@ -410,6 +410,7 @@ val StrAr = Str(
     version = "الإصدار",
     pointsRate = "١٠٠٠ نقطة = ١ دولار",
     errGeneric = "حصلت مشكلة. جرّب تاني.",
+    errNetworkBlocked = "الشبكة اللي بتستخدمها مش مسموح بيها.",
     errNetwork = "مفيش اتصال. اتأكد من النت وجرّب تاني.",
     errRate = "محاولات كتير. استنى شوية وجرّب تاني.",
     errCredentials = "البريد أو كلمة السر مش صح.",
@@ -419,8 +420,7 @@ val StrAr = Str(
     errPassword = "كلمة السر لازم 10 حروف على الأقل وفيها حرف ورقم ورمز.",
     errAccountExists = "في حساب بنفس الإيميل أو اسم المستخدم أو رقم الموبايل.",
     errUsername = "اسم المستخدم ده مش مسموح أو محجوز.",
-    errDob = "لازم يكون عندك 18 سنة أو أكتر",
-    errDobFormat = "اكتب تاريخ الميلاد بصيغة سنة-شهر-يوم.",
+    errDob = "اكتب تاريخ ميلادك صح، ولازم يكون عندك 18 سنة أو أكتر.",
     errDevice = "فيه حساب بالفعل على الموبايل ده.",
     errAmount = "اكتب مبلغ أكبر من أو يساوي الحد الأدنى.",
     errBalance = "المبلغ أكبر من رصيدك.",
@@ -437,20 +437,20 @@ val LocalStr = staticCompositionLocalOf { StrEn }
 fun Str.errorFor(code: String?): String = when (code) {
     null, "" -> errGeneric
     "network" -> errNetwork
+    "blocked_network" -> errNetworkBlocked
     "rate_limited" -> errRate
     "credentials_invalid" -> errCredentials
     "code_invalid" -> errCode
     "email_invalid" -> errEmail
-    "phone_invalid" -> errPhone
+    "phone_invalid", "err_phone", "err_phone_intl" -> errPhone
     "password_length", "password_letter", "password_digit", "password_symbol" -> errPassword
-    // The site answers one sentence for all three: an account already holds that email, username
-    // or phone. Which code it sends for each is still being confirmed, so the names below are
-    // provisional and the generic branch catches anything else.
-    "username_taken", "email_taken", "phone_taken", "account_exists", "duplicate_account" -> errAccountExists
+    // An address that already has an account does not come back as an error at all: the server
+    // answers 200 with verify_sent on purpose, so nobody can probe which addresses exist. This
+    // sentence is for the three that do answer 409.
+    "username_taken", "phone_taken", "device_used" -> errAccountExists
     "username_invalid", "username_reserved" -> errUsername
-    "dob_invalid", "dob_format" -> errDobFormat
-    "under_age", "age_required", "age_invalid" -> errDob
-    "device_used", "device_required" -> errDevice
+    "dob_invalid" -> errDob
+    "device_required" -> errDevice
     "amount_below_minimum", "amount_over_balance" -> if (code == "amount_over_balance") errBalance else errAmount
     "verify_required" -> errVerifyRequired
     "account_suspended" -> errSuspended
