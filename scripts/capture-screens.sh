@@ -185,7 +185,12 @@ adb logcat -c
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 GCODE=$(openssl rand -hex 24)
 echo "code length: ${#GCODE}"
-adb shell am start -W -a android.intent.action.VIEW -d "https://kasb.us.ci/app/google?code=$GCODE" >/tmp/am_google.txt 2>&1 || true
+echo "app link verification state:"
+adb shell pm get-app-links "$PKG" 2>/dev/null | head -6 | tr -d '\r' || true
+# -p on purpose: a debug-signed build can never pass App Links verification (its certificate is
+# made fresh on every runner, so it is not in assetlinks.json). This proves the filter matches the
+# path and the code is parsed; verified routing is only provable with the release build.
+adb shell am start -W -a android.intent.action.VIEW -d "https://kasb.us.ci/app/google?code=$GCODE" -p "$PKG" >/tmp/am_google.txt 2>&1 || true
 tail -5 /tmp/am_google.txt || true
 sleep 8
 echo "what is on screen:"
@@ -198,7 +203,7 @@ adb logcat -d -s KasbGoogle | tail -5 || true
 echo "=== google start"
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 adb logcat -c
-adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+adb shell am start -W -n "$PKG/.MainActivity" --es preview login >/dev/null 2>&1 || true
 sleep 5
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
 adb pull /sdcard/ui.xml /tmp/ui_google.xml >/dev/null 2>&1 || true

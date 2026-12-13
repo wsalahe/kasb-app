@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
                 "offers" -> vm.applyPreviewState(Screen.Offers)
                 "surveys" -> vm.applyPreviewState(Screen.Surveys)
                 "withdraw" -> vm.applyPreviewState(Screen.Withdraw)
+                "login" -> vm.applyPreviewState(Screen.Login)
                 "learn" -> vm.previewEmbed(EmbedPage.Learn)
                 "learnar" -> vm.previewEmbed(EmbedPage.Learn, arabic = true)
                 "gift" -> vm.previewGift()
