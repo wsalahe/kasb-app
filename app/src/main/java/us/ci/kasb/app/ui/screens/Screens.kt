@@ -486,18 +486,18 @@ private fun NetworkCard(
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
+                // The name gets the full width of the card beside the button; the kind and the
+                // bonus sit on their own line under it, so a long published name is never squeezed
+                // to a few characters by the tags.
+                Text(
+                    offerName(net, s),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Kasb.Text,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        offerName(net, s),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Kasb.Text,
-                        // The name gets the row's spare width and wraps at word boundaries, so a
-                        // long published name never breaks mid-word against the kind tag.
-                        modifier = Modifier.weight(1f),
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.width(8.dp))
                     KindTag(kindLabel)
                     if (net.bonusPercent > 0) {
                         Spacer(Modifier.width(6.dp))
