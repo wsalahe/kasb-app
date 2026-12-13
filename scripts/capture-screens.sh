@@ -100,11 +100,15 @@ adb logcat -c
 adb shell am start -W -a android.intent.action.VIEW -d "https://kasb.us.ci/ref/probetoken456" -p "$PKG" 2>&1 | tail -4 || true
 sleep 6
 adb logcat -d -s KasbRef | tail -4 || true
-TOKEN3=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null | tr -d '\r')
+adb shell run-as "$PKG" cat shared_prefs/kasb.xml 2>/dev/null | tr -d '\r' > /tmp/kasb_prefs2.xml
+echo "prefs file bytes (https case): $(wc -c < /tmp/kasb_prefs2.xml)"
+TOKEN3=$(grep -o 'name="referral_token">[^<]*' /tmp/kasb_prefs2.xml | sed 's/.*>//')
 echo "token after the https link: ${TOKEN3:-none stored}"
 adb shell am force-stop "$PKG"
 sleep 2
-TOKEN2=$(adb shell run-as "$PKG" grep -o 'name="referral_token">[^<]*' shared_prefs/kasb.xml 2>/dev/null | tr -d '\r')
+adb shell run-as "$PKG" cat shared_prefs/kasb.xml 2>/dev/null | tr -d '\r' > /tmp/kasb_prefs3.xml
+echo "prefs file bytes (after force-stop): $(wc -c < /tmp/kasb_prefs3.xml)"
+TOKEN2=$(grep -o 'name="referral_token">[^<]*' /tmp/kasb_prefs3.xml | sed 's/.*>//')
 echo "token after a force-stop: ${TOKEN2:-none stored}"
 adb shell pm clear "$PKG" >/dev/null 2>&1 || true
 learn_shot learnar 40_learn_ar
