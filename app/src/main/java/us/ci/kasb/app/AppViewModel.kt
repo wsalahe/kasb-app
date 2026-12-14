@@ -872,11 +872,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
         // A small, obviously-sample account: the numbers here end up in debug captures, and a
         // capture that looks like somebody's real balance is a trap.
-        balanceCents = 0
-        points = 3
+        balanceCents = 2500
+        points = 25000
         minWithdrawCents = 2000
         ledger = listOf(
-            LedgerEntry(1, "offer_credit", 0, 3, "Sample offer", 1797085000),
+            LedgerEntry(1, "offer_credit", 0, 25000, "Sample offer", 1797085000),
         )
         // The same shape the API returns today: CPX is the only network in the table that is
         // enabled, and it has no wall URL until its publisher review clears, so nothing here is
@@ -1066,6 +1066,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun previewConfig(): ConfigResponse = ConfigResponse(
         pointsPerDollar = 1000,
         minWithdrawCents = 2000,
+        // The window as the site has it today: on, closed, opening on the 25th.
+        withdrawWindow = us.ci.kasb.app.data.WithdrawWindowDto(
+            on = true, open = false, start = 25, end = 30,
+            nextOpen = "2026-12-25", nextLabel = "25 December 2026",
+        ),
         payoutMethods = listOf(
             us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 500, 0.0),
             us.ci.kasb.app.data.PayoutMethodDto("paypal", 500, 0.0),
@@ -1073,30 +1078,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ),
         app = us.ci.kasb.app.data.AppConfig(
             configVersion = 1,
+            // Mirrors what /api/v1/config serves today: one tab, Games, with surveys excluded
+            // until the site lane lifts that gate. A capture must not show a section the app does
+            // not have.
             tabs = listOf(
                 us.ci.kasb.app.data.AppTab(
                     key = "offers", type = "networks",
                     filter = us.ci.kasb.app.data.TabFilter(excludeKinds = listOf("surveys")),
-                    label = us.ci.kasb.app.data.Localized("Offers", "العروض"),
-                    title = us.ci.kasb.app.data.Localized("Offers", "العروض"),
+                    label = us.ci.kasb.app.data.Localized("Games", "الألعاب"),
+                    title = us.ci.kasb.app.data.Localized("Games", "الألعاب"),
                     subtitle = us.ci.kasb.app.data.Localized("Offers from the networks Kasb works with. Each one opens its own page inside the app.", "عروض من الشبكات اللي كسب بيشتغل معاها. كل عرض بيفتح صفحته جوه التطبيق."),
                     empty = us.ci.kasb.app.data.Localized("Nothing open right now. Check back soon.", "مفيش حاجة متاحة دلوقتي. جرّب تاني بعدين."),
-                ),
-                us.ci.kasb.app.data.AppTab(
-                    key = "surveys", type = "networks",
-                    filter = us.ci.kasb.app.data.TabFilter(includeKinds = listOf("surveys")),
-                    label = us.ci.kasb.app.data.Localized("Surveys", "الاستبيانات"),
-                    title = us.ci.kasb.app.data.Localized("Surveys", "الاستبيانات"),
-                    subtitle = us.ci.kasb.app.data.Localized("Survey walls from research networks.", "استبيانات من شبكات الأبحاث."),
-                    empty = us.ci.kasb.app.data.Localized("Nothing open right now. Check back soon.", "مفيش حاجة متاحة دلوقتي. جرّب تاني بعدين."),
-                ),
-                us.ci.kasb.app.data.AppTab(
-                    key = "videos", type = "content",
-                    label = us.ci.kasb.app.data.Localized("Videos", "فيديوهات"),
-                    title = us.ci.kasb.app.data.Localized("Videos", "فيديوهات"),
-                    subtitle = us.ci.kasb.app.data.Localized("Rewarded videos, paid only when the network confirms the view.", "فيديوهات مكافأة، والمكافأة بتتأكد من الشبكة نفسها."),
-                    empty = us.ci.kasb.app.data.Localized("Nothing available right now", "مفيش فيديو متاح دلوقتي"),
-                    emptyBody = us.ci.kasb.app.data.Localized("No video network has inventory for you at the moment.", "مفيش شبكة فيديو عندها إعلانات ليك دلوقتي."),
                 ),
             ),
             payoutMethods = listOf(
