@@ -359,15 +359,10 @@ class ScreenshotTest {
 
     // The consent line sits under the create-account button, below the fold of the two signup
     // captures above, so it gets its own look in both languages.
-    // The survey wall inside the app's frame, with a throwaway key: proof that the network's page
-    // renders in the WebView. The signed-in wall is judged on a phone, not here.
-    @Test
-    fun surveyWallFrame() {
-        val model = vm()
-        model.previewSurveyWall()
-        render { SurveyWallScreen(model) }
-        capture("58_survey_wall", wait = false, pauseMs = 8000)
-    }
+    // There is no capture of the live survey wall here on purpose. A WebView that is loading the
+    // network's page never lets the test framework settle, and this harness kills the whole suite
+    // when one test does not finish (twice, at 49 of 58 tests). The wall itself is judged on a
+    // phone; what the harness can check without a network page is the address it builds, below.
 
     // The address is built from the site's key, our account's id and a fresh transaction id on every
     // open, and leaving the wall goes back to the dashboard where the balance is read again.
