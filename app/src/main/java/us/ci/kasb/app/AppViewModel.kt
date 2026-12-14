@@ -1078,10 +1078,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             us.ci.kasb.app.data.PayoutMethodDto("bank_transfer", 500, 0.0),
         ),
         app = us.ci.kasb.app.data.AppConfig(
-            configVersion = 1,
-            // Mirrors what /api/v1/config serves today: one tab, Games, with surveys excluded
-            // until the site lane lifts that gate. A capture must not show a section the app does
-            // not have.
+            configVersion = 2,
+            // Mirrors what /api/v1/config serves today: two tabs, Games with surveys excluded and
+            // Surveys carrying only surveys, word for word from the site. A capture must not show a
+            // section the app does not have, and must not describe one the site words differently.
             tabs = listOf(
                 us.ci.kasb.app.data.AppTab(
                     key = "offers", type = "networks",
@@ -1090,6 +1090,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     title = us.ci.kasb.app.data.Localized("Games", "الألعاب"),
                     subtitle = us.ci.kasb.app.data.Localized("Offers from the networks Kasb works with. Each one opens its own page inside the app.", "عروض من الشبكات اللي كسب بيشتغل معاها. كل عرض بيفتح صفحته جوه التطبيق."),
                     empty = us.ci.kasb.app.data.Localized("Nothing open right now. Check back soon.", "مفيش حاجة متاحة دلوقتي. جرّب تاني بعدين."),
+                ),
+                us.ci.kasb.app.data.AppTab(
+                    key = "surveys", type = "networks",
+                    filter = us.ci.kasb.app.data.TabFilter(includeKinds = listOf("surveys")),
+                    label = us.ci.kasb.app.data.Localized("Surveys", "استبيانات"),
+                    title = us.ci.kasb.app.data.Localized("Surveys", "استبيانات"),
+                    subtitle = us.ci.kasb.app.data.Localized("Paid surveys from TheoremReach. Finish one and the points land in your balance.", "استبيانات مدفوعة من TheoremReach. لما تخلص واحد، النقاط توصل رصيدك."),
+                    empty = us.ci.kasb.app.data.Localized("No survey is open right now. Check back soon.", "مفيش استبيان متاح دلوقتي. جرّب تاني بعدين."),
                 ),
             ),
             payoutMethods = listOf(
