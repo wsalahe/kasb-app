@@ -1125,6 +1125,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
         withdrawals = emptyList()
         ledger = emptyList()
+        // No invite code on a marketing capture: the sample one could be mistaken for a real
+        // account's, and a store listing has no business printing one.
+        referral = null
         if (withdrawForm) {
             config = us.ci.kasb.app.data.RemoteConfig.from(previewConfig(windowOpen = true))
             balanceCents = 2000
