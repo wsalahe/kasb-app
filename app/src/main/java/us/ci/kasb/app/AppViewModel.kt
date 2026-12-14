@@ -480,7 +480,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadSurveys() {
-        if (!signedIn || surveysLoading) return
+        // A preview shows the sample payload; the real call must not replace it mid-capture.
+        if (previewMode || !signedIn || surveysLoading) return
         surveysLoading = true
         viewModelScope.launch {
             when (val res = api.surveys()) {
@@ -1102,6 +1103,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         embedPage = page
         applyPreviewState(Screen.Embed(page))
         embedUrl = embedBase(page, arabic)
+    }
+
+    // Debug builds only: a marketing set. A generic account, no phone, no real balance, nothing
+    // that points at a person. With withdrawForm the balance sits exactly on the minimum and the
+    // window is open, so the fee block can be shown without showing anyone's money.
+    fun previewMarketing(withdrawForm: Boolean = false) {
+        if (!BuildConfig.DEBUG) return
+        applyPreviewState(if (withdrawForm) Screen.Withdraw else Screen.Dashboard)
+        user = UserDto(
+            id = 0,
+            email = "you@example.com",
+            username = "kasb",
+            dob = "",
+            country = "EG",
+            phone = "",
+            referralCode = "KASB",
+            verified = true,
+            createdAt = 0,
+            avatarUrl = "",
+        )
+        withdrawals = emptyList()
+        ledger = emptyList()
+        if (withdrawForm) {
+            config = us.ci.kasb.app.data.RemoteConfig.from(previewConfig(windowOpen = true))
+            balanceCents = 2000
+            points = 20000
+        } else {
+            balanceCents = 0
+            points = 0
+        }
     }
 
     // Debug builds only: the withdraw form with the window open, so the fee and what actually

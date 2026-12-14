@@ -164,6 +164,47 @@ class ScreenshotTest {
     }
 
     @Test
+    fun marketingDashboard() {
+        val model = vm()
+        model.previewMarketing()
+        render { DashboardScreen(model) }
+        capture("51_dashboard")
+    }
+
+    @Test
+    fun marketingDashboardArabic() {
+        val model = vm()
+        model.previewMarketing()
+        model.chooseLang(Lang.AR)
+        render(arabic = true) { DashboardScreen(model) }
+        capture("52_dashboard_ar")
+    }
+
+    @Test
+    fun marketingGames() {
+        val model = vm()
+        model.previewMarketing()
+        render { OffersScreen(model) }
+        capture("53_games")
+    }
+
+    @Test
+    fun marketingSurveys() {
+        val model = vm()
+        model.previewMarketing()
+        render { SurveysScreen(model) }
+        capture("54_surveys")
+    }
+
+    @Test
+    fun marketingWithdraw() {
+        val model = vm()
+        model.previewMarketing(withdrawForm = true)
+        render { WithdrawScreen(model) }
+        capture("55_withdraw")
+    }
+
+    @Test
     fun withdrawFee() {
         val model = vm()
         model.previewWithdrawOpen()
