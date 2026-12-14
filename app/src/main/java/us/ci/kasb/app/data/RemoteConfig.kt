@@ -317,11 +317,11 @@ internal fun mergePayouts(
 ): List<PayoutOption> {
     val labelFor = labels.associate { it.key to it.label }
     val fromRules = rules.filter { it.key.isNotBlank() }.map { rule ->
-        PayoutOption(rule.key, labelFor[rule.key] ?: Localized(), rule.minCents, rule.feePercent)
+        PayoutOption(rule.key, labelFor[rule.key] ?: Localized(), rule.minCents, rule.feePercent, rule.feeCents)
     }
     if (fromRules.isNotEmpty()) return fromRules
     // No rules sent: keep the labels the site did send, with nothing claimed about minimum or fee.
-    return labels.filter { it.key.isNotBlank() }.map { PayoutOption(it.key, it.label, 0, 0.0) }
+    return labels.filter { it.key.isNotBlank() }.map { PayoutOption(it.key, it.label, 0, 0.0, 0) }
 }
 
 // One payout method as the site describes it. minCents and feePercent are the site's numbers, shown
@@ -331,6 +331,8 @@ data class PayoutOption(
     val label: Localized,
     val minCents: Long,
     val feePercent: Double,
+    // The site's flat fee for this method, when it states one here rather than at the top level.
+    val feeCents: Long = 0,
 )
 
 private fun arabicDigits(s: String): String = s.map { c ->

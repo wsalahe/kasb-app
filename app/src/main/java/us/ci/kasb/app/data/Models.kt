@@ -353,6 +353,9 @@ data class PayoutMethodDto(
     val key: String = "",
     @SerialName("min_cents") val minCents: Long = 0,
     @SerialName("fee_percent") val feePercent: Double = 0.0,
+    // A flat fee for this method, in cents, when the site states one per method instead of at the
+    // top level. Zero means it stated none here.
+    @SerialName("fee_cents") val feeCents: Long = 0,
 )
 
 // GET /api/v1/surveys. `surveys` is the per-survey list, which the network does not publish, so it

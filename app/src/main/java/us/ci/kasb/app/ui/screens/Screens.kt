@@ -1231,7 +1231,6 @@ fun WithdrawScreen(vm: AppViewModel) {
                 if (option.minCents > 0) {
                     KeyValue(s.methodMinimum, money(option.minCents))
                 }
-                KeyValue(s.methodFee, feePercentText(option.feePercent))
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -1239,11 +1238,15 @@ fun WithdrawScreen(vm: AppViewModel) {
         // A config that carries no fee says nothing here, because an invented number is worse than
         // no number.
         val requestedCents = (amount.trim().toDoubleOrNull() ?: 0.0).times(100).roundToLong()
-        if (vm.withdrawFeeCents > 0 && requestedCents > 0) {
+        // The site's own fee: a flat charge per withdrawal, stated per method when it differs. The
+        // app shows it and the difference, and deducts nothing itself. No fee stated, no line.
+        val methodFeeCents = vm.config.payoutOption(method)?.feeCents ?: 0L
+        val feeCents = if (methodFeeCents > 0) methodFeeCents else vm.withdrawFeeCents
+        if (feeCents > 0 && requestedCents > 0) {
             Panel {
                 KeyValue(s.youRequest, money(requestedCents))
-                KeyValue(s.methodFee, money(vm.withdrawFeeCents))
-                KeyValue(s.youReceive, money((requestedCents - vm.withdrawFeeCents).coerceAtLeast(0)))
+                KeyValue(s.methodFee, money(feeCents))
+                KeyValue(s.youReceive, money((requestedCents - feeCents).coerceAtLeast(0)))
             }
             Spacer(Modifier.height(16.dp))
         }
