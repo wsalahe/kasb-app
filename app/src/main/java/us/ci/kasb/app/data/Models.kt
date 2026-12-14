@@ -240,7 +240,10 @@ data class ConfigResponse(
     val ok: Boolean = false,
     @SerialName("base_url") val baseUrl: String = "",
     @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
-    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
+    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 2000,
+    // The flat fee the site takes out of a withdrawal, in cents. Zero or absent means the site
+    // stated none, and the withdraw screen then shows no fee line rather than inventing a number.
+    @SerialName("withdraw_fee_cents") val withdrawFeeCents: Long = 0,
     @SerialName("min_account_age_days_withdraw") val minAccountAgeDays: Int = 0,
     @SerialName("withdraw_window") val withdrawWindow: WithdrawWindowDto? = null,
     // The site sends these as objects now: {"key","min_cents","fee_percent"}. Older payloads sent
