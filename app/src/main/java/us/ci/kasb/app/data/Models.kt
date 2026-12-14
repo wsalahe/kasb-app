@@ -373,6 +373,42 @@ data class SurveysResponse(
     val note: String = "",
 )
 
+// GET /api/v1/surveys?page=&per_page=. `items` is the paged list the site serves now: individual
+// surveys and, at the end, one row per wall the app can open. The legacy arrays below are still read
+// as a fallback for a payload that does not carry items yet.
+@Serializable
+data class SurveyListResponse(
+    val items: List<SurveyRowDto> = emptyList(),
+    val page: Int = 1,
+    @SerialName("per_page") val perPage: Int = 10,
+    val total: Int = 0,
+    @SerialName("has_more") val hasMore: Boolean = false,
+    @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
+)
+
+@Serializable
+data class SurveyRowDto(
+    // "survey" is one survey, "network" is a wall the app opens. A wall row is never mixed into the
+    // survey list: it sits at the bottom as its own labelled entry.
+    val type: String = "survey",
+    val id: String = "",
+    val title: String = "",
+    @SerialName("title_en") val titleEn: String = "",
+    val name: String = "",
+    @SerialName("name_en") val nameEn: String = "",
+    @SerialName("network_name") val networkName: String = "",
+    @SerialName("network_slug") val networkSlug: String = "",
+    // Absolute URL to the same asset the partners page uses, or null when the network has none. A
+    // null logo means the name is printed as text, never a placeholder box.
+    @SerialName("logo_url") val logoUrl: String? = null,
+    val points: Long? = null,
+    val minutes: Int? = null,
+    @SerialName("wall_url") val wallUrl: String = "",
+    val locked: Boolean = false,
+    val click: Boolean = false,
+    @SerialName("offer_id") val offerId: String = "",
+)
+
 @Serializable
 data class SurveyItemDto(
     val id: String = "",

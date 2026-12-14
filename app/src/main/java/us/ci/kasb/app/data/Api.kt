@@ -197,6 +197,12 @@ class Api(private val base: String, private val prefs: Prefs) {
         json.encodeToString(ClickRequest.serializer(), ClickRequest(offerId)), true
     ) { json.decodeFromString(ClickDto.serializer(), it) }
 
+    // One page of the surveys list: individual surveys and the wall rows, ten at a time.
+    suspend fun surveysPage(page: Int, perPage: Int): Res<SurveyListResponse> =
+        call("GET", "/surveys?page=" + page + "&per_page=" + perPage, null, true) {
+            json.decodeFromString(SurveyListResponse.serializer(), it)
+        }
+
     suspend fun wall(slug: String): Res<WallDto> = call("GET", "/offers/$slug", null, true) {
         json.decodeFromString(WallDto.serializer(), it)
     }

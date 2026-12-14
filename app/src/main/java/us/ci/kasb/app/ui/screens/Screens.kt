@@ -869,23 +869,19 @@ internal fun feePercentText(percent: Double): String {
     return number + "%"
 }
 
-// Surveys, on their own. The survey network's terms forbid mixing its surveys with other incentivised
-// offers and forbid altering how they look, so this screen shows survey entries and nothing else:
-// no filters, no other networks, no ad slot.
-//
-// The network publishes no per-survey feed, so `surveys` is normally empty and `networks` carries
-// the openable entries. A number appears only when the server stated one; null means no number at
-// all, never a zero and never a guess.
+// Surveys, on their own. The network's terms forbid mixing its surveys with other incentivised
+// offers, so this screen shows survey entries and nothing else: no filters, no other networks, no ad
+// slot. The list is paged ten at a time, each row carries the logo of the network that supplied it
+// when the site has one and its name as text when it does not, and the wall entries sit at the
+// bottom as rows of their own rather than being mixed in as surveys with no points.
 @Composable
 fun SurveysScreen(vm: AppViewModel) {
     val s = LocalStr.current
     val arabic = vm.lang.arabic
-    LaunchedEffect(Unit) { vm.loadSurveys() }
-    val payload = vm.surveys
-    val items = payload?.surveys.orEmpty()
-    val entries = payload?.networks.orEmpty()
-    val gate = payload?.gate
-    val locked = gate?.enabled == true && !gate.unlocked
+    LaunchedEffect(Unit) { if (vm.surveyRows.isEmpty()) vm.loadSurveys() }
+    val rows = vm.surveyRows
+    val surveys = rows.filter { it.type != "network" }
+    val walls = rows.filter { it.type == "network" }
     KasbScaffold(
         title = s.surveysTitle,
         onBack = { vm.back() },
@@ -895,57 +891,74 @@ fun SurveysScreen(vm: AppViewModel) {
         Text(s.surveysSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
         Spacer(Modifier.height(14.dp))
         Messages(vm)
-        payload?.lockNote?.text(arabic)?.takeIf { it.isNotBlank() }?.let { note ->
-            Panel(Modifier.padding(bottom = 12.dp)) {
-                Text(note, style = MaterialTheme.typography.bodyMedium, color = Kasb.Text)
+        if (rows.isEmpty()) {
+            Panel {
+                Text(
+                    if (vm.surveysLoading) s.loading else s.surveysEmpty,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Kasb.Muted,
+                )
+            }
+        } else {
+            surveys.forEach { row ->
+                SurveyListRow(row, arabic, s, vm.config.label("open", arabic, s.open)) { vm.openSurveyRow(row) }
+            }
+            if (vm.surveyHasMore) {
+                Spacer(Modifier.height(4.dp))
+                GhostButton(s.loadMore, { vm.loadMoreSurveys() })
+                Spacer(Modifier.height(10.dp))
+            }
+            // The walls last, each as its own labelled row: a wall is where the surveys of a network
+            // that publishes no per-survey feed actually run.
+            walls.forEach { row ->
+                SurveyListRow(row, arabic, s, vm.config.label("open", arabic, s.open)) { vm.openSurveyRow(row) }
             }
         }
-        if (payload == null) {
-            Panel { Text(s.loading, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
-        } else if (items.isEmpty() && entries.isEmpty()) {
-            Panel { Text(s.surveysEmpty, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted) }
-        } else {
-            items.forEach { item ->
-                val title = surveyName(item.name, item.nameEn, arabic, s)
-                val key = "item:" + item.id
-                SurveyCard(
-                    title = title,
-                    points = item.points,
-                    rewardCents = item.rewardCents,
-                    minutes = item.minutes,
-                    rating = item.rating,
-                    openLabel = vm.config.label("open", arabic, s.open),
-                    enabled = !locked,
-                    onOpen = {
-                        vm.openSurveyTile(
-                            key, item.slug, item.offerId, item.click, item.wallUrl, item.expiresAt,
-                        )
-                    },
-                    s = s,
-                    opening = vm.openingSurveyKey == key,
-                    openError = if (vm.surveyOpenErrorKey == key) s.errorFor(vm.surveyOpenErrorCode) else null,
+    }
+}
+
+// One row of the surveys list. The logo comes from the site as an absolute URL; a null logo prints
+// the network name as text, which is the same rule the site follows. A number is drawn only when the
+// server stated one.
+@Composable
+private fun SurveyListRow(
+    row: us.ci.kasb.app.data.SurveyRowDto,
+    arabic: Boolean,
+    s: Str,
+    openLabel: String,
+    onOpen: () -> Unit,
+) {
+    val title = surveyName(row.title.ifBlank { row.name }, row.titleEn.ifBlank { row.nameEn }, arabic, s)
+    val facts = listOfNotNull(
+        row.networkName.takeIf { it.isNotBlank() },
+        row.points?.let { pointsValue(it) + " " + s.pointsShort },
+        row.minutes?.takeIf { it > 0 }?.let { it.toString() + " " + s.minShort },
+    ).joinToString(" · ")
+    Panel(Modifier.padding(bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val logo = row.logoUrl
+            if (!logo.isNullOrBlank()) {
+                AsyncImage(
+                    model = logo,
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
                 )
+                Spacer(Modifier.width(12.dp))
             }
-            entries.forEach { entry ->
-                val title = surveyName(entry.name, entry.nameEn, arabic, s)
-                val key = "net:" + entry.slug
-                SurveyCard(
-                    title = title,
-                    points = entry.points,
-                    rewardCents = entry.rewardCents,
-                    minutes = entry.minutes,
-                    rating = entry.rating,
-                    openLabel = vm.config.label("open", arabic, s.open),
-                    enabled = entry.available && !entry.locked && !locked,
-                    onOpen = {
-                        vm.openSurveyTile(
-                            key, entry.slug, entry.offerId, entry.click, entry.wallUrl, entry.expiresAt,
-                        )
-                    },
-                    s = s,
-                    opening = vm.openingSurveyKey == key,
-                    openError = if (vm.surveyOpenErrorKey == key) s.errorFor(vm.surveyOpenErrorCode) else null,
-                )
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = Kasb.Text, fontWeight = FontWeight.Bold)
+                if (facts.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(facts, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            if (row.locked) {
+                Text(s.unavailable, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            } else {
+                TextButton(onClick = onOpen) {
+                    Text(openLabel, style = MaterialTheme.typography.bodyMedium, color = Kasb.Text, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

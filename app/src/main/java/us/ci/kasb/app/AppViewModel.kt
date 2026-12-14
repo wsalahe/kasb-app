@@ -133,7 +133,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // the hour, so this is refreshed at the moment of a tap rather than trusted from earlier.
     var surveys by mutableStateOf<SurveysResponse?>(null); private set
     var surveysLoading by mutableStateOf(false); private set
+    private val SURVEYS_PER_PAGE = 10
     var surveyWallUrl by mutableStateOf(""); private set
+    // The paged list the surveys screen draws: surveys first, then the wall rows at the end.
+    var surveyRows by mutableStateOf<List<us.ci.kasb.app.data.SurveyRowDto>>(emptyList()); private set
+    var surveyPage by mutableStateOf(0); private set
+    var surveyHasMore by mutableStateOf(false); private set
     // The card whose tap is in flight, and the failure that belongs to the card that was tapped.
     // A message at the top of a long list is a message nobody sees.
     var openingSurveyKey by mutableStateOf(""); private set
@@ -361,33 +366,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         loadSurveys()
     }
 
-    // The Surveys tile. The network's own wall when the site has published one, because that is
-    // where its surveys actually run and where a completion credits the account; the site's surveys
-    // page until then, so the tile behaves exactly as it did before.
-    //
-    // Every open gets a fresh transaction id, so the network can tell one opening from the next.
-    // In browser mode the wall goes to the system browser; in webview mode it is framed in the app
-    // and falls back to the browser if the network refuses to be framed.
-    fun openSurveysEntry() {
-        val link = config.surveyWall(
-            user?.id ?: 0L,
-            user?.username.orEmpty(),
-            java.util.UUID.randomUUID().toString(),
-        )
-        if (link == null) {
-            openSurveysPage()
-            return
-        }
-        if (link.mode == "browser") {
-            surveyWallUrl = ""
-            // The browser owns the wall from here. onForeground already refetches everything when
-            // the app comes back, so the balance is current without anything extra.
-            if (openExternally(link.url)) return
-        }
-        surveyWallUrl = link.url
-        go(Screen.SurveyWall)
-    }
-
     // A wall that will not be framed opens in the browser instead of leaving a broken page on
     // screen. True means the browser took it and the screen can close.
     fun openSurveyWallInBrowser(): Boolean {
@@ -535,79 +513,88 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         embedMissed = true
     }
 
+    // Page one of the list. Each page is ten rows, and the wall rows arrive last, so the screen can
+    // draw surveys in the list and the walls as their own entries below it.
     fun loadSurveys() {
-        // A preview shows the sample payload; the real call must not replace it mid-capture.
-        if (previewMode || !signedIn || surveysLoading) return
         surveysLoading = true
         viewModelScope.launch {
-            when (val res = api.surveys()) {
-                is Api.Res.Ok -> surveys = res.value
+            when (val res = api.surveysPage(1, SURVEYS_PER_PAGE)) {
+                is Api.Res.Ok -> {
+                    surveyRows = res.value.items
+                    surveyPage = 1
+                    surveyHasMore = res.value.hasMore
+                }
                 is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else error = res.code
             }
             surveysLoading = false
         }
     }
 
-    // One tap on a survey tile. Three cases, in this order: a tile that carries its own wall
-    // address opens it; a tile marked click asks the server for one and opens what comes back; a
-    // tile with neither says so on the card itself. The list is never re-fetched to look the tile up
-    // again - that is what used to make every tap fail silently.
-    fun openSurveyTile(
-        key: String,
-        slug: String,
-        offerId: String,
-        click: Boolean,
-        wallUrl: String,
-        expiresAt: Long,
-    ) {
-        error = null
-        surveyOpenErrorKey = ""
-        surveyOpenErrorCode = ""
-        val now = System.currentTimeMillis() / 1000
-        if (expiresAt in 1..now) {
-            failSurveyOpen(key, "offer_unavailable")
-            return
-        }
-        if (!click) {
-            if (wallUrl.startsWith("https://")) openSurveyUrl(key, wallUrl)
-            else failSurveyOpen(key, "offer_unavailable")
-            return
-        }
-        // A survey tile always carries its own offer_id. The slug is the network alias shared by
-        // every tile of that network, so asking with it would open the network, not the survey.
-        if (slug.isBlank() || offerId.isBlank()) {
-            failSurveyOpen(key, "offer_unavailable")
-            return
-        }
-        openingSurveyKey = key
+    fun loadMoreSurveys() {
+        if (surveysLoading || !surveyHasMore) return
+        val next = surveyPage + 1
+        surveysLoading = true
         viewModelScope.launch {
-            when (val res = api.offerClick(slug, offerId)) {
+            when (val res = api.surveysPage(next, SURVEYS_PER_PAGE)) {
                 is Api.Res.Ok -> {
-                    openingSurveyKey = ""
-                    val url = res.value.url
-                    if (url.startsWith("https://")) openSurveyUrl(key, url)
-                    else failSurveyOpen(key, "offer_unavailable")
+                    // Appending by id keeps a row from appearing twice if the list shifted between
+                    // pages, which a survey expiring mid-scroll would do.
+                    val known = surveyRows.map { it.type + ":" + it.id }.toSet()
+                    surveyRows = surveyRows + res.value.items.filter { it.type + ":" + it.id !in known }
+                    surveyPage = next
+                    surveyHasMore = res.value.hasMore
                 }
-                is Api.Res.Err -> {
-                    openingSurveyKey = ""
-                    // 409: the survey left the network's inventory between the list and the tap.
-                    when {
-                        res.status == 409 -> failSurveyOpen(key, "offer_unavailable")
-                        endsSession(res.code) -> endSession(res.code)
-                        else -> failSurveyOpen(key, res.code)
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else error = res.code
+            }
+            surveysLoading = false
+        }
+    }
+
+    // The tile opens the list, not the wall: the list is where a person sees what is on offer, and
+    // the wall is one row at the bottom of it.
+    fun openSurveysEntry() {
+        go(Screen.Surveys)
+        loadSurveys()
+    }
+
+    // A wall row, or any row that carries its own address, opens inside the app.
+    fun openSurveyRow(row: us.ci.kasb.app.data.SurveyRowDto) {
+        error = null
+        if (row.click && row.networkSlug.isNotBlank()) {
+            viewModelScope.launch {
+                when (val res = api.offerClick(row.networkSlug, row.offerId.ifBlank { row.id })) {
+                    is Api.Res.Ok -> {
+                        val url = res.value.url
+                        if (url.startsWith("https://")) {
+                            surveyWallUrl = url
+                            go(Screen.SurveyWall)
+                        } else error = "offer_unavailable"
                     }
+                    is Api.Res.Err ->
+                        if (endsSession(res.code)) endSession(res.code)
+                        else error = if (res.status == 409) "offer_unavailable" else res.code
                 }
             }
+            return
         }
-    }
-
-    private fun openSurveyUrl(key: String, url: String) {
-        if (!openExternally(url)) failSurveyOpen(key, "no_browser")
-    }
-
-    private fun failSurveyOpen(key: String, code: String) {
-        surveyOpenErrorKey = key
-        surveyOpenErrorCode = code
+        if (row.wallUrl.startsWith("https://")) {
+            surveyWallUrl = row.wallUrl
+            go(Screen.SurveyWall)
+            return
+        }
+        // A wall row with no address of its own is the network's wall, and the site's config names
+        // it. Same address, same one load.
+        val link = config.surveyWall(
+            user?.id ?: 0L,
+            user?.username.orEmpty(),
+            java.util.UUID.randomUUID().toString(),
+        )
+        if (link != null) {
+            surveyWallUrl = link.url
+            go(Screen.SurveyWall)
+        } else {
+            error = "offer_unavailable"
+        }
     }
 
     fun chooseSort(sort: String) {
