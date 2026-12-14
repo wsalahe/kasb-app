@@ -18,6 +18,7 @@ import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.LoginRequest
 import us.ci.kasb.app.data.NetworkDto
 import us.ci.kasb.app.data.ForgotRequest
+import us.ci.kasb.app.data.PartnerDto
 import us.ci.kasb.app.data.PasswordRequest
 import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.data.ReferralResponse
@@ -48,6 +49,9 @@ sealed class Screen {
     data class Verify(val email: String) : Screen()
     data object Dashboard : Screen()
     data object Offers : Screen()
+    // The networks Kasb carries, from the site's partners list. A screen of its own: the offers
+    // inventory answers what is open today, this answers who we work with.
+    data object Partners : Screen()
     // The survey network's terms keep its surveys away from every other incentivised offer, so they
     // get a screen of their own: survey cards, plainly, and nothing else on it.
     data object Surveys : Screen()
@@ -121,6 +125,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // the hour, so this is refreshed at the moment of a tap rather than trusted from earlier.
     var surveys by mutableStateOf<SurveysResponse?>(null); private set
     var surveysLoading by mutableStateOf(false); private set
+    var partners by mutableStateOf<List<PartnerDto>>(emptyList()); private set
+    var partnersLoading by mutableStateOf(false); private set
     var offersKinds by mutableStateOf<List<String>>(emptyList()); private set
     var offersDevices by mutableStateOf<List<String>>(emptyList()); private set
     // True only while the first load of account data is running, so a screen can tell "nothing
@@ -299,6 +305,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openOffers() {
         go(Screen.Offers)
+    }
+
+    fun openPartners() {
+        go(Screen.Partners)
+        loadPartners()
+    }
+
+    // One card per network, opened the same way an offer card opens: the network's own page inside
+    // the app, or the phone's browser when the network cannot run in a frame.
+    fun openPartner(partner: PartnerDto) {
+        openWall(partner.slug, partner.name, partner.external, partner.wallUrl)
+    }
+
+    fun loadPartners() {
+        // A preview shows the sample list; it must not be replaced by whatever the real call says.
+        if (previewMode || !signedIn || partnersLoading) return
+        partnersLoading = true
+        viewModelScope.launch {
+            when (val res = api.partners()) {
+                is Api.Res.Ok -> partners = res.value
+                is Api.Res.Err -> when {
+                    endsSession(res.code) -> endSession(res.code)
+                    else -> error = res.code
+                }
+            }
+            partnersLoading = false
+        }
     }
 
     fun openSurveys() {
@@ -1055,6 +1088,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         embedPage = page
         applyPreviewState(Screen.Embed(page))
         embedUrl = embedBase(page, arabic)
+    }
+
+    // Debug builds only: the partners screen with the list the site serves today.
+    fun previewPartners() {
+        if (!BuildConfig.DEBUG) return
+        partners = listOf(
+            us.ci.kasb.app.data.PartnerDto(slug = "moonetix", name = "Moonetix", kind = "offers"),
+        )
+        applyPreviewState(Screen.Partners)
     }
 
     // Debug builds only: lets the screenshot harness show the games tab with nothing in it.

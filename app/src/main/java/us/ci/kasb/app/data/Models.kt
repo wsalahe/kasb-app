@@ -126,6 +126,23 @@ data class OffersResponse(
 )
 
 @Serializable
+// One network Kasb actually carries, as the site's own partners page lists it. Only the fields the
+// app draws are named; anything else the server sends is ignored.
+data class PartnerDto(
+    val slug: String = "",
+    val name: String = "",
+    val kind: String = "",
+    @SerialName("wall_url") val wallUrl: String = "",
+    val external: Boolean = false,
+    @SerialName("icon_url") val iconUrl: String = "",
+)
+
+@Serializable
+data class PartnersResponse(
+    val partners: List<PartnerDto> = emptyList(),
+)
+
+@Serializable
 data class WallDto(
     val slug: String = "",
     val name: String = "",

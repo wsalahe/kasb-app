@@ -75,7 +75,12 @@ data class Str(
     val close: String = "Close",
     val loading: String = "Loading",
     val offersTitle: String = "Partners",
-    val offersSub: String = "The networks Kasb works with. Each one opens its own page inside the app.",
+    val offersSub: String = "The networks Kasb works with. Each one opens its own page inside the app."
+    // The site's own words for its partners page, so the app and the page cannot drift.
+    val partnersTitle: String = "Partners"
+    val partnersSub: String = "The networks that have approved Kasb and actually pay out. This list updates itself as each new network goes live."
+    val partnersEmpty: String = "No network is live right now. Check back soon."
+    val partnersOffersTag: String = "Offers",
     val surveysTitle: String = "Surveys",
     val surveysSub: String = "Survey walls from research networks. Answer inside the network's page and your reward is credited by the network.",
     val surveysTileSub: String = "Survey offers, inside the app.",
@@ -291,6 +296,10 @@ val StrAr = Str(
     loading = "جاري التحميل",
     offersTitle = "الشركاء",
     offersSub = "الشبكات اللي كسب بيشتغل معاها. كل واحدة بتفتح صفحتها جوه التطبيق.",
+    partnersTitle = "الشركاء",
+    partnersSub = "الشبكات اللي اتقبلت كسب وبتدفع فعلًا. القائمة بتتحدّث لوحدها مع كل شبكة جديدة.",
+    partnersEmpty = "مفيش شبكة متاحة دلوقتي. جرّب تاني بعدين.",
+    partnersOffersTag = "عروض",
     surveysTitle = "الاستبيانات",
     surveysSub = "استبيانات من شبكات الأبحاث. جاوب جوه صفحة الشبكة والمكافأة بتتضاف من الشبكة نفسها.",
     surveysTileSub = "عروض استبيانات، جوه التطبيق.",

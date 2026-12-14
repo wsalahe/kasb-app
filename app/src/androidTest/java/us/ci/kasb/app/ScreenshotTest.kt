@@ -57,6 +57,7 @@ import us.ci.kasb.app.ui.screens.LedgerScreen
 import us.ci.kasb.app.ui.screens.LoginScreen
 import us.ci.kasb.app.ui.screens.OnboardingScreen
 import us.ci.kasb.app.ui.screens.OffersScreen
+import us.ci.kasb.app.ui.screens.PartnersScreen
 import us.ci.kasb.app.ui.screens.ProfileScreen
 import us.ci.kasb.app.ui.screens.ReferralScreen
 import us.ci.kasb.app.ui.screens.SettingsScreen
@@ -160,6 +161,22 @@ class ScreenshotTest {
         model.applyPreviewState()
         render { OffersScreen(model) }
         capture("07_offers")
+    }
+
+    @Test
+    fun partners() {
+        val model = vm()
+        model.previewPartners()
+        render { PartnersScreen(model) }
+        capture("41_partners")
+    }
+
+    @Test
+    fun partnersArabic() {
+        val model = vm()
+        model.previewPartners()
+        render(arabic = true) { PartnersScreen(model) }
+        capture("42_partners_ar")
     }
 
     @Test

@@ -2,6 +2,7 @@ package us.ci.kasb.app.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -173,6 +174,18 @@ class Api(private val base: String, private val prefs: Prefs) {
 
     // A one-time web session for the games page the app shows inside itself. The code is what the
     // page trades for a cookie, so the app's own token never appears in a URL or in the page.
+    // The networks Kasb actually carries, from the site's own partners list. It is not the offers
+    // inventory: a network with nothing open today still belongs on this list. The site answers
+    // either with a bare array or with the array inside an object, so both are read here.
+    suspend fun partners(): Res<List<PartnerDto>> = call("GET", "/partners", null, true) { body ->
+        val text = body.trim()
+        if (text.startsWith("[")) {
+            json.decodeFromString(ListSerializer(PartnerDto.serializer()), text)
+        } else {
+            json.decodeFromString(PartnersResponse.serializer(), text).partners
+        }
+    }
+
     suspend fun webSession(): Res<WebSessionDto> = call("POST", "/web-session", "{}", true) {
         json.decodeFromString(WebSessionDto.serializer(), it)
     }

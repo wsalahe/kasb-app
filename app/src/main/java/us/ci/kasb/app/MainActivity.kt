@@ -30,6 +30,7 @@ import us.ci.kasb.app.ui.screens.EmbedScreen
 import us.ci.kasb.app.ui.screens.LedgerScreen
 import us.ci.kasb.app.ui.screens.LoginScreen
 import us.ci.kasb.app.ui.screens.OffersScreen
+import us.ci.kasb.app.ui.screens.PartnersScreen
 import us.ci.kasb.app.ui.screens.OnboardingScreen
 import us.ci.kasb.app.ui.screens.ProfileScreen
 import us.ci.kasb.app.ui.screens.ReferralScreen
@@ -159,6 +160,7 @@ fun KasbApp(vm: AppViewModel) {
             is Screen.Verify -> VerifyScreen(vm, current.email)
             is Screen.Dashboard -> DashboardScreen(vm)
             is Screen.Offers -> OffersScreen(vm)
+            is Screen.Partners -> PartnersScreen(vm)
             is Screen.Surveys -> SurveysScreen(vm)
             is Screen.Embed -> EmbedScreen(vm, current.page)
             is Screen.Wall -> WallScreen(vm, current.slug, current.title)

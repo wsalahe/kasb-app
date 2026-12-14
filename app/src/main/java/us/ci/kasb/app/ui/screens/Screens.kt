@@ -370,7 +370,7 @@ fun DashboardScreen(vm: AppViewModel) {
             KeyValue(s.minWithdrawal, money(vm.minWithdrawCents))
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth()) {
-                PrimaryButton(s.offers, { vm.openOffers() }, Modifier.weight(1f))
+                PrimaryButton(s.offers, { vm.openPartners() }, Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
                 GhostButton(s.withdraw, { vm.go(Screen.Withdraw) }, Modifier.weight(1f))
             }
@@ -562,6 +562,84 @@ private fun NoticePanel(text: String, level: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = if (level == "warn") Kasb.Warn else Kasb.Text,
         )
+    }
+}
+
+// The networks Kasb actually carries: one card per network, straight from the site's partners
+// list. It is not the offers inventory, and it never fills itself from it: a network with nothing
+// open today still belongs here, and a network we do not carry never appears.
+@Composable
+fun PartnersScreen(vm: AppViewModel) {
+    val s = LocalStr.current
+    LaunchedEffect(Unit) { vm.loadPartners() }
+    val list = vm.partners
+    KasbScaffold(
+        title = s.partnersTitle,
+        onBack = { vm.back() },
+        onRefresh = { vm.loadPartners() },
+        refreshing = vm.partnersLoading,
+    ) {
+        Text(s.partnersSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+        Spacer(Modifier.height(14.dp))
+        Messages(vm)
+        if (list.isEmpty()) {
+            Panel {
+                Text(
+                    if (vm.partnersLoading) s.loading else s.partnersEmpty,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Kasb.Muted,
+                )
+            }
+        } else {
+            list.forEach { partner ->
+                PartnerCard(
+                    name = partner.name.trim(),
+                    tag = partnerTag(partner.kind, s),
+                    letter = partner.name.trim().take(1).uppercase(),
+                ) { vm.openPartner(partner) }
+            }
+        }
+    }
+}
+
+// What a partner is to us, in the app's language. The server's kind words are machine words, so
+// anything the app does not know is shown as a plain offer.
+internal fun partnerTag(kind: String, s: Str): String = when (kind) {
+    "offers", "offer", "offerwall" -> s.partnersOffersTag
+    else -> kindLabel(kind, s)
+}
+
+@Composable
+private fun PartnerCard(name: String, tag: String, letter: String, onOpen: () -> Unit) {
+    Panel(
+        Modifier
+            .padding(bottom = 12.dp)
+            .testTag("partner-" + name)
+            .clickable(onClick = onOpen),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Kasb.Card2),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    letter,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Kasb.Text,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                if (tag.isNotBlank()) {
+                    Text(tag, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                }
+            }
+        }
     }
 }
 
@@ -1079,7 +1157,7 @@ fun WithdrawScreen(vm: AppViewModel) {
                     Spacer(Modifier.height(6.dp))
                     Text(s.withdrawLockedBody, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
                     Spacer(Modifier.height(12.dp))
-                    PrimaryButton(s.offers, { vm.go(Screen.Offers) })
+                    PrimaryButton(s.offers, { vm.openPartners() })
                 }
             }
             SectionTitle(s.myRequests)
