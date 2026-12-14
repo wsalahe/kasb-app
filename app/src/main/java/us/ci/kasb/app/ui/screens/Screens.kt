@@ -874,6 +874,7 @@ fun SurveysScreen(vm: AppViewModel) {
         } else {
             items.forEach { item ->
                 val title = surveyName(item.name, item.nameEn, arabic, s)
+                val key = "item:" + item.id
                 SurveyCard(
                     title = title,
                     points = item.points,
@@ -882,12 +883,19 @@ fun SurveysScreen(vm: AppViewModel) {
                     rating = item.rating,
                     openLabel = vm.config.label("open", arabic, s.open),
                     enabled = !locked,
-                    onOpen = { vm.openSurveyWall(item.id, title) },
+                    onOpen = {
+                        vm.openSurveyTile(
+                            key, item.slug, item.offerId, item.click, item.wallUrl, item.expiresAt,
+                        )
+                    },
                     s = s,
+                    opening = vm.openingSurveyKey == key,
+                    openError = if (vm.surveyOpenErrorKey == key) s.errorFor(vm.surveyOpenErrorCode) else null,
                 )
             }
             entries.forEach { entry ->
                 val title = surveyName(entry.name, entry.nameEn, arabic, s)
+                val key = "net:" + entry.slug
                 SurveyCard(
                     title = title,
                     points = entry.points,
@@ -896,8 +904,14 @@ fun SurveysScreen(vm: AppViewModel) {
                     rating = entry.rating,
                     openLabel = vm.config.label("open", arabic, s.open),
                     enabled = entry.available && !entry.locked && !locked,
-                    onOpen = { vm.openSurveyWall(entry.slug, title) },
+                    onOpen = {
+                        vm.openSurveyTile(
+                            key, entry.slug, entry.offerId, entry.click, entry.wallUrl, entry.expiresAt,
+                        )
+                    },
                     s = s,
+                    opening = vm.openingSurveyKey == key,
+                    openError = if (vm.surveyOpenErrorKey == key) s.errorFor(vm.surveyOpenErrorCode) else null,
                 )
             }
         }
@@ -922,6 +936,8 @@ private fun SurveyCard(
     enabled: Boolean,
     onOpen: () -> Unit,
     s: Str,
+    opening: Boolean = false,
+    openError: String? = null,
 ) {
     Panel(Modifier.padding(bottom = 12.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
@@ -943,9 +959,15 @@ private fun SurveyCard(
         }
         Spacer(Modifier.height(10.dp))
         if (enabled) {
-            PrimaryButton(openLabel, onOpen)
+            PrimaryButton(openLabel, onOpen, busy = opening)
         } else {
             Text(s.unavailable, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+        }
+        // The failure belongs to this card, not to a banner at the top of a list the user has
+        // scrolled past.
+        if (openError != null) {
+            Spacer(Modifier.height(8.dp))
+            ErrorNote(openError)
         }
     }
 }

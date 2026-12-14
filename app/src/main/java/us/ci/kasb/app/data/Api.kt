@@ -190,6 +190,13 @@ class Api(private val base: String, private val prefs: Prefs) {
         json.decodeFromString(WebSessionDto.serializer(), it)
     }
 
+    // A survey marked click=true hands back its wall address per tap, for this user, and it is
+    // short lived. Nothing about the address is rebuilt in the app.
+    suspend fun offerClick(slug: String, offerId: String): Res<ClickDto> = call(
+        "POST", "/offers/" + slug + "/click",
+        json.encodeToString(ClickRequest.serializer(), ClickRequest(offerId)), true
+    ) { json.decodeFromString(ClickDto.serializer(), it) }
+
     suspend fun wall(slug: String): Res<WallDto> = call("GET", "/offers/$slug", null, true) {
         json.decodeFromString(WallDto.serializer(), it)
     }

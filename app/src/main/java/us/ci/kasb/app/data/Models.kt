@@ -384,6 +384,24 @@ data class SurveyItemDto(
     val rating: Double? = null,
     @SerialName("wall_url") val wallUrl: String = "",
     @SerialName("expires_at") val expiresAt: Long = 0,
+    // A survey that cannot carry its own wall address asks for one per tap, and needs these three
+    // to do it. Older payloads send none of them and the card simply has no click path.
+    val slug: String = "",
+    @SerialName("offer_id") val offerId: String = "",
+    val click: Boolean = false,
+)
+
+// POST /api/v1/offers/<slug>/click: the tap that turns a survey into a wall address for this user.
+@Serializable
+data class ClickRequest(
+    @SerialName("offer_id") val offerId: String = "",
+)
+
+@Serializable
+data class ClickDto(
+    val slug: String = "",
+    val url: String = "",
+    val offer: String = "",
 )
 
 @Serializable
@@ -398,6 +416,8 @@ data class SurveyNetworkDto(
     @SerialName("offer_name") val offerName: String = "",
     @SerialName("wall_url") val wallUrl: String = "",
     @SerialName("expires_at") val expiresAt: Long = 0,
+    // The offer this tile opens, and whether opening it is a click away. Both come from the server.
+    @SerialName("offer_id") val offerId: String = "",
     val points: Long? = null,
     @SerialName("reward_cents") val rewardCents: Long? = null,
     val minutes: Int? = null,

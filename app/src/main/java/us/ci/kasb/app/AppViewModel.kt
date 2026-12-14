@@ -131,6 +131,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // the hour, so this is refreshed at the moment of a tap rather than trusted from earlier.
     var surveys by mutableStateOf<SurveysResponse?>(null); private set
     var surveysLoading by mutableStateOf(false); private set
+    // The card whose tap is in flight, and the failure that belongs to the card that was tapped.
+    // A message at the top of a long list is a message nobody sees.
+    var openingSurveyKey by mutableStateOf(""); private set
+    var surveyOpenErrorKey by mutableStateOf(""); private set
+    var surveyOpenErrorCode by mutableStateOf(""); private set
     var partnersPage by mutableStateOf<PartnersResponse?>(null); private set
     var partnersLoading by mutableStateOf(false); private set
     var offersKinds by mutableStateOf<List<String>>(emptyList()); private set
@@ -492,37 +497,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // A survey tap always asks for a fresh payload first: the stored link may already be past its
-    // expiry, and a stale one comes back 410. Only an https link the server just sent is opened.
-    fun openSurveyWall(slug: String, title: String) {
+    // One tap on a survey tile. Three cases, in this order: a tile that carries its own wall
+    // address opens it; a tile marked click asks the server for one and opens what comes back; a
+    // tile with neither says so on the card itself. The list is never re-fetched to look the tile up
+    // again - that is what used to make every tap fail silently.
+    fun openSurveyTile(
+        key: String,
+        slug: String,
+        offerId: String,
+        click: Boolean,
+        wallUrl: String,
+        expiresAt: Long,
+    ) {
         error = null
+        surveyOpenErrorKey = ""
+        surveyOpenErrorCode = ""
+        val now = System.currentTimeMillis() / 1000
+        if (expiresAt in 1..now) {
+            failSurveyOpen(key, "offer_unavailable")
+            return
+        }
+        if (!click) {
+            if (wallUrl.startsWith("https://")) openSurveyUrl(key, wallUrl)
+            else failSurveyOpen(key, "offer_unavailable")
+            return
+        }
+        if (slug.isBlank()) {
+            failSurveyOpen(key, "offer_unavailable")
+            return
+        }
+        openingSurveyKey = key
         viewModelScope.launch {
-            val fresh = when (val res = api.surveys()) {
-                is Api.Res.Ok -> res.value
+            when (val res = api.offerClick(slug, offerId.ifBlank { slug })) {
+                is Api.Res.Ok -> {
+                    openingSurveyKey = ""
+                    val url = res.value.url
+                    if (url.startsWith("https://")) openSurveyUrl(key, url)
+                    else failSurveyOpen(key, "offer_unavailable")
+                }
                 is Api.Res.Err -> {
-                    if (endsSession(res.code)) endSession(res.code) else error = res.code
-                    return@launch
+                    openingSurveyKey = ""
+                    if (endsSession(res.code)) endSession(res.code) else failSurveyOpen(key, res.code)
                 }
             }
-            surveys = fresh
-            val entry = fresh.networks.firstOrNull { it.slug == slug }
-            val now = System.currentTimeMillis() / 1000
-            val url = entry?.wallUrl.orEmpty()
-            if (entry == null || url.isBlank()) {
-                error = "offer_unavailable"
-                return@launch
-            }
-            if (entry.expiresAt in 1..now) {
-                // The server handed back a link that has already expired. Say so rather than open it.
-                error = "offer_unavailable"
-                return@launch
-            }
-            if (!url.startsWith("https://")) {
-                error = "offer_unavailable"
-                return@launch
-            }
-            if (!openExternally(url)) error = "no_browser"
         }
+    }
+
+    private fun openSurveyUrl(key: String, url: String) {
+        if (!openExternally(url)) failSurveyOpen(key, "no_browser")
+    }
+
+    private fun failSurveyOpen(key: String, code: String) {
+        surveyOpenErrorKey = key
+        surveyOpenErrorCode = code
     }
 
     fun chooseSort(sort: String) {
