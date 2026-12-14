@@ -80,9 +80,11 @@ class ScreenshotTest {
     private fun vm(): AppViewModel =
         AppViewModel(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application)
 
-    private fun capture(name: String) {
-        rule.waitForIdle()
-        Thread.sleep(350)
+    // A live WebView keeps the test framework busy for as long as it is loading, so a capture of
+    // one has to skip the idle wait and take the frame after a fixed pause instead.
+    private fun capture(name: String, wait: Boolean = true, pauseMs: Long = 350) {
+        if (wait) rule.waitForIdle()
+        Thread.sleep(pauseMs)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val bitmap: Bitmap = instrumentation.uiAutomation.takeScreenshot()
         val context = instrumentation.targetContext
@@ -364,8 +366,7 @@ class ScreenshotTest {
         val model = vm()
         model.previewSurveyWall()
         render { SurveyWallScreen(model) }
-        Thread.sleep(7000)
-        capture("58_survey_wall")
+        capture("58_survey_wall", wait = false, pauseMs = 8000)
     }
 
     // The address is built from the site's key, our account's id and a fresh transaction id on every
