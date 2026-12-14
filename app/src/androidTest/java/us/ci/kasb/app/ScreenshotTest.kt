@@ -861,9 +861,13 @@ class ScreenshotTest {
         assertEquals(UpdateGate.Ready, UpdatePolicy.decide(required.versionCode, required))
         // A check that could not be made never locks a working install out.
         assertEquals(UpdateGate.Unavailable, UpdatePolicy.decide(installed, null))
-        // A payload naming any download other than our own domain is rejected outright.
-        assertEquals(null, UpdatePolicy.validate(required.copy(downloadUrl = "https://github.com/wsalahe/kasb-app/releases/download/v1.3.0/app-release.apk")))
+        // Three hosts are ours and nothing else is: the site URL every earlier build was pinned to
+        // and which now redirects, the release asset, and the host that redirect lands on.
+        assertTrue(UpdatePolicy.validate(required.copy(downloadUrl = "https://github.com/wsalahe/kasb-app/releases/download/v1.3.0/kasb-1.3.0.apk")) != null)
+        assertTrue(UpdatePolicy.validate(required.copy(downloadUrl = "https://objects.githubusercontent.com/github-production-release-asset-2e65be/123/456")) != null)
         assertEquals(null, UpdatePolicy.validate(required.copy(downloadUrl = "https://api.github.com/repos/wsalahe/kasb-app/releases/latest")))
+        assertEquals(null, UpdatePolicy.validate(required.copy(downloadUrl = "https://github.com/someone-else/kasb-app/releases/download/v1.3.0/kasb-1.3.0.apk")))
+        assertEquals(null, UpdatePolicy.validate(required.copy(downloadUrl = "http://kasb.us.ci/download/apk")))
         assertTrue(UpdatePolicy.APK_URL == "https://kasb.us.ci/download/apk")
         assertTrue(BuildConfig.API_BASE.startsWith("https://kasb.us.ci/"))
         render {

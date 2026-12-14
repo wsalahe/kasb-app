@@ -30,7 +30,6 @@ internal enum class InstallResult { Started, NeedsPermission, Failed }
 // not install anything silently: this produces a ready file plus one tap, and the first time the
 // system also asks for permission to install from Kasb.
 internal object UpdateInstaller {
-    private const val HOST_PREFIX = "https://kasb.us.ci/"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -48,7 +47,7 @@ internal object UpdateInstaller {
     ): UpdateDownload = withContext(Dispatchers.IO) {
         // No updater in this build: nothing is fetched and nothing is installed.
         if (!BuildConfig.UPDATER) return@withContext UpdateDownload.Failed("disabled")
-        if (!url.startsWith(HOST_PREFIX)) return@withContext UpdateDownload.Failed("bad_url")
+        if (!UpdatePolicy.allowedDownload(url)) return@withContext UpdateDownload.Failed("bad_url")
         val dir = File(context.cacheDir, "updates")
         runCatching {
             dir.mkdirs()
@@ -161,8 +160,8 @@ internal object UpdateInstaller {
         }
     }
 
-    fun openDownloadPage(context: Context): Boolean = if (!BuildConfig.UPDATER) false else try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdatePolicy.APK_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    fun openDownloadPage(context: Context, url: String): Boolean = if (!BuildConfig.UPDATER) false else try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (e: Exception) {
         false

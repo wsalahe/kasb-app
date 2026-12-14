@@ -104,7 +104,9 @@ internal fun RequiredUpdateScreen(gate: UpdateGate, onRetry: () -> Unit) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        GhostButton(s.updateOpenBrowser, { noBrowser = !UpdateInstaller.openDownloadPage(context) })
+        GhostButton(s.updateOpenBrowser, {
+            noBrowser = !UpdateInstaller.openDownloadPage(context, required?.url ?: UpdatePolicy.APK_URL)
+        })
         if (noBrowser) {
             Spacer(Modifier.height(12.dp))
             ErrorNote(s.updateBrowserMissing)

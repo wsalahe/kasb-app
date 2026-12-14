@@ -14,10 +14,17 @@ internal object UpdatePolicy {
     // the screen never has to re-derive it.
     data class Optional(val version: String, val notes: String?, val size: Long, val url: String)
 
-    // The only place a build may come from. A payload that names any other URL is rejected, and
-    // the downloader refuses anything that is not on this host.
+    // Where a build may come from. The site URL is what every build up to 1.2.47 was pinned to and
+    // it now answers a redirect, so it stays for one release cycle; the GitHub release asset and the
+    // host it redirects to are where the file actually lives since Google flagged the site domain
+    // for serving an APK. A payload naming anything else is rejected, and so is a download.
     const val APK_URL = "https://kasb.us.ci/download/apk"
+    private const val RELEASE_PREFIX = "https://github.com/wsalahe/kasb-app/releases/download/"
+    private const val ASSET_PREFIX = "https://objects.githubusercontent.com/"
     const val MAX_APK_BYTES = 26_214_400L
+
+    fun allowedDownload(url: String): Boolean =
+        url == APK_URL || url.startsWith(RELEASE_PREFIX) || url.startsWith(ASSET_PREFIX)
 
     // How long a validated answer stays usable when the endpoint cannot be reached. Every
     // foreground replaces it with a fresh one; until then a known floor still blocks.
@@ -32,7 +39,7 @@ internal object UpdatePolicy {
 
     fun validate(info: AppVersionDto): AppVersionDto? = info.takeIf {
         it.versionCode > 0 && versionCode(it.versionName) == it.versionCode &&
-            it.minVersionCode in 0..it.versionCode && it.downloadUrl == APK_URL &&
+            it.minVersionCode in 0..it.versionCode && allowedDownload(it.downloadUrl) &&
             it.size in 1..MAX_APK_BYTES
     }
 
@@ -50,7 +57,7 @@ internal object UpdatePolicy {
 
     fun decide(installed: Int, info: AppVersionDto?): UpdateGate = when {
         info == null -> UpdateGate.Unavailable
-        installed < info.minVersionCode -> UpdateGate.Required(info.versionName, APK_URL, info.size)
+        installed < info.minVersionCode -> UpdateGate.Required(info.versionName, info.downloadUrl, info.size)
         else -> UpdateGate.Ready
     }
 }
