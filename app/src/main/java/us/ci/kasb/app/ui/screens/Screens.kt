@@ -1022,7 +1022,8 @@ fun WithdrawScreen(vm: AppViewModel) {
             if (vm.lang.arabic) "الطلبات بتتفتح يوم " + it.nextLabel
             else "Requests open on " + it.nextLabel
         }
-        val refusedOutsideWindow = vm.error in setOf("window_closed", "withdraw_window_closed", "outside_window")
+        // The site answers 400 with this one code when a request falls outside the window.
+        val refusedOutsideWindow = vm.error == "withdraw_window_closed"
         if (refusedOutsideWindow && windowWords != null) {
             ErrorNote(windowWords)
         } else {
