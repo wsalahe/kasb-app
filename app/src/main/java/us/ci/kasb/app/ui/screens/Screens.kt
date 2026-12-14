@@ -732,7 +732,7 @@ internal fun feePercentText(percent: Double): String {
     return number + "%"
 }
 
-// Surveys, on their own. TheoremReach's terms forbid mixing their surveys with other incentivised
+// Surveys, on their own. The survey network's terms forbid mixing its surveys with other incentivised
 // offers and forbid altering how they look, so this screen shows survey entries and nothing else:
 // no filters, no other networks, no ad slot.
 //

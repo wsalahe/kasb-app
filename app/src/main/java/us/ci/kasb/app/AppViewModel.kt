@@ -48,7 +48,7 @@ sealed class Screen {
     data class Verify(val email: String) : Screen()
     data object Dashboard : Screen()
     data object Offers : Screen()
-    // TheoremReach's terms keep their surveys away from every other incentivised offer, so they
+    // The survey network's terms keep its surveys away from every other incentivised offer, so they
     // get a screen of their own: survey cards, plainly, and nothing else on it.
     data object Surveys : Screen()
     // A page from the site, shown inside the app on a session the server mints for each open.
@@ -1096,7 +1096,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     filter = us.ci.kasb.app.data.TabFilter(includeKinds = listOf("surveys")),
                     label = us.ci.kasb.app.data.Localized("Surveys", "استبيانات"),
                     title = us.ci.kasb.app.data.Localized("Surveys", "استبيانات"),
-                    subtitle = us.ci.kasb.app.data.Localized("Paid surveys from TheoremReach. Finish one and the points land in your balance.", "استبيانات مدفوعة من TheoremReach. لما تخلص واحد، النقاط توصل رصيدك."),
+                    subtitle = us.ci.kasb.app.data.Localized("Paid surveys. Finish one and the points land in your balance.", "استبيانات مدفوعة. لما تخلص واحد، النقاط تنزل في رصيدك."),
                     empty = us.ci.kasb.app.data.Localized("No survey is open right now. Check back soon.", "مفيش استبيان متاح دلوقتي. جرّب تاني بعدين."),
                 ),
             ),
