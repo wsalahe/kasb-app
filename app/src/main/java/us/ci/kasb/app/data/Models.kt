@@ -126,19 +126,33 @@ data class OffersResponse(
 )
 
 @Serializable
-// One network Kasb actually carries, as the site's own partners page lists it. Only the fields the
-// app draws are named; anything else the server sends is ignored.
+// One network Kasb actually carries, exactly as the site's partners endpoint lists it. The site
+// sends the words for the line under the name, the letter to fall back to, the logo and the wall
+// address; the app prints what it is given and never builds any of it from the slug.
 data class PartnerDto(
     val slug: String = "",
     val name: String = "",
     val kind: String = "",
+    val initial: String = "",
+    @SerialName("kind_label") @Serializable(with = FlexTextSerializer::class) val kindLabel: Localized = Localized(),
+    @Serializable(with = FlexTextSerializer::class) val description: Localized = Localized(),
+    @SerialName("logo_url") val logoUrl: String = "",
     @SerialName("wall_url") val wallUrl: String = "",
-    val external: Boolean = false,
-    @SerialName("icon_url") val iconUrl: String = "",
+    // False means there is nothing to open: the card is drawn, the tap does nothing.
+    val available: Boolean = false,
+)
+
+@Serializable
+data class PartnersPage(
+    @Serializable(with = FlexTextSerializer::class) val title: Localized = Localized(),
+    @Serializable(with = FlexTextSerializer::class) val subtitle: Localized = Localized(),
 )
 
 @Serializable
 data class PartnersResponse(
+    val ok: Boolean = true,
+    val page: PartnersPage = PartnersPage(),
+    val count: Int = 0,
     val partners: List<PartnerDto> = emptyList(),
 )
 

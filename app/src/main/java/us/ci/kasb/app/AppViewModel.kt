@@ -19,6 +19,7 @@ import us.ci.kasb.app.data.LoginRequest
 import us.ci.kasb.app.data.NetworkDto
 import us.ci.kasb.app.data.ForgotRequest
 import us.ci.kasb.app.data.PartnerDto
+import us.ci.kasb.app.data.PartnersResponse
 import us.ci.kasb.app.data.PasswordRequest
 import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.data.ReferralResponse
@@ -125,7 +126,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // the hour, so this is refreshed at the moment of a tap rather than trusted from earlier.
     var surveys by mutableStateOf<SurveysResponse?>(null); private set
     var surveysLoading by mutableStateOf(false); private set
-    var partners by mutableStateOf<List<PartnerDto>>(emptyList()); private set
+    var partnersPage by mutableStateOf<PartnersResponse?>(null); private set
     var partnersLoading by mutableStateOf(false); private set
     var offersKinds by mutableStateOf<List<String>>(emptyList()); private set
     var offersDevices by mutableStateOf<List<String>>(emptyList()); private set
@@ -312,10 +313,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         loadPartners()
     }
 
-    // One card per network, opened the same way an offer card opens: the network's own page inside
-    // the app, or the phone's browser when the network cannot run in a frame.
+    // The network's own page, inside the app, at the address the partners list handed us. That
+    // address is signed for this user and expires within the hour, so it is opened exactly as it
+    // came and never rebuilt from the slug.
     fun openPartner(partner: PartnerDto) {
-        openWall(partner.slug, partner.name, partner.external, partner.wallUrl)
+        error = null
+        if (!partner.available || !partner.wallUrl.startsWith("https://")) {
+            error = "offer_unavailable"
+            return
+        }
+        wallUrl = partner.wallUrl
+        screen = Screen.Wall(partner.slug, partner.name)
     }
 
     fun loadPartners() {
@@ -324,7 +332,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         partnersLoading = true
         viewModelScope.launch {
             when (val res = api.partners()) {
-                is Api.Res.Ok -> partners = res.value
+                is Api.Res.Ok -> partnersPage = res.value
                 is Api.Res.Err -> when {
                     endsSession(res.code) -> endSession(res.code)
                     else -> error = res.code
@@ -1093,8 +1101,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Debug builds only: the partners screen with the list the site serves today.
     fun previewPartners() {
         if (!BuildConfig.DEBUG) return
-        partners = listOf(
-            us.ci.kasb.app.data.PartnerDto(slug = "moonetix", name = "Moonetix", kind = "offers"),
+        partnersPage = us.ci.kasb.app.data.PartnersResponse(
+            page = us.ci.kasb.app.data.PartnersPage(
+                title = us.ci.kasb.app.data.Localized("Partners", "الشركاء"),
+                subtitle = us.ci.kasb.app.data.Localized(
+                    "The networks that have approved Kasb and actually pay out. This list updates itself as each new network goes live.",
+                    "الشبكات اللي اتقبلت كسب وبتدفع فعلًا. القائمة بتتحدّث لوحدها مع كل شبكة جديدة.",
+                ),
+            ),
+            count = 1,
+            partners = listOf(
+                us.ci.kasb.app.data.PartnerDto(
+                    slug = "moonetix",
+                    name = "Moonetix",
+                    kind = "offerwall",
+                    initial = "M",
+                    kindLabel = us.ci.kasb.app.data.Localized("Offers", "عروض"),
+                    description = us.ci.kasb.app.data.Localized("Offers", "عروض"),
+                    logoUrl = "https://kasb.us.ci/static/net/moonetix.png",
+                    available = true,
+                ),
+            ),
         )
         applyPreviewState(Screen.Partners)
     }

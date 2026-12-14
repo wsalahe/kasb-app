@@ -62,6 +62,7 @@ import us.ci.kasb.app.OFFERS_SORT_RECOMMENDED
 import us.ci.kasb.app.Screen
 import us.ci.kasb.app.data.LedgerEntry
 import us.ci.kasb.app.data.NetworkDto
+import us.ci.kasb.app.data.PartnerDto
 import us.ci.kasb.app.data.WithdrawalDto
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
@@ -566,21 +567,23 @@ private fun NoticePanel(text: String, level: String) {
 }
 
 // The networks Kasb actually carries: one card per network, straight from the site's partners
-// list. It is not the offers inventory, and it never fills itself from it: a network with nothing
-// open today still belongs here, and a network we do not carry never appears.
+// list. It is not the offers inventory and never fills itself from it: a network with nothing open
+// today still belongs here, and a network we do not carry never appears. The heading, the line
+// under it and every word on a card come from the site, so the app and the page cannot drift.
 @Composable
 fun PartnersScreen(vm: AppViewModel) {
     val s = LocalStr.current
+    val arabic = vm.lang.arabic
     LaunchedEffect(Unit) { vm.loadPartners() }
-    val list = vm.partners
+    val payload = vm.partnersPage
+    val list = payload?.partners.orEmpty()
     KasbScaffold(
-        title = s.partnersTitle,
+        title = payload?.page?.title?.text(arabic)?.ifBlank { null } ?: s.partnersTitle,
+        subtitle = payload?.page?.subtitle?.text(arabic)?.ifBlank { null } ?: s.partnersSub,
         onBack = { vm.back() },
         onRefresh = { vm.loadPartners() },
         refreshing = vm.partnersLoading,
     ) {
-        Text(s.partnersSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-        Spacer(Modifier.height(14.dp))
         Messages(vm)
         if (list.isEmpty()) {
             Panel {
@@ -593,29 +596,30 @@ fun PartnersScreen(vm: AppViewModel) {
         } else {
             list.forEach { partner ->
                 PartnerCard(
-                    name = partner.name.trim(),
-                    tag = partnerTag(partner.kind, s),
-                    letter = partner.name.trim().take(1).uppercase(),
+                    partner = partner,
+                    arabic = arabic,
+                    unavailableLabel = vm.config.label("unavailable", arabic, s.unavailable),
                 ) { vm.openPartner(partner) }
             }
         }
     }
 }
 
-// What a partner is to us, in the app's language. The server's kind words are machine words, so
-// anything the app does not know is shown as a plain offer.
-internal fun partnerTag(kind: String, s: Str): String = when (kind) {
-    "offers", "offer", "offerwall" -> s.partnersOffersTag
-    else -> kindLabel(kind, s)
-}
-
 @Composable
-private fun PartnerCard(name: String, tag: String, letter: String, onOpen: () -> Unit) {
+private fun PartnerCard(
+    partner: PartnerDto,
+    arabic: Boolean,
+    unavailableLabel: String,
+    onOpen: () -> Unit,
+) {
+    val name = partner.name.trim().ifBlank { partner.slug }
+    // The line the site puts under the name; its kind words stand in when it sends none.
+    val line = partner.description.text(arabic).ifBlank { partner.kindLabel.text(arabic) }
     Panel(
         Modifier
             .padding(bottom = 12.dp)
-            .testTag("partner-" + name)
-            .clickable(onClick = onOpen),
+            .testTag("partner-" + partner.slug)
+            .clickable(enabled = partner.available, onClick = onOpen),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -625,18 +629,39 @@ private fun PartnerCard(name: String, tag: String, letter: String, onOpen: () ->
                     .background(Kasb.Card2),
                 contentAlignment = Alignment.Center,
             ) {
+                // The letter the site sends, drawn under the logo: if the logo does not load the
+                // card still shows something the site chose rather than an empty square.
                 Text(
-                    letter,
+                    partner.initial.ifBlank { name.take(1) }.uppercase(),
                     style = MaterialTheme.typography.titleMedium,
                     color = Kasb.Text,
                     fontWeight = FontWeight.Bold,
                 )
+                if (partner.logoUrl.startsWith("https://")) {
+                    coil.compose.AsyncImage(
+                        model = partner.logoUrl,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                if (tag.isNotBlank()) {
-                    Text(tag, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Kasb.Text,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                if (line.isNotBlank()) {
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                }
+                if (!partner.available && unavailableLabel.isNotBlank()) {
+                    Text(unavailableLabel, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
                 }
             }
         }

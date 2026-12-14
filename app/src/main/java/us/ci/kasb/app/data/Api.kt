@@ -177,12 +177,12 @@ class Api(private val base: String, private val prefs: Prefs) {
     // The networks Kasb actually carries, from the site's own partners list. It is not the offers
     // inventory: a network with nothing open today still belongs on this list. The site answers
     // either with a bare array or with the array inside an object, so both are read here.
-    suspend fun partners(): Res<List<PartnerDto>> = call("GET", "/partners", null, true) { body ->
+    suspend fun partners(): Res<PartnersResponse> = call("GET", "/partners", null, true) { body ->
         val text = body.trim()
         if (text.startsWith("[")) {
-            json.decodeFromString(ListSerializer(PartnerDto.serializer()), text)
+            PartnersResponse(partners = json.decodeFromString(ListSerializer(PartnerDto.serializer()), text))
         } else {
-            json.decodeFromString(PartnersResponse.serializer(), text).partners
+            json.decodeFromString(PartnersResponse.serializer(), text)
         }
     }
 
