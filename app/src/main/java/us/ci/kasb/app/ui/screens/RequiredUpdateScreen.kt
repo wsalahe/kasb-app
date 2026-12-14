@@ -22,6 +22,7 @@ import us.ci.kasb.app.InstallResult
 import us.ci.kasb.app.UpdateDownload
 import us.ci.kasb.app.UpdateGate
 import us.ci.kasb.app.UpdateInstaller
+import us.ci.kasb.app.UpdatePolicy
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
 import us.ci.kasb.app.ui.Kasb
