@@ -358,7 +358,7 @@ class ScreenshotTest {
     fun signupConsentEnglish() {
         val model = vm()
         render { SignupScreen(model) }
-        rule.onNodeWithTag("signup_legal").performScrollTo()
+        rule.onNodeWithTag("signup_signin").performScrollTo()
         capture("56_signup_legal")
     }
 
@@ -366,7 +366,7 @@ class ScreenshotTest {
     fun signupConsentArabic() {
         val model = vm()
         render(arabic = true) { SignupScreen(model) }
-        rule.onNodeWithTag("signup_legal").performScrollTo()
+        rule.onNodeWithTag("signup_signin").performScrollTo()
         capture("57_signup_legal_ar")
     }
 

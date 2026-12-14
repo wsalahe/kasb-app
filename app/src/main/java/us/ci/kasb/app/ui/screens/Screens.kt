@@ -51,7 +51,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -265,13 +264,15 @@ fun SignupScreen(vm: AppViewModel) {
         val legal = buildAnnotatedString {
             append(s.legalLead)
             pushStringAnnotation("legal", "terms")
-            withStyle(SpanStyle(color = Kasb.Text, textDecoration = TextDecoration.Underline)) {
+            // Colour, not an underline: at this size an underline in Arabic cuts through the
+            // glyphs and reads as a strikethrough.
+            withStyle(SpanStyle(color = Kasb.Text, fontWeight = FontWeight.Bold)) {
                 append(s.termsOfService)
             }
             pop()
             append(s.legalAnd)
             pushStringAnnotation("legal", "privacy")
-            withStyle(SpanStyle(color = Kasb.Text, textDecoration = TextDecoration.Underline)) {
+            withStyle(SpanStyle(color = Kasb.Text, fontWeight = FontWeight.Bold)) {
                 append(s.privacyPolicy)
             }
             pop()
@@ -295,7 +296,7 @@ fun SignupScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = Kasb.Text,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { vm.go(Screen.Login) },
+                modifier = Modifier.testTag("signup_signin").clickable { vm.go(Screen.Login) },
             )
         }
     }
