@@ -20,7 +20,9 @@ data class Str(
     val onboardTitle2: String = "1,000 points = $1",
     val onboardBody2: String = "Points turn into dollars in your balance. Nothing is charged to you, and no card is needed at any step.",
     val onboardTitle3: String = "Withdraw when you are ready",
-    val onboardBody3: String = "Ask for a payout to Vodafone Cash, PayPal or a bank account. Every request is reviewed before it is sent.",
+    // Vodafone Cash only, because that is the one method the site can actually pay. Naming the
+    // other two here is the kind of promise that got the store listing rejected.
+    val onboardBody3: String = "Ask for a payout to Vodafone Cash. Every request is reviewed before it is sent.",
     val skip: String = "Skip",
     val next: String = "Next",
     val getStarted: String = "Get started",
@@ -253,7 +255,7 @@ val StrAr = Str(
     onboardTitle2 = "١٠٠٠ نقطة = ١ دولار",
     onboardBody2 = "النقاط بتتحول لدولارات في رصيدك. مفيش أي رسوم عليك ومش محتاج كارت في أي خطوة.",
     onboardTitle3 = "اسحب وقت ما تحب",
-    onboardBody3 = "اطلب تحويل على فودافون كاش أو باي بال أو حساب بنكي. كل طلب بيتراجع قبل ما يتبعت.",
+    onboardBody3 = "اطلب تحويل على فودافون كاش. كل طلب بيتراجع قبل ما يتبعت.",
     skip = "تخطي",
     next = "التالي",
     getStarted = "يلا نبدأ",
