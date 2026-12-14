@@ -75,10 +75,10 @@ data class Str(
     val close: String = "Close",
     val loading: String = "Loading",
     val offersTitle: String = "Partners",
-    val offersSub: String = "The networks Kasb works with. Each one opens its own page inside the app."
+    val offersSub: String = "The networks Kasb works with. Each one opens its own page inside the app.",
     // The site's own words for its partners page, so the app and the page cannot drift.
-    val partnersTitle: String = "Partners"
-    val partnersSub: String = "The networks that have approved Kasb and actually pay out. This list updates itself as each new network goes live."
+    val partnersTitle: String = "Partners",
+    val partnersSub: String = "The networks that have approved Kasb and actually pay out. This list updates itself as each new network goes live.",
     val partnersEmpty: String = "No network is live right now. Check back soon.",
     val surveysTitle: String = "Surveys",
     val surveysSub: String = "Survey walls from research networks. Answer inside the network's page and your reward is credited by the network.",
