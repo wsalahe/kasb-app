@@ -256,7 +256,10 @@ data class RemoteConfig(
     fun surveyWall(userId: Long, username: String, transactionId: String): SurveyWallLink? {
         val wall = surveysWall ?: return null
         if (!wall.enabled) return null
-        val mode = if (wall.mode.trim().equals("browser", ignoreCase = true)) "browser" else "webview"
+        // "framed" and "webview" both mean inside the app; anything that names a browser or a new
+        // tab means the system browser. Anything unrecognised stays framed, which is the default.
+        val raw = wall.mode.trim().lowercase()
+        val mode = if (raw == "browser" || raw == "newtab" || raw == "new_tab" || raw == "tab") "browser" else "webview"
         val override = wall.url.trim()
         if (override.isNotEmpty()) {
             if (!override.startsWith("https://")) return null
@@ -265,6 +268,11 @@ data class RemoteConfig(
             if (out.contains("{user_id}")) {
                 out = out.replace("{user_id}", userId.toString())
                 filled = true
+            }
+            // The site's own address carries a transaction id placeholder too, and it has to be
+            // fresh on every open or the network cannot tell one opening from the next.
+            if (out.contains("{transaction_id}")) {
+                out = out.replace("{transaction_id}", android.net.Uri.encode(transactionId))
             }
             if (out.contains("{username}")) {
                 out = out.replace("{username}", android.net.Uri.encode(username))

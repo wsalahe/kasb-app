@@ -381,6 +381,21 @@ class ScreenshotTest {
         assertTrue(first.url.contains("user_id=42"))
         assertTrue(first.url.contains("transaction_id=tx-1"))
         assertTrue(second.url.contains("transaction_id=tx-2"))
+        // The address the site actually publishes carries both placeholders; neither may survive
+        // into the request as literal braces.
+        val live = AppSurveysWall(
+            enabled = true,
+            apiKey = "k-123",
+            mode = "framed",
+            url = "https://theoremreach.com/respondent_entry/direct?api_key=k-123&user_id={user_id}" +
+                "&external_id={user_id}&transaction_id={transaction_id}&exchange_rate=399",
+        )
+        val framed = checkNotNull(RemoteConfig(surveysWall = live).surveyWall(42L, "sample", "tx-9"))
+        assertEquals("webview", framed.mode)
+        assertTrue(framed.url.contains("user_id=42&external_id=42"))
+        assertTrue(framed.url.contains("transaction_id=tx-9"))
+        assertTrue(framed.url.contains("exchange_rate=399"))
+        assertTrue(!framed.url.contains("{"))
         assertTrue(first.url != second.url)
         // No key, no wall: the app never invents one.
         assertNull(RemoteConfig(surveysWall = wall.copy(apiKey = "")).surveyWall(42L, "sample", "tx-1"))
