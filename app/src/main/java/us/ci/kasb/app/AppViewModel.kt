@@ -80,7 +80,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var user by mutableStateOf<UserDto?>(null); private set
     var balanceCents by mutableStateOf(0L); private set
     var points by mutableStateOf(0L); private set
-    var minWithdrawCents by mutableStateOf(1500L); private set
+    // The site's own minimum, and the number the app draws before the config lands: a first paint
+    // that showed a different figure would be the app inventing a rule the site does not have.
+    var minWithdrawCents by mutableStateOf(2000L); private set
     var ledger by mutableStateOf<List<LedgerEntry>>(emptyList()); private set
     var networks by mutableStateOf<List<NetworkDto>>(emptyList()); private set
     var withdrawals by mutableStateOf<List<WithdrawalDto>>(emptyList()); private set
