@@ -522,13 +522,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else failSurveyOpen(key, "offer_unavailable")
             return
         }
-        if (slug.isBlank()) {
+        // A survey tile always carries its own offer_id. The slug is the network alias shared by
+        // every tile of that network, so asking with it would open the network, not the survey.
+        if (slug.isBlank() || offerId.isBlank()) {
             failSurveyOpen(key, "offer_unavailable")
             return
         }
         openingSurveyKey = key
         viewModelScope.launch {
-            when (val res = api.offerClick(slug, offerId.ifBlank { slug })) {
+            when (val res = api.offerClick(slug, offerId)) {
                 is Api.Res.Ok -> {
                     openingSurveyKey = ""
                     val url = res.value.url
@@ -537,7 +539,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 is Api.Res.Err -> {
                     openingSurveyKey = ""
-                    if (endsSession(res.code)) endSession(res.code) else failSurveyOpen(key, res.code)
+                    // 409: the survey left the network's inventory between the list and the tap.
+                    when {
+                        res.status == 409 -> failSurveyOpen(key, "offer_unavailable")
+                        endsSession(res.code) -> endSession(res.code)
+                        else -> failSurveyOpen(key, res.code)
+                    }
                 }
             }
         }
