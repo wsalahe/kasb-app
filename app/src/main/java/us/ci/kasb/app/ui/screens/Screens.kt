@@ -388,15 +388,19 @@ fun DashboardScreen(vm: AppViewModel) {
                     onPress = { vm.prefetchEmbed(EmbedPage.Games) },
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Box(Modifier.weight(1f)) {
-                Tile(
-                    s.surveys,
-                    s.surveysTileSub,
-                    listOf(Color(0xFF065F46), Color(0xFF022C22)),
-                    onClick = { vm.openSurveysPage() },
-                    onPress = { vm.prefetchEmbed(EmbedPage.Surveys) },
-                )
+            // The Surveys tile exists only while the site serves a surveys tab. It used to be drawn
+            // always, which put a section on the panel that the server had switched off.
+            if (vm.surveysOffered()) {
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.weight(1f)) {
+                    Tile(
+                        s.surveys,
+                        s.surveysTileSub,
+                        listOf(Color(0xFF065F46), Color(0xFF022C22)),
+                        onClick = { vm.openSurveysPage() },
+                        onPress = { vm.prefetchEmbed(EmbedPage.Surveys) },
+                    )
+                }
             }
         }
         Spacer(Modifier.height(12.dp))

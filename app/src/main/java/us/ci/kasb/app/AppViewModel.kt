@@ -678,6 +678,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() = sync(force = true)
 
     // The dashboard slot: the payload's own gate, or the harness override in a debug build.
+    // True only when the site's own config carries a surveys tab, so the panel never shows a
+    // section the server has switched off.
+    fun surveysOffered(): Boolean = config.tabs.any { tab ->
+        tab.key == "surveys" || tab.filter?.includeKinds?.contains("surveys") == true
+    }
+
     fun dashboardBannerSlot(): BannerSlot? {
         val override = if (BuildConfig.DEBUG) bannerSlotOverride else null
         return override ?: config.bannerFor("dashboard", "end_of_content")
@@ -979,14 +985,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             note = "surveys_no_feed",
         )
         config = RemoteConfig.from(previewConfig())
-        // A sample offer so the capture screens show the update card, in whichever language the
-        // preview is rendered in. Debug builds only, and nothing downloads unless it is tapped.
-        optionalUpdate = UpdatePolicy.Optional(
-            version = "1.2.20",
-            notes = null,
-            size = 0,
-            url = UpdatePolicy.APK_URL,
-        )
+        // No sample update card: a capture must not advertise a version that does not exist, and a
+        // store screenshot with an update prompt in it is a promise about a build nobody will get.
+        optionalUpdate = null
         signedIn = true
         // Nothing may run the real launch path on top of a preview: it would replace the screen.
         previewMode = true
