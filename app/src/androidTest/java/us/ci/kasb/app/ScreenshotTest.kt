@@ -175,6 +175,9 @@ class ScreenshotTest {
     fun partnersArabic() {
         val model = vm()
         model.previewPartners()
+        // The screen reads its language from the model, the way MainActivity hands it down; the
+        // render flag alone only moves the layout direction.
+        model.chooseLang(Lang.AR)
         render(arabic = true) { PartnersScreen(model) }
         capture("42_partners_ar")
     }
