@@ -56,6 +56,8 @@ sealed class Screen {
     // The survey network's terms keep its surveys away from every other incentivised offer, so they
     // get a screen of their own: survey cards, plainly, and nothing else on it.
     data object Surveys : Screen()
+    // The survey network's own wall, in a WebView, signed with the logged-in account.
+    data object SurveyWall : Screen()
     // A page from the site, shown inside the app on a session the server mints for each open.
     data class Embed(val page: EmbedPage) : Screen()
     data class Wall(val slug: String, val title: String) : Screen()
@@ -131,6 +133,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // the hour, so this is refreshed at the moment of a tap rather than trusted from earlier.
     var surveys by mutableStateOf<SurveysResponse?>(null); private set
     var surveysLoading by mutableStateOf(false); private set
+    var surveyWallUrl by mutableStateOf(""); private set
     // The card whose tap is in flight, and the failure that belongs to the card that was tapped.
     // A message at the top of a long list is a message nobody sees.
     var openingSurveyKey by mutableStateOf(""); private set
@@ -356,6 +359,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun openSurveys() {
         go(Screen.Surveys)
         loadSurveys()
+    }
+
+    // The Surveys tile. The network's own wall when the site has published one, because that is
+    // where its surveys actually run and where a completion credits the account; the site's surveys
+    // page until then, so the tile behaves exactly as it did before.
+    fun openSurveysEntry() {
+        val wall = config.surveyWallUrl(user?.id ?: 0L, user?.username.orEmpty())
+        if (wall != null) {
+            surveyWallUrl = wall
+            go(Screen.SurveyWall)
+            return
+        }
+        openSurveysPage()
+    }
+
+    // Leaving the wall refreshes the balance, so points credited while it was open show up without
+    // a restart. The site's postback is what credits them; this only reads the result.
+    fun closeSurveyWall() {
+        surveyWallUrl = ""
+        sync(force = true)
+        go(Screen.Dashboard)
     }
 
     // Every open and every retry mints a fresh code. A code is single use and lives for a minute,

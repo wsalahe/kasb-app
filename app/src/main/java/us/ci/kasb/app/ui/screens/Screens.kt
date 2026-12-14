@@ -432,7 +432,7 @@ fun DashboardScreen(vm: AppViewModel) {
                         s.surveys,
                         s.surveysTileSub,
                         listOf(Color(0xFF065F46), Color(0xFF022C22)),
-                        onClick = { vm.openSurveysPage() },
+                        onClick = { vm.openSurveysEntry() },
                         onPress = { vm.prefetchEmbed(EmbedPage.Surveys) },
                     )
                 }

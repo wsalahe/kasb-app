@@ -169,6 +169,17 @@ data class AppConfig(
     val notices: List<AppNotice> = emptyList(),
     val labels: Map<String, Localized> = emptyMap(),
     val ads: AppAds? = null,
+    @SerialName("surveys_wall") val surveysWall: AppSurveysWall? = null,
+)
+
+// The survey network's own wall, opened inside the app. The site names the address and which
+// placeholder in it carries the account, because the id that credits a conversion is the site's to
+// choose and the app's to fill, not the app's to invent. No address, no wall.
+@Serializable
+data class AppSurveysWall(
+    val enabled: Boolean = false,
+    // Must contain {user_id} or {username}; the app substitutes it and refuses an address without one.
+    val url: String = "",
 )
 
 // What the app actually reads at runtime. Server value first, compiled value second, and a blank
@@ -190,6 +201,7 @@ data class RemoteConfig(
     // The site's flat fee on a withdrawal, in cents. Zero means it stated none, and the withdraw
     // screen then says nothing about a fee.
     val withdrawFeeCents: Long = 0,
+    val surveysWall: AppSurveysWall? = null,
 ) {
     // The banner is only ever our own host, only where the payload allows it, and only when it is
     // switched on. Everything else returns null and the screen draws nothing at all.
@@ -218,6 +230,27 @@ data class RemoteConfig(
             heightDp = banner.heightDp.coerceIn(50, 600),
             reserveDp = banner.reserveHeightDp.coerceIn(banner.heightDp.coerceIn(50, 600), 700),
         )
+    }
+
+    // The survey wall, with this account in it. Null until the site publishes an enabled https
+    // address that names the account, which is also the honest answer for a wall that would credit
+    // nobody: the app then keeps its own survey list instead of opening a wall signed with nothing.
+    fun surveyWallUrl(userId: Long, username: String): String? {
+        val wall = surveysWall ?: return null
+        if (!wall.enabled) return null
+        val address = wall.url.trim()
+        if (!address.startsWith("https://")) return null
+        var out = address
+        var filled = false
+        if (out.contains("{user_id}")) {
+            out = out.replace("{user_id}", userId.toString())
+            filled = true
+        }
+        if (out.contains("{username}")) {
+            out = out.replace("{username}", android.net.Uri.encode(username))
+            filled = true
+        }
+        return if (filled) out else null
     }
 
     // The ads page is only ever our own host and only when the server enables it, so a payload
@@ -308,6 +341,7 @@ data class RemoteConfig(
                 ads = app?.ads,
                 withdrawWindow = cfg.withdrawWindow,
                 withdrawFeeCents = cfg.withdrawFeeCents,
+                surveysWall = app?.surveysWall,
             )
         }
     }

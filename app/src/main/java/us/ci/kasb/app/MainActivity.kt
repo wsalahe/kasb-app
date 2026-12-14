@@ -38,6 +38,7 @@ import us.ci.kasb.app.ui.screens.SettingsScreen
 import us.ci.kasb.app.ui.screens.SignupGift
 import us.ci.kasb.app.ui.screens.SignupGiftDialog
 import us.ci.kasb.app.ui.screens.SurveysScreen
+import us.ci.kasb.app.ui.screens.SurveyWallScreen
 import us.ci.kasb.app.ui.screens.SignupScreen
 import us.ci.kasb.app.ui.screens.SplashScreen
 import us.ci.kasb.app.ui.screens.VerifyScreen
@@ -162,6 +163,7 @@ fun KasbApp(vm: AppViewModel) {
             is Screen.Offers -> OffersScreen(vm)
             is Screen.Partners -> PartnersScreen(vm)
             is Screen.Surveys -> SurveysScreen(vm)
+            is Screen.SurveyWall -> SurveyWallScreen(vm)
             is Screen.Embed -> EmbedScreen(vm, current.page)
             is Screen.Wall -> WallScreen(vm, current.slug, current.title)
             is Screen.Withdraw -> WithdrawScreen(vm)
