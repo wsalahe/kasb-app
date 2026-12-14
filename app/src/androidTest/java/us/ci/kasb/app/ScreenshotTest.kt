@@ -817,8 +817,8 @@ class ScreenshotTest {
     fun aWithdrawalBelowTheMethodsMinimumIsRefusedBeforeItIsSent() {
         val model = vm()
         model.applyPreviewState()
-        // The preview's bank transfer asks for $20 and the request below is $1.
-        model.requestWithdraw("1", "bank_transfer", mapOf("holder" to "h", "account" to "a", "bank" to "b", "country" to "EG"))
+        // The one method the config carries asks for $20 and the request below is $1.
+        model.requestWithdraw("1", "vodafone_cash", mapOf("phone" to "01000000000"))
         assertEquals("amount_below_minimum", model.error)
     }
 
