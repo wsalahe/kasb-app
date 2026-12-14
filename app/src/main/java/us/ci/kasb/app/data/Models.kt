@@ -186,7 +186,6 @@ data class ReferralResponse(
     val how: ReferralHow? = null,
 )
 
-@Serializable
 // The site takes withdrawal requests only inside a window (the 25th to the 30th of the month, as it
 // stands today). A request outside it is refused, so the app has to say so before the person fills
 // the form rather than after.
