@@ -944,9 +944,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 iconUrl = "",
             ),
         )
-        withdrawals = listOf(
-            WithdrawalDto(1, 2500, 25000, "paypal", "PayPal waleed@example.com", "pending", "", 1797060000, 0),
-        )
+        // No sample requests: a capture that shows a payout history would be showing invented
+        // history, and a placeholder address on a store screenshot reads as careless.
+        withdrawals = emptyList()
         referral = ReferralResponse(
             code = "K7Q2M9XZ",
             username = "waleed",
