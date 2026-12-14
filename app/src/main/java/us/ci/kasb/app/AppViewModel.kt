@@ -1291,10 +1291,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             on = true, open = windowOpen, start = 25, end = 30,
             nextOpen = "2026-12-25", nextLabel = "25 December 2026",
         ),
+        // Mirrors /api/v1/config today: one method, because PayPal and bank transfer cannot pay.
+        // A capture that shows three choices is the overpromise that got a listing rejected.
         payoutMethods = listOf(
-            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 2000, 0.0),
-            us.ci.kasb.app.data.PayoutMethodDto("paypal", 2000, 0.0),
-            us.ci.kasb.app.data.PayoutMethodDto("bank_transfer", 2000, 0.0),
+            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 2000, 0.0, 100),
         ),
         app = us.ci.kasb.app.data.AppConfig(
             configVersion = 2,
@@ -1321,8 +1321,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ),
             payoutMethods = listOf(
                 us.ci.kasb.app.data.AppPayoutMethod("vodafone_cash", us.ci.kasb.app.data.Localized("Vodafone Cash", "فودافون كاش")),
-                us.ci.kasb.app.data.AppPayoutMethod("paypal", us.ci.kasb.app.data.Localized("PayPal", "PayPal")),
-                us.ci.kasb.app.data.AppPayoutMethod("bank_transfer", us.ci.kasb.app.data.Localized("Bank transfer", "تحويل بنكي")),
             ),
             labels = mapOf(
                 "unavailable" to us.ci.kasb.app.data.Localized("Not available yet", "مش متاح دلوقتي"),
