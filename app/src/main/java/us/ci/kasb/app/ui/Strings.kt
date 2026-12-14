@@ -44,6 +44,13 @@ data class Str(
     val haveAccount: String = "Already have an account?",
     val passwordHint: String = "At least 10 characters, with a letter, a number and a symbol.",
     val ageConfirm: String = "I am 18 or older and I accept the terms",
+    // The signup consent line. The website carries the same sentence word for word, because a
+    // network reviewer asked for it there and store reviewers look for it in an app.
+    val legalLead: String = "By creating an account you agree to our ",
+    val termsOfService: String = "Terms of Service",
+    val legalAnd: String = " and ",
+    val privacyPolicy: String = "Privacy Policy",
+    val legalEnd: String = ".",
     val verifyTitle: String = "Check your email",
     val verifySubPrefix: String = "We sent a 6-digit code to",
     val code: String = "Code",
@@ -270,6 +277,12 @@ val StrAr = Str(
     haveAccount = "عندك حساب بالفعل؟",
     passwordHint = "10 حروف على الأقل، فيهم حرف ورقم ورمز.",
     ageConfirm = "سنّي 18 سنة أو أكثر وأنا موافق على الشروط",
+    legalLead = "بإنشاء الحساب أنت توافق على ",
+    termsOfService = "شروط الخدمة",
+    // The waw joins the next word, so it carries the space before it and none after.
+    legalAnd = " و",
+    privacyPolicy = "سياسة الخصوصية",
+    legalEnd = ".",
     verifyTitle = "اتأكد من بريدك",
     verifySubPrefix = "بعتنالك كود من ٦ أرقام على",
     code = "الكود",

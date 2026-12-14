@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,6 +49,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -254,6 +259,33 @@ fun SignupScreen(vm: AppViewModel) {
         }
         Spacer(Modifier.height(18.dp))
         PrimaryButton(s.signUp, { vm.signup(email, username, password, dob, country, phone, invite, ageOk) }, enabled = dob.isNotBlank(), busy = vm.busy)
+        Spacer(Modifier.height(10.dp))
+        // The two links open the site's own pages inside the app, in the language the app is in,
+        // so the app and the site cannot drift apart on what a person agreed to.
+        val legal = buildAnnotatedString {
+            append(s.legalLead)
+            pushStringAnnotation("legal", "terms")
+            withStyle(SpanStyle(color = Kasb.Text, textDecoration = TextDecoration.Underline)) {
+                append(s.termsOfService)
+            }
+            pop()
+            append(s.legalAnd)
+            pushStringAnnotation("legal", "privacy")
+            withStyle(SpanStyle(color = Kasb.Text, textDecoration = TextDecoration.Underline)) {
+                append(s.privacyPolicy)
+            }
+            pop()
+            append(s.legalEnd)
+        }
+        ClickableText(
+            text = legal,
+            modifier = Modifier.fillMaxWidth().testTag("signup_legal"),
+            style = MaterialTheme.typography.bodySmall.copy(color = Kasb.Muted, textAlign = TextAlign.Center),
+            onClick = { offset ->
+                val hit = legal.getStringAnnotations("legal", offset, offset).firstOrNull()
+                if (hit?.item == "terms") vm.openTerms() else if (hit?.item == "privacy") vm.openPrivacy()
+            },
+        )
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Text(s.haveAccount, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
