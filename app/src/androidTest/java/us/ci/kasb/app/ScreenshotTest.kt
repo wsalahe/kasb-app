@@ -31,6 +31,8 @@ import us.ci.kasb.app.ui.screens.surveyName
 import us.ci.kasb.app.ui.screens.SurveysScreen
 import us.ci.kasb.app.ui.screens.kindLabel
 import us.ci.kasb.app.data.ConfigResponse
+import us.ci.kasb.app.ui.screens.SurveyWallScreen
+import us.ci.kasb.app.data.AppSurveysWall
 import us.ci.kasb.app.data.RemoteConfig
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -38,6 +40,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import android.widget.DatePicker
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -354,6 +357,42 @@ class ScreenshotTest {
 
     // The consent line sits under the create-account button, below the fold of the two signup
     // captures above, so it gets its own look in both languages.
+    // The survey wall inside the app's frame, with a throwaway key: proof that the network's page
+    // renders in the WebView. The signed-in wall is judged on a phone, not here.
+    @Test
+    fun surveyWallFrame() {
+        val model = vm()
+        model.previewSurveyWall()
+        render { SurveyWallScreen(model) }
+        Thread.sleep(7000)
+        capture("58_survey_wall")
+    }
+
+    // The address is built from the site's key, our account's id and a fresh transaction id on every
+    // open, and leaving the wall goes back to the dashboard where the balance is read again.
+    @Test
+    fun surveyWallLinkIsSigned() {
+        val wall = AppSurveysWall(enabled = true, apiKey = "k-123", mode = "webview")
+        val cfg = RemoteConfig(surveysWall = wall)
+        val first = checkNotNull(cfg.surveyWall(42L, "sample", "tx-1"))
+        val second = checkNotNull(cfg.surveyWall(42L, "sample", "tx-2"))
+        assertEquals("webview", first.mode)
+        assertTrue(first.url.startsWith("https://theoremreach.com/respondent_entry/direct?api_key=k-123"))
+        assertTrue(first.url.contains("user_id=42"))
+        assertTrue(first.url.contains("transaction_id=tx-1"))
+        assertTrue(second.url.contains("transaction_id=tx-2"))
+        assertTrue(first.url != second.url)
+        // No key, no wall: the app never invents one.
+        assertNull(RemoteConfig(surveysWall = wall.copy(apiKey = "")).surveyWall(42L, "sample", "tx-1"))
+        assertNull(RemoteConfig(surveysWall = wall.copy(enabled = false)).surveyWall(42L, "sample", "tx-1"))
+        val browser = checkNotNull(RemoteConfig(surveysWall = wall.copy(mode = "browser")).surveyWall(42L, "sample", "tx-1"))
+        assertEquals("browser", browser.mode)
+        val model = vm()
+        model.applyPreviewState(Screen.SurveyWall)
+        model.closeSurveyWall()
+        assertEquals(Screen.Dashboard, model.screen)
+    }
+
     @Test
     fun signupConsentEnglish() {
         val model = vm()

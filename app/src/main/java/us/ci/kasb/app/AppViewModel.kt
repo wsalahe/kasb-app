@@ -1181,6 +1181,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    // Debug builds only: the survey wall in its frame, with a throwaway key, so a capture can show
+    // the network's own page rendering inside the app. It is not a signed-in wall and never claims
+    // to be. A release build does nothing here.
+    fun previewSurveyWall(apiKey: String = "preview-key") {
+        if (!BuildConfig.DEBUG) return
+        applyPreviewState(Screen.SurveyWall)
+        surveyWallUrl = "https://theoremreach.com/respondent_entry/direct" +
+            "?api_key=" + android.net.Uri.encode(apiKey) +
+            "&user_id=42&transaction_id=" + java.util.UUID.randomUUID().toString()
+    }
+
     // Debug builds only: shows an embed page on its public URL, with no session and no mint, so a
     // capture can show the site's own page without a real account.
     fun previewEmbed(page: EmbedPage, arabic: Boolean = false) {
