@@ -1193,9 +1193,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             nextOpen = "2026-12-25", nextLabel = "25 December 2026",
         ),
         payoutMethods = listOf(
-            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 500, 0.0),
-            us.ci.kasb.app.data.PayoutMethodDto("paypal", 500, 0.0),
-            us.ci.kasb.app.data.PayoutMethodDto("bank_transfer", 500, 0.0),
+            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 2000, 0.0),
+            us.ci.kasb.app.data.PayoutMethodDto("paypal", 2000, 0.0),
+            us.ci.kasb.app.data.PayoutMethodDto("bank_transfer", 2000, 0.0),
         ),
         app = us.ci.kasb.app.data.AppConfig(
             configVersion = 2,

@@ -187,6 +187,9 @@ data class RemoteConfig(
     // The site's withdrawal window: when it is on and closed, requests are refused, and the app says
     // so on the screen rather than after a refusal.
     val withdrawWindow: WithdrawWindowDto? = null,
+    // The site's flat fee on a withdrawal, in cents. Zero means it stated none, and the withdraw
+    // screen then says nothing about a fee.
+    val withdrawFeeCents: Long = 0,
 ) {
     // The banner is only ever our own host, only where the payload allows it, and only when it is
     // switched on. Everything else returns null and the screen draws nothing at all.
@@ -304,6 +307,7 @@ data class RemoteConfig(
                 baseUrl = cfg.baseUrl,
                 ads = app?.ads,
                 withdrawWindow = cfg.withdrawWindow,
+                withdrawFeeCents = cfg.withdrawFeeCents,
             )
         }
     }

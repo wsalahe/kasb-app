@@ -1241,7 +1241,7 @@ fun WithdrawScreen(vm: AppViewModel) {
         // The site's own fee: a flat charge per withdrawal, stated per method when it differs. The
         // app shows it and the difference, and deducts nothing itself. No fee stated, no line.
         val methodFeeCents = vm.config.payoutOption(method)?.feeCents ?: 0L
-        val feeCents = if (methodFeeCents > 0) methodFeeCents else vm.withdrawFeeCents
+        val feeCents = if (methodFeeCents > 0) methodFeeCents else vm.config.withdrawFeeCents
         if (feeCents > 0 && requestedCents > 0) {
             Panel {
                 KeyValue(s.youRequest, money(requestedCents))
