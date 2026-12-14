@@ -172,15 +172,29 @@ data class AppConfig(
     @SerialName("surveys_wall") val surveysWall: AppSurveysWall? = null,
 )
 
-// The survey network's own wall, opened inside the app. The site names the address and which
-// placeholder in it carries the account, because the id that credits a conversion is the site's to
-// choose and the app's to fill, not the app's to invent. No address, no wall.
+// The survey network's own wall. The address template is the network's own, from its documentation;
+// the site supplies the public api key and chooses how the wall is opened, so the switch is a config
+// value and not baked into a build. No api key, no wall.
 @Serializable
 data class AppSurveysWall(
     val enabled: Boolean = false,
-    // Must contain {user_id} or {username}; the app substitutes it and refuses an address without one.
+    // The public key from the network's panel. Safe to ship; it identifies the app, it does not sign.
+    @SerialName("api_key") val apiKey: String = "",
+    // "webview" frames the wall inside the app, "browser" hands it to the system browser. Anything
+    // else reads as webview.
+    val mode: String = "webview",
+    // Optional full override, with {user_id} or {username} in it. Empty means the documented
+    // template below is used.
     val url: String = "",
 )
+
+// What the app hands the wall screen: the finished address and how to open it.
+data class SurveyWallLink(val url: String, val mode: String)
+
+// The network's documented entry point. The key is a config value, never a compiled secret.
+private const val SURVEY_WALL_TEMPLATE =
+    "https://theoremreach.com/respondent_entry/direct" +
+        "?api_key={API_KEY}&user_id={USER_ID}&transaction_id={TRANSACTION_ID}"
 
 // What the app actually reads at runtime. Server value first, compiled value second, and a blank
 // server string never replaces a compiled one.
@@ -232,25 +246,40 @@ data class RemoteConfig(
         )
     }
 
-    // The survey wall, with this account in it. Null until the site publishes an enabled https
-    // address that names the account, which is also the honest answer for a wall that would credit
-    // nobody: the app then keeps its own survey list instead of opening a wall signed with nothing.
-    fun surveyWallUrl(userId: Long, username: String): String? {
+    // The survey wall for this account. Null until the site publishes an enabled wall with its api
+    // key, which is also the honest answer for a wall that would credit nobody.
+    //
+    // The template is the network's own, from its documentation:
+    //   https://theoremreach.com/respondent_entry/direct?api_key={API_KEY}&user_id={USER_ID}&transaction_id={TRANSACTION_ID}
+    // user_id is our account's numeric id, plain, and transaction_id is fresh on every open so the
+    // network can tell one opening from the next.
+    fun surveyWall(userId: Long, username: String, transactionId: String): SurveyWallLink? {
         val wall = surveysWall ?: return null
         if (!wall.enabled) return null
-        val address = wall.url.trim()
-        if (!address.startsWith("https://")) return null
-        var out = address
-        var filled = false
-        if (out.contains("{user_id}")) {
-            out = out.replace("{user_id}", userId.toString())
-            filled = true
+        val mode = if (wall.mode.trim().equals("browser", ignoreCase = true)) "browser" else "webview"
+        val override = wall.url.trim()
+        if (override.isNotEmpty()) {
+            if (!override.startsWith("https://")) return null
+            var out = override
+            var filled = false
+            if (out.contains("{user_id}")) {
+                out = out.replace("{user_id}", userId.toString())
+                filled = true
+            }
+            if (out.contains("{username}")) {
+                out = out.replace("{username}", android.net.Uri.encode(username))
+                filled = true
+            }
+            return if (filled) SurveyWallLink(out, mode) else null
         }
-        if (out.contains("{username}")) {
-            out = out.replace("{username}", android.net.Uri.encode(username))
-            filled = true
-        }
-        return if (filled) out else null
+        val key = wall.apiKey.trim()
+        if (key.isEmpty() || userId <= 0L) return null
+        if (transactionId.isBlank()) return null
+        val address = SURVEY_WALL_TEMPLATE
+            .replace("{API_KEY}", android.net.Uri.encode(key))
+            .replace("{USER_ID}", userId.toString())
+            .replace("{TRANSACTION_ID}", android.net.Uri.encode(transactionId))
+        return SurveyWallLink(address, mode)
     }
 
     // The ads page is only ever our own host and only when the server enables it, so a payload

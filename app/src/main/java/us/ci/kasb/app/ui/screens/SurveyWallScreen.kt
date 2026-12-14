@@ -83,6 +83,15 @@ fun SurveyWallScreen(vm: AppViewModel) {
             }
             return@Column
         }
+        // The wall could not be shown inside the app. The browser is the honest fallback: it can
+        // frame nothing and it is where the network expects to be opened from. If no browser takes
+        // it either, the screen keeps the note and the retry.
+        val handToBrowser: () -> Unit = {
+            if (!failed) {
+                failed = true
+                if (!vm.openSurveyWallInBrowser()) failed = true
+            }
+        }
         Box(Modifier.fillMaxSize()) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -104,6 +113,15 @@ fun SurveyWallScreen(vm: AppViewModel) {
 
                             override fun onPageFinished(view: WebView, url: String) {
                                 progress = 100
+                                // A frame that was refused can finish with nothing in it and no
+                                // error at all. An empty document is treated the same as a failed
+                                // load: the wall goes to the browser instead of a blank page.
+                                view.evaluateJavascript(
+                                    "document.body ? document.body.innerText.trim().length : 0",
+                                ) { value ->
+                                    val length = value?.trim('"')?.toIntOrNull() ?: 1
+                                    if (length == 0 && !failed) handToBrowser()
+                                }
                             }
 
                             override fun onReceivedError(
@@ -113,7 +131,7 @@ fun SurveyWallScreen(vm: AppViewModel) {
                             ) {
                                 // A failed sub-resource is the network's business; only the page
                                 // itself failing means the wall did not open.
-                                if (request.isForMainFrame) failed = true
+                                if (request.isForMainFrame) handToBrowser()
                             }
                         }
                         webChromeClient = object : WebChromeClient() {

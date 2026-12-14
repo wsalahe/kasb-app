@@ -364,14 +364,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The Surveys tile. The network's own wall when the site has published one, because that is
     // where its surveys actually run and where a completion credits the account; the site's surveys
     // page until then, so the tile behaves exactly as it did before.
+    //
+    // Every open gets a fresh transaction id, so the network can tell one opening from the next.
+    // In browser mode the wall goes to the system browser; in webview mode it is framed in the app
+    // and falls back to the browser if the network refuses to be framed.
     fun openSurveysEntry() {
-        val wall = config.surveyWallUrl(user?.id ?: 0L, user?.username.orEmpty())
-        if (wall != null) {
-            surveyWallUrl = wall
-            go(Screen.SurveyWall)
+        val link = config.surveyWall(
+            user?.id ?: 0L,
+            user?.username.orEmpty(),
+            java.util.UUID.randomUUID().toString(),
+        )
+        if (link == null) {
+            openSurveysPage()
             return
         }
-        openSurveysPage()
+        if (link.mode == "browser") {
+            surveyWallUrl = ""
+            // The browser owns the wall from here. onForeground already refetches everything when
+            // the app comes back, so the balance is current without anything extra.
+            if (openExternally(link.url)) return
+        }
+        surveyWallUrl = link.url
+        go(Screen.SurveyWall)
+    }
+
+    // A wall that will not be framed opens in the browser instead of leaving a broken page on
+    // screen. True means the browser took it and the screen can close.
+    fun openSurveyWallInBrowser(): Boolean {
+        val url = surveyWallUrl
+        if (url.isBlank()) return false
+        val opened = openExternally(url)
+        if (opened) {
+            surveyWallUrl = ""
+            go(Screen.Dashboard)
+        }
+        return opened
     }
 
     // Leaving the wall refreshes the balance, so points credited while it was open show up without
