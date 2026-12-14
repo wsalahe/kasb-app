@@ -208,6 +208,10 @@ data class Str(
     val errGeneric: String = "Something went wrong. Try again.",
     val errNetwork: String = "No connection. Check your internet and try again.",
     val errRate: String = "Too many attempts. Wait a little and try again.",
+    // Both land beside the survey card that was tapped, so each one is short and says what the
+    // person can do next rather than naming the mechanism.
+    val errOfferUnavailable: String = "This survey isn't open right now. Refresh the list and try another.",
+    val errNoBrowser: String = "No browser opened. Try again, or open the link from your phone's browser.",
     val errCredentials: String = "Email or password is not right.",
     val errCode: String = "That code is not right or it has expired.",
     val errEmail: String = "Enter a valid email address.",
@@ -428,6 +432,8 @@ val StrAr = Str(
     errGeneric = "حصلت مشكلة. جرّب تاني.",
     errNetwork = "مفيش اتصال. اتأكد من النت وجرّب تاني.",
     errRate = "محاولات كتير، جرّب بعد شوية",
+    errOfferUnavailable = "الاستبيان ده مش متاح دلوقتي. حدّث القايمة وجرّب واحد تاني.",
+    errNoBrowser = "المتصفح مفتحش. جرّب تاني أو افتح اللينك من متصفح الموبايل.",
     errCredentials = "البريد أو كلمة السر مش صح.",
     errCode = "الكود مش صح أو انتهت مدته.",
     errEmail = "الإيميل مش صحيح",
@@ -484,6 +490,9 @@ fun Str.errorFor(code: String?): String = when (code) {
     "account_suspended" -> errSuspended
     "unauthorized" -> errSession
     "agree_required" -> agreeRequired
+    // A survey tap that could not reach a wall says why on the card itself.
+    "offer_unavailable" -> errOfferUnavailable
+    "no_browser" -> errNoBrowser
     "payout_phone_invalid", "payout_email_invalid", "payout_holder_invalid",
     "payout_account_invalid", "payout_bank_invalid", "payout_country_invalid",
     "payout_method_invalid" -> errPayout
