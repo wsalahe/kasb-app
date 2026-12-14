@@ -352,6 +352,24 @@ class ScreenshotTest {
         capture("14_signup_ar")
     }
 
+    // The consent line sits under the create-account button, below the fold of the two signup
+    // captures above, so it gets its own look in both languages.
+    @Test
+    fun signupConsentEnglish() {
+        val model = vm()
+        render { SignupScreen(model) }
+        rule.onNodeWithTag("signup_legal").performScrollTo()
+        capture("56_signup_legal")
+    }
+
+    @Test
+    fun signupConsentArabic() {
+        val model = vm()
+        render(arabic = true) { SignupScreen(model) }
+        rule.onNodeWithTag("signup_legal").performScrollTo()
+        capture("57_signup_legal_ar")
+    }
+
     @Test
     fun forgot() {
         val model = vm()
