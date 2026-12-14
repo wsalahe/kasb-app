@@ -164,6 +164,23 @@ class ScreenshotTest {
     }
 
     @Test
+    fun withdrawFee() {
+        val model = vm()
+        model.previewWithdrawOpen()
+        render { WithdrawScreen(model) }
+        capture("43_withdraw_fee")
+    }
+
+    @Test
+    fun withdrawFeeArabic() {
+        val model = vm()
+        model.previewWithdrawOpen()
+        model.chooseLang(Lang.AR)
+        render(arabic = true) { WithdrawScreen(model) }
+        capture("44_withdraw_fee_ar")
+    }
+
+    @Test
     fun partners() {
         val model = vm()
         model.previewPartners()

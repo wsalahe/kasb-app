@@ -61,6 +61,7 @@ import us.ci.kasb.app.OFFERS_SORT_NEWEST
 import us.ci.kasb.app.OFFERS_SORT_RECOMMENDED
 import us.ci.kasb.app.Screen
 import us.ci.kasb.app.data.LedgerEntry
+import kotlin.math.roundToLong
 import us.ci.kasb.app.data.NetworkDto
 import us.ci.kasb.app.data.PartnerDto
 import us.ci.kasb.app.data.WithdrawalDto
@@ -1099,7 +1100,9 @@ fun WallScreen(vm: AppViewModel, slug: String, title: String) {
 @Composable
 fun WithdrawScreen(vm: AppViewModel) {
     val s = LocalStr.current
-    var amount by remember { mutableStateOf("") }
+    // A preview starts with a figure in the field so the fee and the net amount are visible; a
+    // real screen always starts empty.
+    var amount by remember { mutableStateOf(if (vm.previewMode) "20.00" else "") }
     // The payout tabs, their order and their labels come from the server. Only methods this build
     // knows how to collect details for are offered, so a new server method can never send the
     // wrong fields.
@@ -1229,6 +1232,18 @@ fun WithdrawScreen(vm: AppViewModel) {
                     KeyValue(s.methodMinimum, money(option.minCents))
                 }
                 KeyValue(s.methodFee, feePercentText(option.feePercent))
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        // What the request costs, before it is sent: the site's flat fee, and what actually arrives.
+        // A config that carries no fee says nothing here, because an invented number is worse than
+        // no number.
+        val requestedCents = (amount.trim().toDoubleOrNull() ?: 0.0).times(100).roundToLong()
+        if (vm.withdrawFeeCents > 0 && requestedCents > 0) {
+            Panel {
+                KeyValue(s.youRequest, money(requestedCents))
+                KeyValue(s.methodFee, money(vm.withdrawFeeCents))
+                KeyValue(s.youReceive, money((requestedCents - vm.withdrawFeeCents).coerceAtLeast(0)))
             }
             Spacer(Modifier.height(16.dp))
         }

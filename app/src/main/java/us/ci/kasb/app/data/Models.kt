@@ -69,7 +69,10 @@ data class MeResponse(
 data class BalanceResponse(
     @SerialName("balance_cents") val balanceCents: Long = 0,
     val points: Long = 0,
-    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
+    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 2000,
+    // The flat fee the site takes out of a withdrawal, in cents. Zero or absent means the site
+    // stated none, and the app then shows no fee line at all rather than inventing a number.
+    @SerialName("withdraw_fee_cents") val withdrawFeeCents: Long = 0,
     @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
 )
 

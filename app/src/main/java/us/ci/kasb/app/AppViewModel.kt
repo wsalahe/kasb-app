@@ -83,6 +83,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The site's own minimum, and the number the app draws before the config lands: a first paint
     // that showed a different figure would be the app inventing a rule the site does not have.
     var minWithdrawCents by mutableStateOf(2000L); private set
+    // The site's flat withdrawal fee, in cents, straight from the config. Zero means it stated
+    // none, and the withdraw screen then says nothing about a fee.
+    var withdrawFeeCents by mutableStateOf(0L); private set
     var ledger by mutableStateOf<List<LedgerEntry>>(emptyList()); private set
     var networks by mutableStateOf<List<NetworkDto>>(emptyList()); private set
     var withdrawals by mutableStateOf<List<WithdrawalDto>>(emptyList()); private set
@@ -240,6 +243,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun applyConfig(cfg: ConfigResponse) {
         config = RemoteConfig.from(cfg)
         if (cfg.minWithdrawCents > 0) minWithdrawCents = cfg.minWithdrawCents
+        withdrawFeeCents = cfg.withdrawFeeCents.coerceAtLeast(0)
     }
 
     // "Later" hides the card until the next launch. It never hides a required update: that one is
@@ -1100,6 +1104,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         embedUrl = embedBase(page, arabic)
     }
 
+    // Debug builds only: the withdraw form with the window open, so the fee and what actually
+    // arrives can be seen. The live window is shut until the 25th, which is why the ordinary
+    // withdraw capture shows the locked state instead.
+    fun previewWithdrawOpen() {
+        if (!BuildConfig.DEBUG) return
+        applyPreviewState(Screen.Withdraw)
+        config = us.ci.kasb.app.data.RemoteConfig.from(previewConfig(windowOpen = true))
+        balanceCents = 2500
+        points = 25000
+    }
+
     // Debug builds only: the partners screen with the list the site serves today.
     fun previewPartners() {
         if (!BuildConfig.DEBUG) return
@@ -1135,12 +1150,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // The shape the live /api/v1/config returns today, used only for debug screenshots.
-    private fun previewConfig(): ConfigResponse = ConfigResponse(
+    private fun previewConfig(windowOpen: Boolean = false): ConfigResponse = ConfigResponse(
         pointsPerDollar = 1000,
         minWithdrawCents = 2000,
+        // The site charges a flat dollar per withdrawal; the config field for it is not served yet,
+        // so this sample is what the screen will draw once it is.
+        withdrawFeeCents = 100,
         // The window as the site has it today: on, closed, opening on the 25th.
         withdrawWindow = us.ci.kasb.app.data.WithdrawWindowDto(
-            on = true, open = false, start = 25, end = 30,
+            on = true, open = windowOpen, start = 25, end = 30,
             nextOpen = "2026-12-25", nextLabel = "25 December 2026",
         ),
         payoutMethods = listOf(
