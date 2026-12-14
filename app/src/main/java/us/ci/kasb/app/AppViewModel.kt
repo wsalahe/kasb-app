@@ -874,7 +874,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // capture that looks like somebody's real balance is a trap.
         balanceCents = 0
         points = 3
-        minWithdrawCents = 600
+        minWithdrawCents = 2000
         ledger = listOf(
             LedgerEntry(1, "offer_credit", 0, 3, "Sample offer", 1797085000),
         )
@@ -939,7 +939,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ),
         )
         withdrawals = listOf(
-            WithdrawalDto(1, 1500, 15000, "paypal", "PayPal waleed@example.com", "pending", "", 1797060000, 0),
+            WithdrawalDto(1, 2500, 25000, "paypal", "PayPal waleed@example.com", "pending", "", 1797060000, 0),
         )
         referral = ReferralResponse(
             code = "K7Q2M9XZ",
@@ -1065,7 +1065,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The shape the live /api/v1/config returns today, used only for debug screenshots.
     private fun previewConfig(): ConfigResponse = ConfigResponse(
         pointsPerDollar = 1000,
-        minWithdrawCents = 600,
+        minWithdrawCents = 2000,
         payoutMethods = listOf(
             us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 500, 0.0),
             us.ci.kasb.app.data.PayoutMethodDto("paypal", 500, 0.0),

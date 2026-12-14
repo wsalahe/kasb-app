@@ -187,12 +187,29 @@ data class ReferralResponse(
 )
 
 @Serializable
+// The site takes withdrawal requests only inside a window (the 25th to the 30th of the month, as it
+// stands today). A request outside it is refused, so the app has to say so before the person fills
+// the form rather than after.
+@Serializable
+data class WithdrawWindowDto(
+    val on: Boolean = false,
+    val open: Boolean = true,
+    val start: Int = 0,
+    val end: Int = 0,
+    @SerialName("next_open") val nextOpen: String = "",
+    // The site's own words for the next opening, used as sent so the two cannot drift.
+    @SerialName("next_label") val nextLabel: String = "",
+    @SerialName("closes_label") val closesLabel: String = "",
+)
+
+@Serializable
 data class ConfigResponse(
     val ok: Boolean = false,
     @SerialName("base_url") val baseUrl: String = "",
     @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
     @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
     @SerialName("min_account_age_days_withdraw") val minAccountAgeDays: Int = 0,
+    @SerialName("withdraw_window") val withdrawWindow: WithdrawWindowDto? = null,
     // The site sends these as objects now: {"key","min_cents","fee_percent"}. Older payloads sent
     // bare strings, so both are read; a string becomes a method with no minimum or fee stated.
     @Serializable(with = PayoutMethodsSerializer::class)

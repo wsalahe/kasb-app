@@ -1013,7 +1013,25 @@ fun WithdrawScreen(vm: AppViewModel) {
         refreshing = vm.syncing,
     ) {
         Spacer(Modifier.height(10.dp))
-        Messages(vm)
+        // The site takes withdrawal requests only inside its window, and refuses the rest. Say when
+        // it opens before the form is filled, in the site's own words for the date, and say it again
+        // if a request comes back refused for being outside the window.
+        val window = vm.config.withdrawWindow
+        val windowClosed = window != null && window.on && !window.open
+        val windowWords = window?.let {
+            if (vm.lang.arabic) "الطلبات بتتفتح يوم " + it.nextLabel
+            else "Requests open on " + it.nextLabel
+        }
+        val refusedOutsideWindow = vm.error in setOf("window_closed", "withdraw_window_closed", "outside_window")
+        if (refusedOutsideWindow && windowWords != null) {
+            ErrorNote(windowWords)
+        } else {
+            Messages(vm)
+        }
+        if (windowClosed && windowWords != null) {
+            Spacer(Modifier.height(6.dp))
+            NoticePanel(windowWords, "warn")
+        }
         val now = System.currentTimeMillis() / 1000
         vm.config.activeNotice("withdraw", vm.lang.arabic, now)?.let { notice ->
             NoticePanel(notice.text.text(vm.lang.arabic), notice.level)
@@ -1047,13 +1065,17 @@ fun WithdrawScreen(vm: AppViewModel) {
             )
         }
         Spacer(Modifier.height(16.dp))
-        if (!unlocked) {
-            Panel {
-                Text(s.withdrawLockedTitle, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
-                Spacer(Modifier.height(6.dp))
-                Text(s.withdrawLockedBody, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton(s.offers, { vm.go(Screen.Offers) })
+        // Either not enough to withdraw yet, or enough but outside the window: in both cases the
+        // form is not shown, because a filled form that cannot be sent is worse than no form.
+        if (!unlocked || windowClosed) {
+            if (!unlocked) {
+                Panel {
+                    Text(s.withdrawLockedTitle, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                    Spacer(Modifier.height(6.dp))
+                    Text(s.withdrawLockedBody, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+                    Spacer(Modifier.height(12.dp))
+                    PrimaryButton(s.offers, { vm.go(Screen.Offers) })
+                }
             }
             SectionTitle(s.myRequests)
             if (vm.withdrawals.isEmpty() && vm.loading) {

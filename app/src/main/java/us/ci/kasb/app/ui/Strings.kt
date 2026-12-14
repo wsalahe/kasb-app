@@ -14,7 +14,7 @@ enum class Lang(val code: String) {
 // English is the default set; Arabic overrides every key. The register follows the site's own
 // Arabic, which is Egyptian and plain rather than formal.
 data class Str(
-    val tagline: String = "Earn from surveys and offers",
+    val tagline: String = "Earn from offers and games",
     val onboardTitle1: String = "Do offers, earn points",
     val onboardBody1: String = "Pick a survey or an offer from the networks Kasb works with. Your reward lands in your balance as points.",
     val onboardTitle2: String = "1,000 points = $1",
@@ -230,7 +230,7 @@ data class Str(
 val StrEn = Str()
 
 val StrAr = Str(
-    tagline = "اكسب من الاستبيانات والعروض",
+    tagline = "اكسب من العروض والألعاب",
     onboardTitle1 = "اعمل عروض واجمع نقاط",
     onboardBody1 = "اختار استبيان أو عرض من الشبكات اللي كسب بيشتغل معاها، والمكافأة بتنزل في رصيدك نقاط.",
     onboardTitle2 = "١٠٠٠ نقطة = ١ دولار",
