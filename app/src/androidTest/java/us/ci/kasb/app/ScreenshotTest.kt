@@ -406,6 +406,42 @@ class ScreenshotTest {
         assertEquals(Screen.Dashboard, model.screen)
     }
 
+    // The lock note, drawn from a payload carrying one: the site's own sentence replaces the rows.
+    @Test
+    fun surveysLockedNote() {
+        val model = vm()
+        model.previewSurveys(SURVEYS_LOCKED)
+        render { SurveysScreen(model) }
+        capture("62_surveys_locked")
+    }
+
+    // The surveys screen drawn from payloads the site actually returns, with the ids and the bearer
+    // stripped before they reach this file. Three shapes: the one wall row Egypt gets today, two
+    // rows, and the empty list.
+    @Test
+    fun surveysOneWallRow() {
+        val model = vm()
+        model.previewSurveys(SURVEYS_ONE_ITEM)
+        render { SurveysScreen(model) }
+        capture("59_surveys_one_wall")
+    }
+
+    @Test
+    fun surveysTwoItems() {
+        val model = vm()
+        model.previewSurveys(SURVEYS_TWO_ITEMS)
+        render { SurveysScreen(model) }
+        capture("60_surveys_two")
+    }
+
+    @Test
+    fun surveysEmpty() {
+        val model = vm()
+        model.previewSurveys(SURVEYS_EMPTY)
+        render { SurveysScreen(model) }
+        capture("61_surveys_empty")
+    }
+
     @Test
     fun signupConsentEnglish() {
         val model = vm()
@@ -995,3 +1031,63 @@ class ScreenshotTest {
         capture("29_delete_pending_withdrawal")
     }
 }
+
+// Payloads captured from GET /api/v1/surveys on 16 December 2026 and sanitised by the site lane:
+// ids are net-1 and survey-2, every URL is on example.invalid, and the field names, types and nulls
+// are exactly what the server sends. The app's own parser reads them, so anything extra is ignored
+// the way it would be on a real response.
+private val SURVEYS_ONE_ITEM = """
+{
+  "surveys": [],
+  "count": 0,
+  "networks": [],
+  "items": [
+    {"type":"network","id":"net-1","title":"استبيان","title_en":"Survey","name":"استبيان","name_en":"Survey","network_name":"TheoremReach","network_slug":"theoremreach","logo_url":"https://example.invalid/static/net/theoremreach.png","points":null,"minutes":null,"wall_url":"https://example.invalid/go/net-1","locked":false,"click":false}
+  ],
+  "page": 1, "per_page": 10, "total": 1, "has_more": false, "points_per_dollar": 1000,
+  "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
+  "lock_note": null,
+  "note": "surveys_no_feed"
+}
+"""
+
+private val SURVEYS_TWO_ITEMS = """
+{
+  "surveys": [{"id":"survey-2","title":"Brand awareness study","points":120,"minutes":8}],
+  "count": 1,
+  "networks": [],
+  "items": [
+    {"type":"network","id":"net-1","title":"استبيان","title_en":"Survey","name":"استبيان","name_en":"Survey","network_name":"TheoremReach","network_slug":"theoremreach","logo_url":"https://example.invalid/static/net/theoremreach.png","points":null,"minutes":null,"wall_url":"https://example.invalid/go/net-1","locked":false,"click":false},
+    {"type":"survey","id":"survey-2","title":"Brand awareness study","title_en":"Brand awareness study","name":"Brand awareness study","name_en":"Brand awareness study","network_name":"ExamplePanel","network_slug":"examplepanel","logo_url":"https://example.invalid/static/net/examplepanel.png","points":120,"minutes":8,"wall_url":"https://example.invalid/go/survey-2","locked":false,"click":false}
+  ],
+  "page": 1, "per_page": 10, "total": 2, "has_more": false, "points_per_dollar": 1000,
+  "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
+  "lock_note": null,
+  "note": "surveys_no_feed"
+}
+"""
+
+private val SURVEYS_EMPTY = """
+{
+  "surveys": [], "count": 0, "networks": [], "items": [],
+  "page": 1, "per_page": 10, "total": 0, "has_more": false, "points_per_dollar": 1000,
+  "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
+  "lock_note": null,
+  "note": "surveys_no_feed"
+}
+"""
+
+// Not a captured payload: the one-item sample with the site's own unlock sentence added, which is
+// the shape the endpoint sends when the list is actually locked.
+private val SURVEYS_LOCKED = """
+{
+  "surveys": [], "count": 0, "networks": [],
+  "items": [
+    {"type":"network","id":"net-1","title":"استبيان","title_en":"Survey","name":"استبيان","name_en":"Survey","network_name":"TheoremReach","network_slug":"theoremreach","logo_url":"https://example.invalid/static/net/theoremreach.png","points":null,"minutes":null,"wall_url":"https://example.invalid/go/net-1","locked":true,"click":false}
+  ],
+  "page": 1, "per_page": 10, "total": 1, "has_more": false, "points_per_dollar": 1000,
+  "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
+  "lock_note": {"ar": "كمّل عرض واحد عشان تفتح كل العروض والاستبيانات لمدة 24 ساعة.", "en": "Complete one offer to unlock all offers and surveys for 24 hours."},
+  "note": "surveys_no_feed"
+}
+"""

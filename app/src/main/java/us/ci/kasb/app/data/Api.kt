@@ -14,7 +14,9 @@ class Api(private val base: String, private val prefs: Prefs) {
 
     sealed class Res<out T> {
         data class Ok<T>(val value: T) : Res<T>()
-        data class Err(val code: String, val status: Int = 0) : Res<Nothing>()
+        // The body is kept so a refusal that carries its own sentence (a locked clickout, for one)
+        // can show the server's words instead of a generic failure.
+        data class Err(val code: String, val status: Int = 0, val body: String = "") : Res<Nothing>()
     }
 
     private val json = Json {
@@ -68,7 +70,7 @@ class Api(private val base: String, private val prefs: Prefs) {
                 Res.Err("parse", status)
             }
         }
-        return Res.Err(errorCode(status, text), status)
+        return Res.Err(errorCode(status, text), status, text)
     }
 
     private val updateClient = client.newBuilder()

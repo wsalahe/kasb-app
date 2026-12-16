@@ -384,6 +384,12 @@ data class SurveyListResponse(
     val total: Int = 0,
     @SerialName("has_more") val hasMore: Boolean = false,
     @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
+    // The gate does not hide a list: the live payload serves the wall row with unlocked false and no
+    // note at all. The note is what says the rows are locked, and it only appears when they are.
+    val gate: SurveyGateDto? = null,
+    @SerialName("lock_note") val lockNote: Localized? = null,
+    // A machine code such as surveys_no_feed. Unknown values are informational only.
+    val note: String = "",
 )
 
 @Serializable

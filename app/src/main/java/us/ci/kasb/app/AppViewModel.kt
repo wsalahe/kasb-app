@@ -139,6 +139,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var surveyRows by mutableStateOf<List<us.ci.kasb.app.data.SurveyRowDto>>(emptyList()); private set
     var surveyPage by mutableStateOf(0); private set
     var surveyHasMore by mutableStateOf(false); private set
+    // The server's own unlock sentence, shown in place of the rows when it is set. It is the only
+    // signal that the list is locked: gate.unlocked false arrives on lists that are not locked.
+    var surveyLockNote by mutableStateOf<us.ci.kasb.app.data.Localized?>(null); private set
     // The card whose tap is in flight, and the failure that belongs to the card that was tapped.
     // A message at the top of a long list is a message nobody sees.
     var openingSurveyKey by mutableStateOf(""); private set
@@ -523,6 +526,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     surveyRows = res.value.items
                     surveyPage = 1
                     surveyHasMore = res.value.hasMore
+                    surveyLockNote = res.value.lockNote
                 }
                 is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else error = res.code
             }
@@ -557,6 +561,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         loadSurveys()
     }
 
+    // The lock note out of a refusal body: {"error":"locked","lock_note":{"ar":"…","en":"…"}}.
+    private fun lockNoteFrom(body: String): us.ci.kasb.app.data.Localized? = runCatching {
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(body).jsonObject
+        val note = root["lock_note"] ?: return null
+        val obj = note.jsonObject
+        us.ci.kasb.app.data.Localized(
+            ar = obj["ar"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            en = obj["en"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+        )
+    }.getOrNull()
+
     // A wall row, or any row that carries its own address, opens inside the app.
     fun openSurveyRow(row: us.ci.kasb.app.data.SurveyRowDto) {
         error = null
@@ -572,7 +587,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     is Api.Res.Err ->
                         if (endsSession(res.code)) endSession(res.code)
-                        else error = if (res.status == 409) "offer_unavailable" else res.code
+                        else if (res.status == 403 && res.code == "locked") {
+                            // The refusal carries the site's own unlock sentence. Show it rather
+                            // than a generic failure.
+                            surveyLockNote = lockNoteFrom(res.body)
+                            if (surveyLockNote == null) error = "locked"
+                        } else error = if (res.status == 409) "offer_unavailable" else res.code
                 }
             }
             return
@@ -1166,6 +1186,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             usd = "1.00",
             label = us.ci.kasb.app.data.GiftLabel(ar = "هدية تسجيل", en = "Signup gift"),
         )
+    }
+
+    // Debug builds only: the surveys screen drawn from a payload the site actually returned, so a
+    // capture shows the row shapes rather than a shape invented here. A release build does nothing.
+    fun previewSurveys(payload: String) {
+        if (!BuildConfig.DEBUG) return
+        applyPreviewState(Screen.Surveys)
+        val parsed = runCatching {
+            kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                .decodeFromString(us.ci.kasb.app.data.SurveyListResponse.serializer(), payload)
+        }.getOrNull() ?: return
+        surveyRows = parsed.items
+        surveyPage = parsed.page
+        surveyHasMore = parsed.hasMore
     }
 
     // Debug builds only: the survey wall in its frame, with a throwaway key, so a capture can show

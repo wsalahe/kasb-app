@@ -891,6 +891,18 @@ fun SurveysScreen(vm: AppViewModel) {
         Text(s.surveysSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
         Spacer(Modifier.height(14.dp))
         Messages(vm)
+        val lockNote = vm.surveyLockNote
+        if (lockNote != null) {
+            // The site's own sentence, in the app's language, in place of the rows it locks.
+            Panel(Modifier.padding(bottom = 12.dp)) {
+                Text(
+                    lockNote.text(arabic).ifBlank { lockNote.text(!arabic) },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Kasb.Text,
+                )
+            }
+            return@KasbScaffold
+        }
         if (rows.isEmpty()) {
             Panel {
                 Text(
