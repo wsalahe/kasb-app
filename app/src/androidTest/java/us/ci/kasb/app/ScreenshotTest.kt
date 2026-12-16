@@ -77,8 +77,15 @@ class ScreenshotTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private fun vm(): AppViewModel =
-        AppViewModel(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application)
+    // The screens take their language from the model, the way MainActivity hands it down, so each
+    // capture pins it here instead of inheriting whatever an earlier test left in the preferences.
+    // Without this an English capture could draw an Arabic row title or button because a previous
+    // test switched the app to Arabic.
+    private fun vm(arabic: Boolean = false): AppViewModel {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
+        us.ci.kasb.app.data.Prefs(context).lang = if (arabic) "ar" else "en"
+        return AppViewModel(context)
+    }
 
     // A live WebView keeps the test framework busy for as long as it is loading, so a capture of
     // one has to skip the idle wait and take the frame after a fixed pause instead.
