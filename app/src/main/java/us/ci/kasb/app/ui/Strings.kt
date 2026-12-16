@@ -90,7 +90,8 @@ data class Str(
     val partnersSub: String = "The networks that have approved Kasb and actually pay out. This list updates itself as each new network goes live.",
     val partnersEmpty: String = "No network is live right now. Check back soon.",
     val surveysTitle: String = "Surveys",
-    val surveysSub: String = "Survey walls from research networks. Answer inside the network's page and your reward is credited by the network.",
+    // The screen lists surveys, with the walls as entries of their own, so the line describes both.
+    val surveysSub: String = "Surveys from the networks Kasb works with. Open one and answer it inside the network's own page; the reward is credited by the network.",
     val surveysTileSub: String = "Survey offers, inside the app.",
     val noOffers: String = "Nothing open right now. Check back soon.",
     val surveysEmpty: String = "No survey is open right now. Check back soon.",
@@ -323,7 +324,7 @@ val StrAr = Str(
     partnersSub = "الشبكات اللي اتقبلت كسب وبتدفع فعلًا. القائمة بتتحدّث لوحدها مع كل شبكة جديدة.",
     partnersEmpty = "مفيش شبكة متاحة دلوقتي. جرّب تاني بعدين.",
     surveysTitle = "الاستبيانات",
-    surveysSub = "استبيانات من شبكات الأبحاث. جاوب جوه صفحة الشبكة والمكافأة بتتضاف من الشبكة نفسها.",
+    surveysSub = "استبيانات من الشبكات اللي كسب بيشتغل معاها. افتح واحد وجاوبه جوه صفحة الشبكة، والمكافأة بتتحسب من الشبكة.",
     surveysTileSub = "عروض استبيانات، جوه التطبيق.",
     noOffers = "مفيش حاجة متاحة دلوقتي. جرّب تاني بعدين.",
     surveysEmpty = "مفيش استبيان متاح دلوقتي. جرّب تاني بعدين.",

@@ -1203,6 +1203,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         surveyRows = parsed.items
         surveyPage = parsed.page
         surveyHasMore = parsed.hasMore
+        surveyLockNote = parsed.lockNote
+        surveysLoading = false
     }
 
     // Debug builds only: the survey wall in its frame, with a throwaway key, so a capture can show

@@ -878,7 +878,7 @@ internal fun feePercentText(percent: Double): String {
 fun SurveysScreen(vm: AppViewModel) {
     val s = LocalStr.current
     val arabic = vm.lang.arabic
-    LaunchedEffect(Unit) { if (vm.surveyRows.isEmpty()) vm.loadSurveys() }
+    LaunchedEffect(Unit) { if (!vm.previewMode && vm.surveyRows.isEmpty()) vm.loadSurveys() }
     val rows = vm.surveyRows
     val surveys = rows.filter { it.type != "network" }
     val walls = rows.filter { it.type == "network" }
@@ -913,7 +913,7 @@ fun SurveysScreen(vm: AppViewModel) {
             }
         } else {
             surveys.forEach { row ->
-                SurveyListRow(row, arabic, s, vm.config.label("open", arabic, s.open)) { vm.openSurveyRow(row) }
+                SurveyListRow(row, arabic, s, s.open) { vm.openSurveyRow(row) }
             }
             if (vm.surveyHasMore) {
                 Spacer(Modifier.height(4.dp))
@@ -923,7 +923,7 @@ fun SurveysScreen(vm: AppViewModel) {
             // The walls last, each as its own labelled row: a wall is where the surveys of a network
             // that publishes no per-survey feed actually run.
             walls.forEach { row ->
-                SurveyListRow(row, arabic, s, vm.config.label("open", arabic, s.open)) { vm.openSurveyRow(row) }
+                SurveyListRow(row, arabic, s, s.open) { vm.openSurveyRow(row) }
             }
         }
     }
