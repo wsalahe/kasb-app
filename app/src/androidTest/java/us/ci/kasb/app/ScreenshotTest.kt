@@ -451,6 +451,15 @@ class ScreenshotTest {
         capture("64_surveys_live")
     }
 
+    // A logo that answers 404: the card keeps its name and leaves nothing where the image was.
+    @Test
+    fun surveysLogoFails() {
+        val model = vm()
+        model.previewSurveys(SURVEYS_LOGO_404)
+        render { SurveysScreen(model) }
+        capture("65_surveys_logo_404", wait = true, pauseMs = 1200)
+    }
+
     // The network array on its own: the tab has to draw the row from `networks` and not fall
     // through to the empty sentence.
     @Test
@@ -1166,6 +1175,33 @@ private val SURVEYS_NETWORKS_ONLY = """
   ],
   "items": [],
   "page": 1, "per_page": 10, "total": 0, "has_more": false, "points_per_dollar": 1000,
+  "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
+  "lock_note": null,
+  "note": "surveys_no_feed"
+}
+"""
+
+// The live payload with the logo pointing at a path the site does not serve, so the capture shows
+// what a person sees when the image request fails: the name alone, with no glyph and no gap.
+private val SURVEYS_LOGO_404 = """
+{
+  "surveys": [], "count": 0,
+  "networks": [
+    {"id":"815ad1c3f2","slug":"815ad1c3f2","kind":"surveys","available":true,"external":true,
+     "name":"استبيان","name_en":"Survey","offer_name":"",
+     "network_name":"TheoremReach","network_slug":"theoremreach",
+     "logo_url":"https://kasb.us.ci/static/net/theoremreach-missing.png",
+     "description":{"en":"Rewarded surveys · 700 points per $1","ar":"استبيانات مدفوعة · 700 نقطة لكل دولار"},
+     "wall_url":"https://kasb.us.ci/go/815ad1c3f2?u=12345&e=1797752069&s=redacted",
+     "points":null,"minutes":null,"locked":false,"click":false}
+  ],
+  "items": [
+    {"type":"network","id":"815ad1c3f2","title":"استبيان","title_en":"Survey","name":"استبيان","name_en":"Survey",
+     "network_name":"TheoremReach","network_slug":"theoremreach",
+     "logo_url":"https://kasb.us.ci/static/net/theoremreach-missing.png","points":null,"minutes":null,
+     "wall_url":"https://kasb.us.ci/go/815ad1c3f2?u=12345&e=1797752069&s=redacted","locked":false,"click":false}
+  ],
+  "page": 1, "per_page": 10, "total": 1, "has_more": false, "points_per_dollar": 1000,
   "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
   "lock_note": null,
   "note": "surveys_no_feed"

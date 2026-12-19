@@ -960,12 +960,17 @@ private fun SurveyListRow(
     ).joinToString(" · ")
     Panel(Modifier.padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // A logo that will not load leaves nothing behind: no broken-image glyph, no
+            // placeholder box, and no gap where the image would have been. The network's name is
+            // already the card's title, so the row reads the same as one whose network has no logo.
             val logo = row.logoUrl
-            if (!logo.isNullOrBlank()) {
+            var logoFailed by remember(logo) { mutableStateOf(false) }
+            if (!logo.isNullOrBlank() && !logoFailed) {
                 AsyncImage(
                     model = logo,
                     contentDescription = null,
                     modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
+                    onError = { logoFailed = true },
                 )
                 Spacer(Modifier.width(12.dp))
             }
