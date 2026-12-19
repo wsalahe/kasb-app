@@ -960,21 +960,11 @@ private fun SurveyListRow(
     ).joinToString(" · ")
     Panel(Modifier.padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // A wall row carries no logo: its title is the network's own name, and the networks'
-            // marks are wordmarks that turn to a smudge in a square icon box. A survey row keeps
-            // its network's logo, and one that will not load leaves nothing behind: no glyph, no
-            // placeholder box, and no gap where the image would have been.
-            val logo = row.logoUrl
-            var logoFailed by remember(logo) { mutableStateOf(false) }
-            if (!isWall && !logo.isNullOrBlank() && !logoFailed) {
-                AsyncImage(
-                    model = logo,
-                    contentDescription = null,
-                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
-                    onError = { logoFailed = true },
-                )
-                Spacer(Modifier.width(12.dp))
-            }
+            // No logo in this list, on either kind of row. The networks' marks arrive as wordmarks
+            // (theoremreach.png is 190 by 40), and a wordmark squeezed into an icon box reads as a
+            // smudge beside a name that already says the same word. The row names its network in
+            // text instead, which is what the site's own card does. A square icon at the right size
+            // would be a deliberate addition, not an accident of whatever asset a network ships.
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = Kasb.Text, fontWeight = FontWeight.Bold)
                 val sub = listOfNotNull(
