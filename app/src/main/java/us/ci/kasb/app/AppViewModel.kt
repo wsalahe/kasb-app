@@ -137,7 +137,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var surveys by mutableStateOf<SurveysResponse?>(null); private set
     var surveysLoading by mutableStateOf(false); private set
     private val SURVEYS_PER_PAGE = 10
-    var surveyWallUrl by mutableStateOf(""); private set
+    var surveyWallUrl by mutableStateOf("")
+    // The row the open wall belongs to, and a counter the wall screen watches so a replaced address
+    // is loaded without loading the wall twice for any other reason.
+    private var surveyWallRowId: String = ""
+    var wallReloadKey by mutableStateOf(0); private set
+    private var wallRefreshing = false; private set
     // The paged list the surveys screen draws: surveys first, then the wall rows at the end.
     var surveyRows by mutableStateOf<List<us.ci.kasb.app.data.SurveyRowDto>>(emptyList()); private set
     var surveyPage by mutableStateOf(0); private set
@@ -580,6 +585,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // A wall row, or any row that carries its own address, opens inside the app.
     fun openSurveyRow(row: us.ci.kasb.app.data.SurveyRowDto) {
         error = null
+        // Kept so an expired wall address can be replaced with the fresh one for the same row.
+        surveyWallRowId = row.id
         if (row.click && row.networkSlug.isNotBlank()) {
             viewModelScope.launch {
                 when (val res = api.offerClick(row.networkSlug, row.offerId.ifBlank { row.id })) {
@@ -619,6 +626,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             go(Screen.SurveyWall)
         } else {
             error = "offer_unavailable"
+        }
+    }
+
+    // The site answers 410 with x-kasb-link: expired once a wall address has aged out. The list the
+    // address came from is stale too, so the app reloads it and opens the same row again with the
+    // fresh address instead of leaving the person on the site's expiry page.
+    fun onWallLinkExpired() {
+        if (wallRefreshing) return
+        val rowId = surveyWallRowId
+        wallRefreshing = true
+        viewModelScope.launch {
+            when (val res = api.surveysPage(1, SURVEYS_PER_PAGE)) {
+                is Api.Res.Ok -> {
+                    surveyRows = surveyRowsFrom(res.value.items, res.value.networks)
+                    surveyPage = 1
+                    surveyHasMore = res.value.hasMore
+                    surveyLockNote = res.value.lockNote
+                    val fresh = surveyRows.firstOrNull { it.id == rowId && it.wallUrl.startsWith("https://") }
+                    if (fresh != null) {
+                        surveyWallUrl = fresh.wallUrl
+                        wallReloadKey++
+                    } else {
+                        // The row is gone from the list, so there is nothing to reopen: go back to
+                        // the list, which is now current.
+                        closeSurveyWall()
+                    }
+                }
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else error = res.code
+            }
+            wallRefreshing = false
         }
     }
 

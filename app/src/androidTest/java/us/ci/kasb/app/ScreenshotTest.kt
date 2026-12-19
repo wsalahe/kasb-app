@@ -441,8 +441,18 @@ class ScreenshotTest {
         capture("60_surveys_two")
     }
 
-    // The network array on its own, which is how the site serves the wall now: the tab has to draw
-    // the row from `networks` and not fall through to the empty sentence.
+    // The payload the site serves today, list row plus network entry: the card is the network's
+    // name with the site's description under it.
+    @Test
+    fun surveysLive() {
+        val model = vm()
+        model.previewSurveys(SURVEYS_LIVE_122)
+        render { SurveysScreen(model) }
+        capture("64_surveys_live")
+    }
+
+    // The network array on its own: the tab has to draw the row from `networks` and not fall
+    // through to the empty sentence.
     @Test
     fun surveysNetworksOnly() {
         val model = vm()
@@ -770,6 +780,22 @@ class ScreenshotTest {
         assertEquals(null, entry.rewardCents)
         assertEquals(null, entry.minutes)
         assertEquals(null, entry.rating)
+        // The list row carries the label and the address; the network entry carries the site's
+        // description. One row has to come out of the two, with both.
+        val live = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(us.ci.kasb.app.data.SurveyListResponse.serializer(), SURVEYS_LIVE_122)
+        val merged = us.ci.kasb.app.data.surveyRowsFrom(live.items, live.networks)
+        assertEquals(1, merged.size)
+        assertEquals("TheoremReach", merged[0].networkName)
+        assertEquals("Rewarded surveys · 700 points per $1", merged[0].description?.text(arabic = false))
+        assertEquals("استبيانات مدفوعة · 700 نقطة لكل دولار", merged[0].description?.text(arabic = true))
+        // And the same entry served only under networks still becomes a row.
+        val only = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(us.ci.kasb.app.data.SurveyListResponse.serializer(), SURVEYS_NETWORKS_ONLY)
+        val fromNetworks = us.ci.kasb.app.data.surveyRowsFrom(only.items, only.networks)
+        assertEquals(1, fromNetworks.size)
+        assertEquals("network", fromNetworks[0].type)
+        assertEquals("TheoremReach", fromNetworks[0].networkName)
         assertEquals("Survey 1", surveyName(entry.name, entry.nameEn, arabic = false, s = StrEn))
         assertEquals("استبيان ١", surveyName(entry.name, entry.nameEn, arabic = true, s = StrEn))
         assertEquals(true, payload.gate?.unlocked)
@@ -1094,17 +1120,52 @@ private val SURVEYS_EMPTY = """
 }
 """
 
-// The shape the site serves now that its own page draws the wall from the network array: `items`
-// holds no network row, and the entry arrives under `networks` with the network's name and the
-// site's one-line description. This is the payload that left the app's tab looking empty.
+// The payload the site actually served on 19 December 2026, sanitised by the site lane: the user id
+// is 12345 and the link signature is redacted, everything else is as served. The list row carries the
+// label and the address; the network entry carries the site's own one-line description, which is
+// what the card shows under the network's name.
+private val SURVEYS_LIVE_122 = """
+{
+  "surveys": [], "count": 0,
+  "networks": [
+    {"id":"815ad1c3f2","slug":"815ad1c3f2","kind":"surveys","available":true,"external":true,
+     "name":"استبيان","name_en":"Survey","offer_name":"",
+     "network_name":"TheoremReach","network_slug":"theoremreach",
+     "logo_url":"https://kasb.us.ci/static/net/theoremreach.png",
+     "description":{"en":"Rewarded surveys · 700 points per $1","ar":"استبيانات مدفوعة · 700 نقطة لكل دولار"},
+     "wall_url":"https://kasb.us.ci/go/815ad1c3f2?u=12345&e=1797752069&s=redacted",
+     "expires_at":1797752069,"points":null,"reward_cents":null,"minutes":null,"rating":null,
+     "locked":false,"click":false}
+  ],
+  "items": [
+    {"type":"network","id":"815ad1c3f2","title":"استبيان","title_en":"Survey","name":"استبيان","name_en":"Survey",
+     "network_name":"TheoremReach","network_slug":"theoremreach",
+     "logo_url":"https://kasb.us.ci/static/net/theoremreach.png","points":null,"minutes":null,
+     "wall_url":"https://kasb.us.ci/go/815ad1c3f2?u=12345&e=1797752069&s=redacted","locked":false,"click":false}
+  ],
+  "page": 1, "per_page": 10, "total": 1, "has_more": false, "points_per_dollar": 1000,
+  "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
+  "lock_note": null,
+  "note": "surveys_no_feed"
+}
+"""
+
+// The same entry with `items` empty, which the endpoint is also free to serve: the row has to come
+// from the network array alone rather than falling through to the empty sentence.
 private val SURVEYS_NETWORKS_ONLY = """
 {
   "surveys": [], "count": 0,
   "networks": [
-    {"id":"net-1","slug":"net-1","kind":"surveys","available":true,"external":true,"name":"استبيان","name_en":"Survey","offer_name":"","network_name":"TheoremReach","network_slug":"theoremreach","description":{"en":"Rewarded surveys · 700 points per $1","ar":"استبيانات بمكافأة · ٧٠٠ نقطة لكل دولار"},"logo_url":"https://example.invalid/static/net/theoremreach.png","wall_url":"https://example.invalid/go/net-1","points":null,"reward_cents":null,"minutes":null,"rating":null,"locked":false,"click":false}
+    {"id":"815ad1c3f2","slug":"815ad1c3f2","kind":"surveys","available":true,"external":true,
+     "name":"استبيان","name_en":"Survey","offer_name":"",
+     "network_name":"TheoremReach","network_slug":"theoremreach",
+     "logo_url":"https://kasb.us.ci/static/net/theoremreach.png",
+     "description":{"en":"Rewarded surveys · 700 points per $1","ar":"استبيانات مدفوعة · 700 نقطة لكل دولار"},
+     "wall_url":"https://kasb.us.ci/go/815ad1c3f2?u=12345&e=1797752069&s=redacted",
+     "points":null,"minutes":null,"locked":false,"click":false}
   ],
   "items": [],
-  "page": 1, "per_page": 10, "total": 0, "has_more": false, "points_per_dollar": 700,
+  "page": 1, "per_page": 10, "total": 0, "has_more": false, "points_per_dollar": 1000,
   "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
   "lock_note": null,
   "note": "surveys_no_feed"

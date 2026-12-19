@@ -506,8 +506,30 @@ fun SurveyNetworkDto.asRow(): SurveyRowDto = SurveyRowDto(
 // other, or both, so the screen reads the union: everything the server listed, in its own order,
 // plus any network it did not also put in `items`.
 fun surveyRowsFrom(items: List<SurveyRowDto>, networks: List<SurveyNetworkDto>): List<SurveyRowDto> {
+    // The two arrays describe the same entry from different sides: the list row carries the label
+    // and the address, the network entry carries the site's description and the network's name. A
+    // row keeps its own values and takes from the network only what it does not have itself.
+    val byId = networks.associateBy { it.id }
+    val filled = items.map { row ->
+        val net = if (row.type == "network") byId[row.id] else null
+        if (net == null) {
+            row
+        } else {
+            row.copy(
+                networkName = row.networkName.ifBlank { net.networkName },
+                networkSlug = row.networkSlug.ifBlank { net.networkSlug },
+                logoUrl = row.logoUrl ?: net.logoUrl,
+                description = row.description ?: net.description,
+                points = row.points ?: net.points,
+                minutes = row.minutes ?: net.minutes,
+                wallUrl = row.wallUrl.ifBlank { net.wallUrl },
+                locked = row.locked || net.locked,
+                click = row.click || net.click,
+            )
+        }
+    }
     val known = items.map { it.type + ":" + it.id }.toSet()
-    return items + networks.filter { "network:" + it.id !in known }.map { it.asRow() }
+    return filled + networks.filter { "network:" + it.id !in known }.map { it.asRow() }
 }
 
 @Serializable

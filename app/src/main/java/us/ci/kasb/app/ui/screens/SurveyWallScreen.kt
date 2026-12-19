@@ -3,6 +3,7 @@ package us.ci.kasb.app.ui.screens
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -56,7 +57,7 @@ import us.ci.kasb.app.ui.LocalStr
 fun SurveyWallScreen(vm: AppViewModel) {
     val s = LocalStr.current
     val context = LocalContext.current
-    val url = rememberSaveable { vm.surveyWallUrl }
+    var url by rememberSaveable { mutableStateOf(vm.surveyWallUrl) }
     var failed by rememberSaveable { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     // The browser is offered once, automatically, the first time the wall refuses to load. A second
@@ -81,6 +82,20 @@ fun SurveyWallScreen(vm: AppViewModel) {
 
                 override fun onPageFinished(view: WebView, url: String) {
                     progress = 100
+                }
+
+                // An aged-out wall address answers 410 with x-kasb-link: expired. The address came
+                // from the list, so the list is reloaded and the same row opened again with the
+                // fresh one, rather than leaving the person on the site's expiry page.
+                override fun onReceivedHttpError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    errorResponse: WebResourceResponse,
+                ) {
+                    if (!request.isForMainFrame) return
+                    val expired = errorResponse.statusCode == 410 ||
+                        errorResponse.responseHeaders?.get("x-kasb-link").equals("expired", true)
+                    if (expired) vm.onWallLinkExpired()
                 }
 
                 override fun onReceivedError(
@@ -109,6 +124,16 @@ fun SurveyWallScreen(vm: AppViewModel) {
 
     LaunchedEffect(webView) {
         if (url.isNotBlank()) webView.loadUrl(url)
+    }
+    // A replaced address is the one case where the wall is loaded again: the old one had expired,
+    // so nothing was in progress behind it.
+    LaunchedEffect(vm.wallReloadKey) {
+        if (vm.surveyWallUrl.isNotBlank() && vm.surveyWallUrl != url) {
+            url = vm.surveyWallUrl
+            failed = false
+            progress = 0
+            webView.loadUrl(url)
+        }
     }
     DisposableEffect(webView) {
         onDispose {
