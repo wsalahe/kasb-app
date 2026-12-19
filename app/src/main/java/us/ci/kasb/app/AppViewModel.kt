@@ -526,7 +526,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             when (val res = api.surveysPage(1, SURVEYS_PER_PAGE)) {
                 is Api.Res.Ok -> {
-                    surveyRows = res.value.items
+                    surveyRows = surveyRowsFrom(res.value.items, res.value.networks)
                     surveyPage = 1
                     surveyHasMore = res.value.hasMore
                     surveyLockNote = res.value.lockNote
@@ -547,7 +547,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // Appending by id keeps a row from appearing twice if the list shifted between
                     // pages, which a survey expiring mid-scroll would do.
                     val known = surveyRows.map { it.type + ":" + it.id }.toSet()
-                    surveyRows = surveyRows + res.value.items.filter { it.type + ":" + it.id !in known }
+                    val fresh = surveyRowsFrom(res.value.items, res.value.networks)
+                        .filter { it.type + ":" + it.id !in known }
+                    surveyRows = surveyRows + fresh
                     surveyPage = next
                     surveyHasMore = res.value.hasMore
                 }
@@ -1200,7 +1202,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
                 .decodeFromString(us.ci.kasb.app.data.SurveyListResponse.serializer(), payload)
         }.getOrNull() ?: return
-        surveyRows = parsed.items
+        surveyRows = surveyRowsFrom(parsed.items, parsed.networks)
         surveyPage = parsed.page
         surveyHasMore = parsed.hasMore
         surveyLockNote = parsed.lockNote

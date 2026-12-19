@@ -940,9 +940,21 @@ private fun SurveyListRow(
     openLabel: String,
     onOpen: () -> Unit,
 ) {
-    val title = surveyName(row.title.ifBlank { row.name }, row.titleEn.ifBlank { row.nameEn }, arabic, s)
+    // A wall row is the network itself, so the network's own name is what the card is called; the
+    // name the server gave the entry ("Survey", "Survey 2") would tell nobody which network they are
+    // opening. A survey row keeps the server's name and carries the network underneath it.
+    val isWall = row.type == "network"
+    val title = if (isWall) {
+        row.networkName.ifBlank {
+            surveyName(row.title.ifBlank { row.name }, row.titleEn.ifBlank { row.nameEn }, arabic, s)
+        }
+    } else {
+        surveyName(row.title.ifBlank { row.name }, row.titleEn.ifBlank { row.nameEn }, arabic, s)
+    }
+    // The site's own one-line description, shown as sent. The app never writes this line itself.
+    val description = row.description?.text(arabic)?.trim().orEmpty()
     val facts = listOfNotNull(
-        row.networkName.takeIf { it.isNotBlank() },
+        row.networkName.takeIf { it.isNotBlank() && !isWall },
         row.points?.let { pointsValue(it) + " " + s.pointsShort },
         row.minutes?.takeIf { it > 0 }?.let { it.toString() + " " + s.minShort },
     ).joinToString(" · ")
@@ -959,9 +971,13 @@ private fun SurveyListRow(
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = Kasb.Text, fontWeight = FontWeight.Bold)
-                if (facts.isNotBlank()) {
+                val sub = listOfNotNull(
+                    description.takeIf { it.isNotBlank() },
+                    facts.takeIf { it.isNotBlank() },
+                ).joinToString(" · ")
+                if (sub.isNotBlank()) {
                     Spacer(Modifier.height(2.dp))
-                    Text(facts, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+                    Text(sub, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
                 }
             }
             Spacer(Modifier.width(10.dp))

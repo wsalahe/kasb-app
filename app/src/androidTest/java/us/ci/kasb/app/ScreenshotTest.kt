@@ -441,6 +441,16 @@ class ScreenshotTest {
         capture("60_surveys_two")
     }
 
+    // The network array on its own, which is how the site serves the wall now: the tab has to draw
+    // the row from `networks` and not fall through to the empty sentence.
+    @Test
+    fun surveysNetworksOnly() {
+        val model = vm()
+        model.previewSurveys(SURVEYS_NETWORKS_ONLY)
+        render { SurveysScreen(model) }
+        capture("63_surveys_networks_only")
+    }
+
     @Test
     fun surveysEmpty() {
         val model = vm()
@@ -1078,6 +1088,23 @@ private val SURVEYS_EMPTY = """
 {
   "surveys": [], "count": 0, "networks": [], "items": [],
   "page": 1, "per_page": 10, "total": 0, "has_more": false, "points_per_dollar": 1000,
+  "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
+  "lock_note": null,
+  "note": "surveys_no_feed"
+}
+"""
+
+// The shape the site serves now that its own page draws the wall from the network array: `items`
+// holds no network row, and the entry arrives under `networks` with the network's name and the
+// site's one-line description. This is the payload that left the app's tab looking empty.
+private val SURVEYS_NETWORKS_ONLY = """
+{
+  "surveys": [], "count": 0,
+  "networks": [
+    {"id":"net-1","slug":"net-1","kind":"surveys","available":true,"external":true,"name":"استبيان","name_en":"Survey","offer_name":"","network_name":"TheoremReach","network_slug":"theoremreach","description":{"en":"Rewarded surveys · 700 points per $1","ar":"استبيانات بمكافأة · ٧٠٠ نقطة لكل دولار"},"logo_url":"https://example.invalid/static/net/theoremreach.png","wall_url":"https://example.invalid/go/net-1","points":null,"reward_cents":null,"minutes":null,"rating":null,"locked":false,"click":false}
+  ],
+  "items": [],
+  "page": 1, "per_page": 10, "total": 0, "has_more": false, "points_per_dollar": 700,
   "gate": {"enabled": true, "unlocked": false, "hours": 24, "unlocked_until": 0, "seconds_left": 0},
   "lock_note": null,
   "note": "surveys_no_feed"

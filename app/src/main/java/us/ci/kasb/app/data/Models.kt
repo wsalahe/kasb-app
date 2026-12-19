@@ -379,6 +379,11 @@ data class SurveysResponse(
 @Serializable
 data class SurveyListResponse(
     val items: List<SurveyRowDto> = emptyList(),
+    // The network entries the site serves alongside the paged list. The web page draws its cards
+    // from these, and a payload can carry them while `items` holds no network row at all, which is
+    // what made the tab look empty while the site showed a working wall. Both are read; the rows
+    // that reach the screen are `items` plus any network here that `items` did not already carry.
+    val networks: List<SurveyNetworkDto> = emptyList(),
     val page: Int = 1,
     @SerialName("per_page") val perPage: Int = 10,
     val total: Int = 0,
@@ -407,6 +412,8 @@ data class SurveyRowDto(
     // Absolute URL to the same asset the partners page uses, or null when the network has none. A
     // null logo means the name is printed as text, never a placeholder box.
     @SerialName("logo_url") val logoUrl: String? = null,
+    // The site's one-line description of this row, when it sends one. Blank means the row has none.
+    val description: Localized? = null,
     val points: Long? = null,
     val minutes: Int? = null,
     @SerialName("wall_url") val wallUrl: String = "",
@@ -456,6 +463,12 @@ data class SurveyNetworkDto(
     val name: String = "",
     @SerialName("name_en") val nameEn: String = "",
     @SerialName("offer_name") val offerName: String = "",
+    // The network behind the entry, which is the name a person recognises on the card.
+    @SerialName("network_name") val networkName: String = "",
+    @SerialName("network_slug") val networkSlug: String = "",
+    // The site's own one-line description of the entry, when it sends one. Never composed here.
+    val description: Localized? = null,
+    @SerialName("logo_url") val logoUrl: String? = null,
     @SerialName("wall_url") val wallUrl: String = "",
     @SerialName("expires_at") val expiresAt: Long = 0,
     // The offer this tile opens, and whether opening it is a click away. Both come from the server.
@@ -467,6 +480,35 @@ data class SurveyNetworkDto(
     val locked: Boolean = false,
     val click: Boolean = false,
 )
+
+// A network entry drawn as a list row, so the screen has one shape to render whether the row came
+// from the paged list or from the network array beside it.
+fun SurveyNetworkDto.asRow(): SurveyRowDto = SurveyRowDto(
+    type = "network",
+    id = id,
+    title = name.ifBlank { offerName },
+    titleEn = nameEn.ifBlank { offerName },
+    name = name,
+    nameEn = nameEn,
+    networkName = networkName,
+    networkSlug = networkSlug,
+    logoUrl = logoUrl,
+    description = description,
+    points = points,
+    minutes = minutes,
+    wallUrl = wallUrl,
+    locked = locked,
+    click = click,
+    offerId = offerId,
+)
+
+// `items` is the paged list and `networks` are the openable entries. A payload can carry one, the
+// other, or both, so the screen reads the union: everything the server listed, in its own order,
+// plus any network it did not also put in `items`.
+fun surveyRowsFrom(items: List<SurveyRowDto>, networks: List<SurveyNetworkDto>): List<SurveyRowDto> {
+    val known = items.map { it.type + ":" + it.id }.toSet()
+    return items + networks.filter { "network:" + it.id !in known }.map { it.asRow() }
+}
 
 @Serializable
 data class SurveyGateDto(
