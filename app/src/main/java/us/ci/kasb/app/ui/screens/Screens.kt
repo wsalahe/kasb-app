@@ -960,12 +960,13 @@ private fun SurveyListRow(
     ).joinToString(" · ")
     Panel(Modifier.padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // A logo that will not load leaves nothing behind: no broken-image glyph, no
-            // placeholder box, and no gap where the image would have been. The network's name is
-            // already the card's title, so the row reads the same as one whose network has no logo.
+            // A wall row carries no logo: its title is the network's own name, and the networks'
+            // marks are wordmarks that turn to a smudge in a square icon box. A survey row keeps
+            // its network's logo, and one that will not load leaves nothing behind: no glyph, no
+            // placeholder box, and no gap where the image would have been.
             val logo = row.logoUrl
             var logoFailed by remember(logo) { mutableStateOf(false) }
-            if (!logo.isNullOrBlank() && !logoFailed) {
+            if (!isWall && !logo.isNullOrBlank() && !logoFailed) {
                 AsyncImage(
                     model = logo,
                     contentDescription = null,
