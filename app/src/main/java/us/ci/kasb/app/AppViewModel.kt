@@ -29,6 +29,7 @@ import us.ci.kasb.app.data.ReferralResponse
 import us.ci.kasb.app.data.RemoteConfig
 import us.ci.kasb.app.data.SignupRequest
 import us.ci.kasb.app.data.SurveysResponse
+import us.ci.kasb.app.data.surveyRowsFrom
 import us.ci.kasb.app.data.UserDto
 import us.ci.kasb.app.data.VerifyRequest
 import us.ci.kasb.app.data.WithdrawRequest
