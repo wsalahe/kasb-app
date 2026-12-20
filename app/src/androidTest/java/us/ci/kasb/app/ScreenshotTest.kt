@@ -155,7 +155,7 @@ class ScreenshotTest {
     @Test
     fun verify() {
         val model = vm()
-        render { VerifyScreen(model, "waleed@example.com") }
+        render { VerifyScreen(model, "you@example.com") }
         capture("05_verify")
     }
 

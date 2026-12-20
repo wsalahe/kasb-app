@@ -1132,9 +1132,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         withdrawals = emptyList()
         referral = ReferralResponse(
             code = "K7Q2M9XZ",
-            username = "waleed",
-            link = "https://kasb.us.ci/waleed",
-            installLink = "https://kasb.us.ci/install/waleed",
+            username = "sample",
+            link = "https://kasb.us.ci/sample",
+            installLink = "https://kasb.us.ci/install/sample",
             invited = 6,
             qualified = 4,
             // No number in these sample sentences on purpose: the figure is the site's to send, and
