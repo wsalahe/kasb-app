@@ -120,21 +120,21 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
         }
     }
 
-    KasbScaffold(title = s.gameTitle, onBack = { vm.back() }) {
-        Text(s.gameIntro, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+    KasbScaffold(title = s.game.title, onBack = { vm.back() }) {
+        Text(s.game.intro, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
         Spacer(Modifier.height(12.dp))
         Panel {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    s.gameMoves + " " + moves + if (moveLimit > 0) " / " + moveLimit else "",
+                    s.game.moves + " " + moves + if (moveLimit > 0) " / " + moveLimit else "",
                     color = Kasb.Text,
                 )
-                Text(s.gameTime + " " + secondsLeft + "s", color = Kasb.Text)
+                Text(s.game.time + " " + secondsLeft + "s", color = Kasb.Text)
             }
             Spacer(Modifier.height(4.dp))
             Text(
                 (if (pointsPerBoard > 0) pointsPerBoard.toString() + " " + s.points + " · " else "") +
-                    s.gameCapLine + " " + vm.gamePlayedToday + " / " + vm.gameCap,
+                    s.game.capLine + " " + vm.gamePlayedToday + " / " + vm.gameCap,
                 style = MaterialTheme.typography.bodySmall,
                 color = Kasb.Muted,
             )
@@ -170,7 +170,7 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (open) s.gameCardMarks.getOrElse(card) { "" } else "",
+                            text = if (open) s.game.cardMarks.getOrElse(card) { "" } else "",
                             style = MaterialTheme.typography.headlineMedium,
                             color = Kasb.Text,
                             fontWeight = FontWeight.Bold,
@@ -186,27 +186,27 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
                 val credited = if (preview != null) preview.credit else vm.gameLastCredit
                 Text(
                     when {
-                        credited == null -> s.gameSending
-                        credited > 0L -> s.gameWon + " +" + credited + " " + s.points
+                        credited == null -> s.game.sending
+                        credited > 0L -> s.game.won + " +" + credited + " " + s.points
                         // The site's own sentence when it refused, and only the app's wording when
                         // the server sent none.
-                        else -> vm.gameRefusal ?: s.gameWonNoCredit
+                        else -> vm.gameRefusal ?: s.game.wonNoCredit
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = Kasb.Text,
                     fontWeight = FontWeight.Bold,
                 )
             }
-            GameOutcome.OutOfMoves -> Text(s.gameOutOfMoves, color = Kasb.Text)
-            GameOutcome.OutOfTime -> Text(s.gameOutOfTime, color = Kasb.Text)
+            GameOutcome.OutOfMoves -> Text(s.game.outOfMoves, color = Kasb.Text)
+            GameOutcome.OutOfTime -> Text(s.game.outOfTime, color = Kasb.Text)
             GameOutcome.Playing -> Text(
-                s.gameHowTo,
+                s.game.howTo,
                 style = MaterialTheme.typography.bodySmall,
                 color = Kasb.Muted,
             )
         }
         Spacer(Modifier.height(12.dp))
-        GhostButton(s.gameNewBoard, {
+        GhostButton(s.game.newBoard, {
             board = memoryBoard()
             first = null
             second = null

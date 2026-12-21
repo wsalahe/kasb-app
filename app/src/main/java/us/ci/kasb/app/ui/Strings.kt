@@ -13,6 +13,26 @@ enum class Lang(val code: String) {
 
 // English is the default set; Arabic overrides every key. The register follows the site's own
 // Arabic, which is Egyptian and plain rather than formal.
+// The game's copy. A separate object rather than more fields on Str: the flat class is already at the
+// edge of the constructor argument limit, and one more batch of strings pushed the debug build past
+// it, which the runtime reports as a VerifyError on the class initialiser.
+data class GameStr(
+    val title: String = "Memory board",
+    val intro: String = "Six pairs, twelve cards. Clear the board inside the move limit and the time limit and it counts.",
+    val howTo: String = "Tap a card to turn it over. Two of a kind stay face up.",
+    val moves: String = "Moves",
+    val time: String = "Time",
+    val capLine: String = "Boards today",
+    val won: String = "Board cleared",
+    val wonNoCredit: String = "Board cleared, but nothing was credited. The daily allowance is used up.",
+    val sending: String = "Board cleared. Checking with the server.",
+    val outOfMoves: String = "Out of moves. This board does not count; start a new one.",
+    val outOfTime: String = "Time is up. This board does not count; start a new one.",
+    val newBoard: String = "New board",
+    val cardMarks: List<String> = listOf("A", "B", "C", "D", "E", "F"),
+    val play: String = "Play",
+)
+
 data class Str(
     val tagline: String = "Earn from surveys and offers",
     val onboardTitle1: String = "Do offers, earn points",
@@ -156,23 +176,9 @@ data class Str(
     // site's own terms, and never counts it as spendable.
     // A notice is the site telling this account something happened; the words inside it are the
     // site's own, and this is only the screen's title when its link is followed.
-    // The in-app game. The board is played for the site's award, inside the site's limits.
-    val gameTitle: String = "Memory board",
-    val gameIntro: String = "Six pairs, twelve cards. Clear the board inside the move limit and the time limit and it counts.",
-    val gameHowTo: String = "Tap a card to turn it over. Two of a kind stay face up.",
-    val gameMoves: String = "Moves",
-    val gameTime: String = "Time",
-    val gameCapLine: String = "Boards today",
-    val gameWon: String = "Board cleared",
-    val gameWonNoCredit: String = "Board cleared, but nothing was credited. The daily allowance is used up.",
-    val gameSending: String = "Board cleared. Checking with the server.",
-    val gameOutOfMoves: String = "Out of moves. This board does not count; start a new one.",
-    val gameOutOfTime: String = "Time is up. This board does not count; start a new one.",
-    val gameNewBoard: String = "New board",
-    // The marks on the cards. Six of them, one per pair, and they are letters rather than pictures so
-    // they render in both languages without an asset.
-    val gameCardMarks: List<String> = listOf("A", "B", "C", "D", "E", "F"),
-    val play: String = "Play",
+    // The in-app game's words, in one object: the screen's own copy, kept out of the flat list so
+    // the data class stays inside the argument limit the runtime allows a constructor.
+    val game: GameStr = GameStr(),
     val noticesTitle: String = "Updates",
     val pointsHeld: String = "on hold",
     val clearsIn: String = "clears in",
@@ -415,20 +421,22 @@ val StrAr = Str(
     updateLater = "لاحقًا",
     updateCardTitle = "في نسخة جديدة",
     adLabel = "إعلان",
-    gameTitle = "لعبة الذاكرة",
-    gameIntro = "ستة أزواج، اتناشر كارت. خلّص اللوحة في حدود عدد الحركات والوقت وتبقى محسوبة.",
-    gameHowTo = "دوس على كارت يقلب. أي اتنين زي بعض بيفضلوا مقلوبين.",
-    gameMoves = "الحركات",
-    gameTime = "الوقت",
-    gameCapLine = "لوحات النهاردة",
-    gameWon = "اللوحة خلصت",
-    gameWonNoCredit = "اللوحة خلصت بس مفيش نقاط اتضافت. حصة النهاردة خلصت.",
-    gameSending = "اللوحة خلصت. بنتأكد من السيرفر.",
-    gameOutOfMoves = "الحركات خلصت. اللوحة دي مش محسوبة، ابدأ لوحة جديدة.",
-    gameOutOfTime = "الوقت خلص. اللوحة دي مش محسوبة، ابدأ لوحة جديدة.",
-    gameNewBoard = "لوحة جديدة",
-    gameCardMarks = listOf("أ", "ب", "ج", "د", "هـ", "و"),
-    play = "العب",
+    game = GameStr(
+        title = "لعبة الذاكرة",
+        intro = "ستة أزواج، اتناشر كارت. خلّص اللوحة في حدود عدد الحركات والوقت وتبقى محسوبة.",
+        howTo = "دوس على كارت يقلب. أي اتنين زي بعض بيفضلوا مقلوبين.",
+        moves = "الحركات",
+        time = "الوقت",
+        capLine = "لوحات النهاردة",
+        won = "اللوحة خلصت",
+        wonNoCredit = "اللوحة خلصت بس مفيش نقاط اتضافت. حصة النهاردة خلصت.",
+        sending = "اللوحة خلصت. بنتأكد من السيرفر.",
+        outOfMoves = "الحركات خلصت. اللوحة دي مش محسوبة، ابدأ لوحة جديدة.",
+        outOfTime = "الوقت خلص. اللوحة دي مش محسوبة، ابدأ لوحة جديدة.",
+        newBoard = "لوحة جديدة",
+        cardMarks = listOf("أ", "ب", "ج", "د", "هـ", "و"),
+        play = "العب",
+    ),
     noticesTitle = "التحديثات",
     pointsHeld = "معلّقة",
     clearsIn = "بتتحرر بعد",

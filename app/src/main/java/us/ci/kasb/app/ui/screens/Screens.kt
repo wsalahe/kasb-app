@@ -466,7 +466,7 @@ fun DashboardScreen(vm: AppViewModel) {
                 // The in-app game appears only while the site has it switched on, and it sits after
                 // the earning routes because it pays far less per minute than any of them.
                 if (vm.config.game?.enabled == true) {
-                    Tile(s.play, "", listOf(Color(0xFF0F766E), Color(0xFF042F2E))) { vm.openGame() }
+                    Tile(s.game.play, "", listOf(Color(0xFF0F766E), Color(0xFF042F2E))) { vm.openGame() }
                 }
                 Tile(s.withdraw, money(vm.balanceCents), listOf(Color(0xFF92400E), Color(0xFF451A03))) { vm.go(Screen.Withdraw) }
             }
