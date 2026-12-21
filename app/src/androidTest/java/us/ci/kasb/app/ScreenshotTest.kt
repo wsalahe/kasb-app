@@ -27,6 +27,7 @@ import us.ci.kasb.app.ui.screens.heldText
 import us.ci.kasb.app.ui.screens.minimumLine
 import us.ci.kasb.app.ui.screens.memoryBoard
 import us.ci.kasb.app.ui.screens.GameScreen
+import us.ci.kasb.app.ui.screens.GamePreview
 import us.ci.kasb.app.ui.screens.offerName
 import us.ci.kasb.app.ui.screens.pointsValue
 import us.ci.kasb.app.ui.screens.ratingText
@@ -170,6 +171,24 @@ class ScreenshotTest {
         model.previewGame()
         render { GameScreen(model) }
         capture("68_game_board")
+    }
+
+    // A cleared board: every pair matched, inside both limits, with the credit the server returned.
+    @Test
+    fun gameWon() {
+        val model = vm()
+        model.previewGame()
+        render { GameScreen(model, GamePreview(outcome = "won", moves = 9, secondsLeft = 41, credit = 10L)) }
+        capture("69_game_won")
+    }
+
+    // A board that ran out of moves: it does not count, and the screen says so.
+    @Test
+    fun gameLost() {
+        val model = vm()
+        model.previewGame()
+        render { GameScreen(model, GamePreview(outcome = "lost_moves", moves = 10, secondsLeft = 22, matchedPairs = 3, credit = null)) }
+        capture("70_game_lost")
     }
 
     // The dashboard with a notice the site sent: the credit that landed, as the site words it.

@@ -47,8 +47,18 @@ internal fun memoryBoard(random: kotlin.random.Random = kotlin.random.Random): L
     return cards.shuffled(random)
 }
 
+// Test-only: a board in a given state, so a capture can show what a cleared or a failed board looks
+// like without twelve taps through the harness. Nothing in the app passes one.
+data class GamePreview(
+    val outcome: String = "won",
+    val moves: Int = 8,
+    val secondsLeft: Int = 34,
+    val matchedPairs: Int = PAIRS,
+    val credit: Long? = 10L,
+)
+
 @Composable
-fun GameScreen(vm: AppViewModel) {
+fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
     val s = LocalStr.current
     val game = vm.config.game
     val pointsPerBoard = game?.pointsPerBoard ?: 0L
@@ -58,11 +68,22 @@ fun GameScreen(vm: AppViewModel) {
     var board by remember { mutableStateOf(memoryBoard()) }
     var first by remember { mutableStateOf<Int?>(null) }
     var second by remember { mutableStateOf<Int?>(null) }
-    var matched by remember { mutableStateOf(setOf<Int>()) }
-    var moves by remember { mutableIntStateOf(0) }
-    var secondsLeft by remember { mutableIntStateOf(secondsLimit) }
-    var started by remember { mutableStateOf(false) }
-    var outcome by remember { mutableStateOf(GameOutcome.Playing) }
+    var matched by remember {
+        mutableStateOf(if (preview != null) (0 until preview.matchedPairs).toSet() else emptySet<Int>())
+    }
+    var moves by remember { mutableIntStateOf(preview?.moves ?: 0) }
+    var secondsLeft by remember { mutableIntStateOf(preview?.secondsLeft ?: secondsLimit) }
+    var started by remember { mutableStateOf(preview != null) }
+    var outcome by remember {
+        mutableStateOf(
+            when (preview?.outcome) {
+                "won" -> GameOutcome.Won
+                "lost_moves" -> GameOutcome.OutOfMoves
+                "lost_time" -> GameOutcome.OutOfTime
+                else -> GameOutcome.Playing
+            },
+        )
+    }
 
     val won = matched.size == PAIRS
     val outOfMoves = moveLimit > 0 && moves >= moveLimit && !won
@@ -70,6 +91,7 @@ fun GameScreen(vm: AppViewModel) {
 
     // The clock starts on the first card and stops the moment the board is decided.
     LaunchedEffect(started, outcome) {
+        if (preview != null) return@LaunchedEffect
         if (!started || outcome != GameOutcome.Playing) return@LaunchedEffect
         while (secondsLeft > 0 && outcome == GameOutcome.Playing) {
             delay(1000)
@@ -86,6 +108,7 @@ fun GameScreen(vm: AppViewModel) {
         }
     }
     LaunchedEffect(won, outOfMoves, outOfTime) {
+        if (preview != null) return@LaunchedEffect
         if (outcome != GameOutcome.Playing) return@LaunchedEffect
         when {
             won -> {
@@ -160,7 +183,7 @@ fun GameScreen(vm: AppViewModel) {
         Spacer(Modifier.height(4.dp))
         when (outcome) {
             GameOutcome.Won -> {
-                val credited = vm.gameLastCredit
+                val credited = if (preview != null) preview.credit else vm.gameLastCredit
                 Text(
                     when {
                         credited == null -> s.gameSending
