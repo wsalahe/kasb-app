@@ -418,7 +418,7 @@ fun DashboardScreen(vm: AppViewModel) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "$percent% · " + money(remaining) + " " + s.leftToUnlock,
+                    minimumLine(percent, remaining, vm.minWithdrawCents, s),
                     style = MaterialTheme.typography.bodySmall,
                     color = Kasb.Muted,
                 )
@@ -906,6 +906,17 @@ internal fun heldText(points: Long, until: Long, now: Long, s: Str): String {
     return base + " · " + s.clearsIn + " " + hours + " " + if (hours == 1) s.hourSingular else s.hourShort
 }
 
+// How far the balance is from the site's withdrawal minimum, said in the site's terms: the share
+// when it is reached, the money still missing when it is not. Nothing about unlocking.
+internal fun minimumLine(percent: Int, remainingCents: Long, minCents: Long, s: Str): String {
+    val min = money(minCents)
+    return if (remainingCents > 0L) {
+        String.format(java.util.Locale.US, s.minimumShort, money(remainingCents), min)
+    } else {
+        String.format(java.util.Locale.US, s.minimumMet, percent, min)
+    }
+}
+
 // A whole number of points with thousands separators, as the server stated it.
 internal fun pointsValue(points: Long): String = String.format(java.util.Locale.US, "%,d", points)
 
@@ -1332,7 +1343,7 @@ fun WithdrawScreen(vm: AppViewModel) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "$percent% · " + money(remaining) + " " + s.leftToUnlock,
+                minimumLine(percent, remaining, vm.minWithdrawCents, s),
                 style = MaterialTheme.typography.bodySmall,
                 color = Kasb.Muted,
             )
@@ -1343,9 +1354,9 @@ fun WithdrawScreen(vm: AppViewModel) {
         if (!unlocked || windowClosed) {
             if (!unlocked) {
                 Panel {
-                    Text(s.withdrawLockedTitle, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
+                    Text(s.withdrawMinimumTitle, style = MaterialTheme.typography.titleMedium, color = Kasb.Text)
                     Spacer(Modifier.height(6.dp))
-                    Text(s.withdrawLockedBody, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+                    Text(s.withdrawMinimumBody, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
                     Spacer(Modifier.height(12.dp))
                     PrimaryButton(s.offers, { vm.openPartners() })
                 }

@@ -24,6 +24,7 @@ import us.ci.kasb.app.ui.screens.deviceName
 import us.ci.kasb.app.ui.screens.difficultyLabel
 import us.ci.kasb.app.ui.screens.feePercentText
 import us.ci.kasb.app.ui.screens.heldText
+import us.ci.kasb.app.ui.screens.minimumLine
 import us.ci.kasb.app.ui.screens.offerName
 import us.ci.kasb.app.ui.screens.pointsValue
 import us.ci.kasb.app.ui.screens.ratingText
@@ -793,6 +794,9 @@ class ScreenshotTest {
         assertEquals("1,200 points on hold · clears in 1 hour", heldText(1200, now + 3600, now, StrEn))
         assertEquals("1,200 points on hold · clears within the hour", heldText(1200, now + 60, now, StrEn))
         assertEquals("1,200 points on hold", heldText(1200, 0, now, StrEn))
+        // Nothing says "unlock" any more: the only threshold is the site's minimum.
+        assertEquals("100% of the $15.00 minimum", minimumLine(100, 0, 1500, StrEn))
+        assertEquals("$3.00 to the $15.00 minimum", minimumLine(80, 300, 1500, StrEn))
     }
 
     @Test
