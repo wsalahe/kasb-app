@@ -123,6 +123,10 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
+          # A real 1080x1920 panel. Without the profile the AVD's own panel is smaller than the
+          # logical size set below, so the compositor scales the frame down and every capture comes
+          # out at the panel's resolution instead of the store's.
+          profile: Nexus 5
           disable-animations: true
           emulator-options: -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-window
           emulator-boot-timeout: 900
