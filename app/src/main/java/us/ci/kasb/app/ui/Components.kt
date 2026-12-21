@@ -81,8 +81,12 @@ fun pointsText(cents: Long): String = String.format(Locale.US, "%,d", cents * 10
 @Composable
 fun formatDate(epochSeconds: Long): String {
     if (epochSeconds <= 0) return ""
-    val locale = if (LocalArabic.current) Locale("ar") else Locale.US
-    val text = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
+    val arabic = LocalArabic.current
+    val locale = if (arabic) Locale("ar") else Locale.US
+    // The Arabic locale's medium style is a bare 2026/12/12; its long style names the month, which is
+    // what the English date does and what a reader can actually check at a glance.
+    val style = if (arabic) java.text.DateFormat.LONG else java.text.DateFormat.MEDIUM
+    val text = java.text.DateFormat.getDateInstance(style, locale)
         .format(java.util.Date(epochSeconds * 1000))
     return text.map { ch -> if (ch in '\u0660'..'\u0669') ('0' + (ch - '\u0660')) else ch }.joinToString("")
 }
