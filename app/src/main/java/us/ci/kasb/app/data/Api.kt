@@ -28,12 +28,19 @@ class Api(private val base: String, private val prefs: Prefs) {
             ignoreUnknownKeys = true
             encodeDefaults = true
             explicitNulls = false
+            // The site writes a refusal's reason and sentence as null on a successful claim. Without
+            // this, that null would fail the whole decode and a credited board would read as a failed
+            // claim in the app, so a null for a field with a default takes the default.
+            coerceInputValues = true
         }
 
         // The exact decode the app performs on /api/v1/config, so a test can feed it a payload the
         // site actually served instead of a hand-written one.
         fun decodeConfig(body: String): ConfigResponse =
             wire.decodeFromString(ConfigResponse.serializer(), body)
+
+        fun decodeClaim(body: String): GameClaimDto =
+            wire.decodeFromString(GameClaimDto.serializer(), body)
     }
     private val media = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()

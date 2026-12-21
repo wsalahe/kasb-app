@@ -413,6 +413,23 @@ class ScreenshotTest {
         assertEquals(75, game?.secondsLimit)
     }
 
+    // The claim the site actually answered at 23:00 on 21 Dec: 10 credited, and reason, message and
+    // message_ar all null. A null in a field that is a plain String with a default used to fail the
+    // whole decode, which turned a credited board into nothing on screen. This is the regression test.
+    @Test
+    fun liveClaimDecodes() {
+        val body = InstrumentationRegistry.getInstrumentation().context.assets
+            .open("claim-2026-12-21T2300.json").bufferedReader().use { it.readText() }
+        val claim = us.ci.kasb.app.data.Api.decodeClaim(body)
+        assertEquals(10L, claim.credited)
+        assertEquals(1, claim.playedToday)
+        assertEquals(3, claim.cap)
+        assertEquals(10L, claim.pointsToday)
+        assertEquals("", claim.reason)
+        assertEquals("", claim.message)
+        assertEquals("", claim.messageAr)
+    }
+
     @Test
     fun ledger() {
         val model = vm()
