@@ -788,7 +788,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when (val result = api.verify(request)) {
                 is Api.Res.Ok -> {
                     prefs.token = result.value.token
-                    applyMe(result.value.user, result.value.balanceCents, result.value.points, result.value.heldPoints, result.value.heldUntil)
+                    applyMe(result.value.user, result.value.balanceCents, result.value.points)
                     signedIn = true
                     screen = Screen.Dashboard
                     considerGift(result.value.pendingGift)
@@ -822,7 +822,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when (val result = api.login(request)) {
                 is Api.Res.Ok -> {
                     prefs.token = result.value.token
-                    applyMe(result.value.user, result.value.balanceCents, result.value.points, result.value.heldPoints, result.value.heldUntil)
+                    applyMe(result.value.user, result.value.balanceCents, result.value.points)
                     signedIn = true
                     screen = Screen.Dashboard
                     loadAll()
