@@ -475,14 +475,15 @@ fun DashboardScreen(vm: AppViewModel) {
                 add(HomeTile(s.surveys, s.surveysTileSub, listOf(Color(0xFF065F46), Color(0xFF022C22)), { vm.openSurveysEntry() }, { vm.prefetchEmbed(EmbedPage.Surveys) }))
             }
             add(HomeTile(s.withdraw, money(vm.balanceCents), listOf(Color(0xFF92400E), Color(0xFF451A03)), { vm.go(Screen.Withdraw) }))
-            add(HomeTile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF9D174D), Color(0xFF500724)), { vm.go(Screen.Referral) }))
-            add(HomeTile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF991B1B), Color(0xFF450A0A)), { vm.go(Screen.Profile) }))
-            add(HomeTile(s.history, "", listOf(Color(0xFF334155), Color(0xFF0F172A)), { vm.go(Screen.Ledger) }))
             // The in-app game appears only while the site has it switched on, and it comes after the
-            // earning routes because it pays far less per minute than any of them.
+            // earning routes because it pays far less per minute than any of them. It sits above the
+            // profile and history tiles so it is on the first screen instead of under the fold.
             if (vm.config.game?.enabled == true) {
                 add(HomeTile(s.game.play, s.game.title, listOf(Color(0xFF0F766E), Color(0xFF042F2E)), { vm.openGame() }))
             }
+            add(HomeTile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF9D174D), Color(0xFF500724)), { vm.go(Screen.Referral) }))
+            add(HomeTile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF991B1B), Color(0xFF450A0A)), { vm.go(Screen.Profile) }))
+            add(HomeTile(s.history, "", listOf(Color(0xFF334155), Color(0xFF0F172A)), { vm.go(Screen.Ledger) }))
         }
         Column(Modifier.fillMaxWidth()) {
             homeTiles.chunked(2).forEach { row ->
