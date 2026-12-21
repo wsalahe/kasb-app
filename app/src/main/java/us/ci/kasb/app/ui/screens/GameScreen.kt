@@ -206,7 +206,7 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
             )
         }
         Spacer(Modifier.height(12.dp))
-        GhostButton(s.gameNewBoard) {
+        GhostButton(s.gameNewBoard, {
             board = memoryBoard()
             first = null
             second = null
@@ -216,7 +216,7 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
             started = false
             outcome = GameOutcome.Playing
             vm.loadGameToday()
-        }
+        })
     }
 }
 

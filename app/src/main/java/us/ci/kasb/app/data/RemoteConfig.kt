@@ -174,10 +174,6 @@ data class AppConfig(
     val game: AppGame? = null,
 )
 
-// The survey network's own wall. The address template is the network's own, from its documentation;
-// the site supplies the public api key and chooses how the wall is opened, so the switch is a config
-// value and not baked into a build. No api key, no wall.
-@Serializable
 // The in-app game's switch and its limits. The site states the award and the caps; the app never
 // picks its own numbers, and a payload without this object leaves the game switched off.
 @Serializable
@@ -189,6 +185,10 @@ data class AppGame(
     @SerialName("seconds_limit") val secondsLimit: Int = 0,
 )
 
+// The survey network's own wall. The address template is the network's own, from its documentation;
+// the site supplies the public api key and chooses how the wall is opened, so the switch is a config
+// value and not baked into a build. No api key, no wall.
+@Serializable
 data class AppSurveysWall(
     val enabled: Boolean = false,
     // The public key from the network's panel. Safe to ship; it identifies the app, it does not sign.
