@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import us.ci.kasb.app.ads.initAds
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.KasbTheme
+import us.ci.kasb.app.ui.LocalArabic
 import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.StrAr
 import us.ci.kasb.app.ui.StrEn
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
             val arabic = vm.lang.arabic
             CompositionLocalProvider(
                 LocalStr provides if (arabic) StrAr else StrEn,
+                LocalArabic provides arabic,
                 LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
                 KasbTheme(arabic = arabic) {

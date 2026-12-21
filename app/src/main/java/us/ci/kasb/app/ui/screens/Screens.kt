@@ -76,6 +76,7 @@ import us.ci.kasb.app.ui.KasbField
 import us.ci.kasb.app.ui.KasbMark
 import us.ci.kasb.app.ui.KasbScaffold
 import us.ci.kasb.app.ui.KeyValue
+import us.ci.kasb.app.ui.LocalArabic
 import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.AdBanner
 import us.ci.kasb.app.ui.NoticeNote
@@ -319,16 +320,27 @@ fun VerifyScreen(vm: AppViewModel, email: String) {
     }
 }
 
-// The site names a referral credit in the history; the app prints that name rather than the raw
-// type. Every other type keeps its plain reading, so nothing the site did not name changes.
-private fun ledgerLabel(type: String, s: Str): String = when (type) {
-    "referral_credit" -> s.inviteReward
+// The history names each kind of entry instead of printing the server's raw type. The two names the
+// site states itself are offer credit and the referral credit (Invite reward / مكافأة دعوة); the rest
+// are the app's own plain words for the same rows. A type the app has not been taught keeps its raw
+// reading rather than being guessed at.
+private fun ledgerLabel(type: String, arabic: Boolean): String = when (type) {
+    "offer_credit" -> if (arabic) "مكافأة عرض" else "Offer reward"
+    "survey_credit" -> if (arabic) "مكافأة استبيان" else "Survey reward"
+    "game_credit" -> if (arabic) "مكافأة لعبة" else "Game reward"
+    "referral_credit" -> if (arabic) "مكافأة دعوة" else "Invite reward"
+    "withdrawal" -> if (arabic) "سحب" else "Withdrawal"
+    "withdrawal_reversal" -> if (arabic) "إرجاع سحب" else "Withdrawal returned"
+    "hold" -> if (arabic) "نقاط معلقة" else "Points on hold"
+    "hold_release" -> if (arabic) "تحرير نقاط" else "Points released"
+    "bonus" -> if (arabic) "مكافأة إضافية" else "Bonus"
+    "adjustment" -> if (arabic) "تسوية" else "Adjustment"
     else -> type.replace('_', ' ')
 }
 
 @Composable
 private fun LedgerLine(entry: LedgerEntry) {
-    val s = LocalStr.current
+    val arabic = LocalArabic.current
     Row(
         Modifier.fillMaxWidth().padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -336,7 +348,7 @@ private fun LedgerLine(entry: LedgerEntry) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                ledgerLabel(entry.type, s),
+                ledgerLabel(entry.type, arabic),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Kasb.Text,
             )

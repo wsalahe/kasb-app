@@ -55,6 +55,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.KasbTheme
+import us.ci.kasb.app.ui.LocalArabic
 import us.ci.kasb.app.ui.LocalStr
 import us.ci.kasb.app.ui.StrAr
 import us.ci.kasb.app.ui.Lang
@@ -123,6 +124,7 @@ class ScreenshotTest {
         rule.setContent {
             CompositionLocalProvider(
                 LocalStr provides if (arabic) StrAr else StrEn,
+                LocalArabic provides arabic,
                 LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
                 KasbTheme(arabic = arabic) { content() }
