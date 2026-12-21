@@ -83,13 +83,10 @@ fun formatDate(epochSeconds: Long): String {
     val locale = if (LocalArabic.current) Locale("ar") else Locale.US
     val symbols = java.text.DecimalFormatSymbols.getInstance(locale).apply { zeroDigit = '0' }
     val date = java.util.Date(epochSeconds * 1000)
-    val fmt = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
-    return if (fmt is java.text.SimpleDateFormat) {
-        fmt.decimalFormatSymbols = symbols
-        fmt.format(date)
-    } else {
-        fmt.format(date)
-    }
+    val base = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
+    val fmt = base as? java.text.SimpleDateFormat
+    if (fmt != null) fmt.decimalFormatSymbols = symbols
+    return (fmt ?: base).format(date)
 }
 
 @Composable
