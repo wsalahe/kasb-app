@@ -75,18 +75,16 @@ fun money(cents: Long): String = "$" + String.format(Locale.US, "%.2f", cents / 
 fun pointsText(cents: Long): String = String.format(Locale.US, "%,d", cents * 10)
 
 // The date in the language the screen is drawn in. The month name and the field order come from the
-// locale's own formatter, so Arabic gets Arabic; the digits stay Latin because every other number in
-// the app is Latin and a row of Arabic-Indic digits beside a Latin balance reads as a glitch.
+// locale's own formatter, so Arabic gets Arabic. Its digits are written Latin afterwards, because
+// every other number in the app is Latin and Arabic-Indic digits beside a Latin balance read as a
+// glitch.
 @Composable
 fun formatDate(epochSeconds: Long): String {
     if (epochSeconds <= 0) return ""
     val locale = if (LocalArabic.current) Locale("ar") else Locale.US
-    val symbols = java.text.DecimalFormatSymbols.getInstance(locale).apply { zeroDigit = '0' }
-    val date = java.util.Date(epochSeconds * 1000)
-    val base = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
-    val fmt = base as? java.text.SimpleDateFormat
-    if (fmt != null) fmt.decimalFormatSymbols = symbols
-    return (fmt ?: base).format(date)
+    val text = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
+        .format(java.util.Date(epochSeconds * 1000))
+    return text.map { ch -> if (ch in '\u0660'..'\u0669') ('0' + (ch - '\u0660')) else ch }.joinToString("")
 }
 
 @Composable
