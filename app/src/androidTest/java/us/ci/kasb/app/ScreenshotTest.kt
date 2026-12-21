@@ -160,6 +160,15 @@ class ScreenshotTest {
         capture("05_verify")
     }
 
+    // The dashboard with a notice the site sent: the credit that landed, as the site words it.
+    @Test
+    fun dashboardNotice() {
+        val model = vm()
+        model.previewNotices(NOTICES_CREDIT)
+        render { DashboardScreen(model) }
+        capture("67_dashboard_notice")
+    }
+
     // The balance with a credit the site is holding: the line under it says what is held and when
     // it clears, and the balance itself does not count it.
     @Test
@@ -1101,6 +1110,12 @@ class ScreenshotTest {
         capture("29_delete_pending_withdrawal")
     }
 }
+
+// GET /api/v1/notices?client=app, in the shape the site serves: the app's own seen state, the site's
+// own seen state, and the link as a site path.
+private val NOTICES_CREDIT = """
+{"ok":true,"count":1,"notices":[{"id":4,"kind":"credit_landed","title":"Your points landed","title_ar":"نزلت نقاطك","body":"7,000 points landed in your balance.","body_ar":"نزلت 7,000 نقطة في رصيدك.","link":"/offers","link_ar":"/ar/offers","created_at":1797827857,"seen_at":null,"seen_here":false,"seen_site":false,"seen_app":false}]}
+"""
 
 // Payloads captured from GET /api/v1/surveys on 16 December 2026 and sanitised by the site lane:
 // ids are net-1 and survey-2, every URL is on example.invalid, and the field names, types and nulls

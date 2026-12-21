@@ -367,6 +367,18 @@ fun DashboardScreen(vm: AppViewModel) {
         vm.config.activeNotice("home", vm.lang.arabic, now)?.let { notice ->
             NoticePanel(notice.text.text(vm.lang.arabic), notice.level)
         }
+        // The site's own notices about this account: a credit that landed, a withdrawal that was
+        // decided. The words are the site's, in the app's language, and each one can be dismissed.
+        vm.notices.take(3).forEach { notice ->
+            NoticeBanner(
+                title = notice.title(vm.lang.arabic),
+                body = notice.body(vm.lang.arabic),
+                openLabel = s.open,
+                closeLabel = s.close,
+                onOpen = { vm.openNotice(notice) },
+                onDismiss = { vm.dismissNotice(notice) },
+            )
+        }
         Messages(vm)
         Panel {
             Text(s.availableToWithdraw, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
@@ -600,6 +612,42 @@ private fun NetworkCard(
 }
 
 @Composable
+// One notice from the site about this account. Its title and body are drawn exactly as sent, and
+// the row of actions is the app's: follow it, or dismiss it.
+@Composable
+private fun NoticeBanner(
+    title: String,
+    body: String,
+    openLabel: String,
+    closeLabel: String,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Panel(Modifier.padding(bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                if (title.isNotBlank()) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, color = Kasb.Text, fontWeight = FontWeight.Bold)
+                }
+                if (body.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(body, style = MaterialTheme.typography.bodyMedium, color = Kasb.Text)
+                }
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Filled.Close, contentDescription = closeLabel, tint = Kasb.Muted)
+            }
+        }
+        if (body.isNotBlank() || title.isNotBlank()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onOpen) {
+                    Text(openLabel, color = Kasb.Text, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
 private fun NoticePanel(text: String, level: String) {
     Panel(Modifier.padding(bottom = 12.dp)) {
         Text(

@@ -312,6 +312,38 @@ data class ForgotRequest(val email: String, val lang: String)
 @Serializable
 data class PasswordRequest(val current: String, val new: String)
 
+// GET /api/v1/notices?client=app. A notice is the site telling this person something happened to
+// their own account: a credit that landed, a withdrawal that was decided. The site keeps seen state
+// per client, so the app marks what it showed as seen by the app and leaves the site's own state be.
+@Serializable
+data class NoticeDto(
+    val id: Long = 0,
+    val kind: String = "",
+    val title: String = "",
+    @SerialName("title_ar") val titleAr: String = "",
+    val body: String = "",
+    @SerialName("body_ar") val bodyAr: String = "",
+    // A site path, opened as sent. The app never rebuilds or parses it.
+    val link: String = "",
+    @SerialName("link_ar") val linkAr: String = "",
+    @SerialName("created_at") val createdAt: Long = 0,
+    @SerialName("seen_at") val seenAt: Long? = null,
+    @SerialName("seen_here") val seenHere: Boolean = false,
+    @SerialName("seen_site") val seenSite: Boolean = false,
+    @SerialName("seen_app") val seenApp: Boolean = false,
+) {
+    fun title(arabic: Boolean): String = (if (arabic) titleAr else title).ifBlank { if (arabic) title else titleAr }
+    fun body(arabic: Boolean): String = (if (arabic) bodyAr else body).ifBlank { if (arabic) body else bodyAr }
+    fun link(arabic: Boolean): String = (if (arabic) linkAr else link).ifBlank { link }
+}
+
+@Serializable
+data class NoticesResponse(
+    val ok: Boolean = false,
+    val count: Int = 0,
+    val notices: List<NoticeDto> = emptyList(),
+)
+
 @Serializable
 data class StatusResponse(val status: String = "")
 

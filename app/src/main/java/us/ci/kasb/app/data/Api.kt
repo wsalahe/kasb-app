@@ -188,6 +188,19 @@ class Api(private val base: String, private val prefs: Prefs) {
         }
     }
 
+    // Notices are asked for as the app, always: without client=app the server treats the caller as
+    // the site and the same notice keeps coming back.
+    suspend fun notices(limit: Int = 20): Res<NoticesResponse> =
+        call("GET", "/notices?client=app&limit=" + limit, null, true) {
+            json.decodeFromString(NoticesResponse.serializer(), it)
+        }
+
+    suspend fun markNoticeSeen(id: Long): Res<StatusResponse> = call(
+        "POST", "/notices/seen", "{\"id\":" + id + ",\"client\":\"app\"}", true
+    ) {
+        json.decodeFromString(StatusResponse.serializer(), it)
+    }
+
     suspend fun webSession(): Res<WebSessionDto> = call("POST", "/web-session", "{}", true) {
         json.decodeFromString(WebSessionDto.serializer(), it)
     }

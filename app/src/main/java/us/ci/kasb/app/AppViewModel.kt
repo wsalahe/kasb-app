@@ -64,6 +64,8 @@ sealed class Screen {
     data object SurveyWall : Screen()
     // A page from the site, shown inside the app on a session the server mints for each open.
     data class Embed(val page: EmbedPage) : Screen()
+    // A notice's own link, opened as the site sent it, inside the app's web view.
+    data object NoticeLink : Screen()
     data class Wall(val slug: String, val title: String) : Screen()
     data object Withdraw : Screen()
     data object Referral : Screen()
@@ -92,6 +94,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Credits the site is still holding, and when the last of them releases itself. Both come from
     // the server; nothing here is worked out locally.
     var heldPoints by mutableStateOf(0L); private set
+    // What the site has told this account that it has not seen yet, and the address a notice's link
+    // opened. Both come from the server; the app never invents a notice.
+    var notices by mutableStateOf<List<us.ci.kasb.app.data.NoticeDto>>(emptyList()); private set
+    var noticeLinkUrl by mutableStateOf(""); private set
     var heldUntil by mutableStateOf(0L); private set
     // The site's flat withdrawal fee, in cents, straight from the config. Zero means it stated
     // none, and the withdraw screen then says nothing about a fee.
@@ -664,6 +670,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Dismissing a notice marks it seen by the app and takes it off the screen at once. The site's
+    // own seen state is its own business: the app only reports that it showed it.
+    fun dismissNotice(notice: us.ci.kasb.app.data.NoticeDto) {
+        notices = notices.filterNot { it.id == notice.id }
+        viewModelScope.launch { api.markNoticeSeen(notice.id) }
+    }
+
+    // Following a notice's link does the same, then opens the site's path as sent, with the same
+    // web session every other in-app page uses.
+    fun openNotice(notice: us.ci.kasb.app.data.NoticeDto) {
+        notices = notices.filterNot { it.id == notice.id }
+        val path = notice.link(lang.arabic)
+        viewModelScope.launch {
+            api.markNoticeSeen(notice.id)
+            if (path.isBlank()) return@launch
+            val base = config.baseUrl.trim().ifBlank { "https://kasb.us.ci" }.trimEnd('/')
+            val res = api.webSession()
+            val code = (res as? Api.Res.Ok)?.value?.code.orEmpty()
+            noticeLinkUrl = base + (if (path.startsWith("/")) path else "/" + path) + code
+            go(Screen.NoticeLink)
+        }
+    }
+
     fun chooseSort(sort: String) {
         if (sort == offersSort) return
         offersSort = sort
@@ -1020,6 +1049,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             heldUntil = balance.value.heldUntil
             reached = true
         }
+        val noticesRes = api.notices()
+        if (noticesRes is Api.Res.Ok) {
+            notices = noticesRes.value.notices.filter { it.id > 0L }
+            reached = true
+        }
         val entries = api.ledger()
         if (entries is Api.Res.Ok) {
             ledger = entries.value.entries
@@ -1247,6 +1281,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Debug builds only: the surveys screen drawn from a payload the site actually returned, so a
     // capture shows the row shapes rather than a shape invented here. A release build does nothing.
+    // Debug builds only: the dashboard with the notices the site sent, so the banner can be looked
+    // at in a capture rather than only asserted.
+    fun previewNotices(payload: String) {
+        if (!BuildConfig.DEBUG) return
+        applyPreviewState(Screen.Dashboard)
+        val parsed = runCatching {
+            kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                .decodeFromString(us.ci.kasb.app.data.NoticesResponse.serializer(), payload)
+        }.getOrNull() ?: return
+        notices = parsed.notices
+    }
+
     fun previewSurveys(payload: String) {
         if (!BuildConfig.DEBUG) return
         applyPreviewState(Screen.Surveys)

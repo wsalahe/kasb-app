@@ -154,6 +154,9 @@ data class Str(
     val adLabel: String = "Ad",
     // Credits the site is still holding. The app says what is held and when it clears, in the
     // site's own terms, and never counts it as spendable.
+    // A notice is the site telling this account something happened; the words inside it are the
+    // site's own, and this is only the screen's title when its link is followed.
+    val noticesTitle: String = "Updates",
     val pointsHeld: String = "on hold",
     val clearsIn: String = "clears in",
     val clearsWithinHour: String = "clears within the hour",
@@ -392,6 +395,7 @@ val StrAr = Str(
     updateLater = "لاحقًا",
     updateCardTitle = "في نسخة جديدة",
     adLabel = "إعلان",
+    noticesTitle = "التحديثات",
     pointsHeld = "معلّقة",
     clearsIn = "بتتحرر بعد",
     clearsWithinHour = "بتتحرر خلال أقل من ساعة",
