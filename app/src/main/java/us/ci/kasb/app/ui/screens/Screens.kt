@@ -319,8 +319,16 @@ fun VerifyScreen(vm: AppViewModel, email: String) {
     }
 }
 
+// The site names a referral credit in the history; the app prints that name rather than the raw
+// type. Every other type keeps its plain reading, so nothing the site did not name changes.
+private fun ledgerLabel(type: String, s: Str): String = when (type) {
+    "referral_credit" -> s.inviteReward
+    else -> type.replace('_', ' ')
+}
+
 @Composable
 private fun LedgerLine(entry: LedgerEntry) {
+    val s = LocalStr.current
     Row(
         Modifier.fillMaxWidth().padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -328,7 +336,7 @@ private fun LedgerLine(entry: LedgerEntry) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                entry.type.replace('_', ' '),
+                ledgerLabel(entry.type, s),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Kasb.Text,
             )

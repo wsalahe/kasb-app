@@ -93,6 +93,8 @@ data class Str(
     val minWithdrawal: String = "Minimum withdrawal",
     val recentActivity: String = "Recent activity",
     val history: String = "History",
+    // The site's own name for a referral credit in the history, in both languages.
+    val inviteReward: String = "Invite reward",
     val signupGiftTitle: String = "Your signup gift",
     val signupGiftClose: String = "Start earning",
     // One number in one sentence: the site sends the points, the app never invents the figure.
@@ -345,6 +347,7 @@ val StrAr = Str(
     minWithdrawal = "أقل مبلغ للسحب",
     recentActivity = "آخر الحركات",
     history = "السجل",
+    inviteReward = "مكافأة دعوة",
     signupGiftTitle = "هدية التسجيل",
     signupGiftClose = "ابدأ تكسب",
     signupGiftBody = "{points} نقطة اتضافت لرصيدك كهدية تسجيل.",

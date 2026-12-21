@@ -402,6 +402,14 @@ class ScreenshotTest {
     }
 
     @Test
+    fun ledgerArabic() {
+        val model = vm()
+        model.applyPreviewState()
+        render(arabic = true) { LedgerScreen(model) }
+        capture("12b_ledger_ar")
+    }
+
+    @Test
     fun dashboardArabic() {
         val model = vm()
         model.applyPreviewState()

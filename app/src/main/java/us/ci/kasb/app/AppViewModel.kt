@@ -1187,6 +1187,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         minWithdrawCents = 1500
         ledger = listOf(
             LedgerEntry(1, "offer_credit", 0, 25000, "Sample offer", 1797085000),
+            // The site's referral credit: +250 points when an invited account verifies its email.
+            // Here so a capture shows the name the site gives it, not the raw type.
+            LedgerEntry(2, "referral_credit", 0, 250, "Sample invite", 1797088000),
         )
         // The same shape the API returns today: CPX is the only network in the table that is
         // enabled, and it has no wall URL until its publisher review clears, so nothing here is
