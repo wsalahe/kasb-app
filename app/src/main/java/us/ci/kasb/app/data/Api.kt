@@ -19,10 +19,21 @@ class Api(private val base: String, private val prefs: Prefs) {
         data class Err(val code: String, val status: Int = 0, val body: String = "") : Res<Nothing>()
     }
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-        explicitNulls = false
+    private val json = wire
+
+    companion object {
+        // The one JSON the app reads the wire with. Unknown keys are ignored, which is what lets the
+        // site add a field without breaking an installed build.
+        val wire = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+            explicitNulls = false
+        }
+
+        // The exact decode the app performs on /api/v1/config, so a test can feed it a payload the
+        // site actually served instead of a hand-written one.
+        fun decodeConfig(body: String): ConfigResponse =
+            wire.decodeFromString(ConfigResponse.serializer(), body)
     }
     private val media = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
@@ -93,7 +104,7 @@ class Api(private val base: String, private val prefs: Prefs) {
     }
 
     suspend fun config(): Res<ConfigResponse> = call("GET", "/config", null, false) {
-        json.decodeFromString(ConfigResponse.serializer(), it)
+        decodeConfig(it)
     }
 
     suspend fun signup(req: SignupRequest): Res<StatusResponse> = call(

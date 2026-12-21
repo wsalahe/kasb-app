@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import us.ci.kasb.app.ui.Kasb
@@ -393,6 +394,23 @@ class ScreenshotTest {
         model.applyPreviewState()
         render { SettingsScreen(model) }
         capture("11_settings")
+    }
+
+    // The site added a second spelling of every game field (snake_case and camelCase) because it could
+    // not tell which one the app reads. This feeds the app's own decoder the payload the site actually
+    // served at 21:58 on 21 Dec, so an extra key that broke parsing would fail here and not on a phone.
+    @Test
+    fun liveConfigDecodes() {
+        val body = InstrumentationRegistry.getInstrumentation().context.assets
+            .open("config-2026-12-21T2158.json").bufferedReader().use { it.readText() }
+        val config = us.ci.kasb.app.data.Api.decodeConfig(body)
+        val game = config.app?.game
+        assertNotNull("the live config carries no game object", game)
+        assertEquals(true, game?.enabled)
+        assertEquals(10L, game?.pointsPerBoard)
+        assertEquals(3, game?.dailyCap)
+        assertEquals(10, game?.moveLimit)
+        assertEquals(75, game?.secondsLimit)
     }
 
     @Test

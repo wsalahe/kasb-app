@@ -1554,6 +1554,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "unavailable" to us.ci.kasb.app.data.Localized("Not available yet", "مش متاح دلوقتي"),
                 "open" to us.ci.kasb.app.data.Localized("Open", "افتح"),
             ),
+            // Mirrors the game object the site serves now: switched on, memory board, the same award
+            // and the same limits. The Play tile only exists when this is here, so a capture without
+            // it would show a home screen the real config never produces.
+            game = us.ci.kasb.app.data.AppGame(
+                enabled = true,
+                pointsPerBoard = 10,
+                dailyCap = 3,
+                moveLimit = 10,
+                secondsLimit = 75,
+            ),
             ads = us.ci.kasb.app.data.AppAds(
                 enabled = true,
                 path = "/ads",
