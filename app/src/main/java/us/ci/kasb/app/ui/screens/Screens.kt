@@ -366,6 +366,15 @@ private fun LedgerLine(entry: LedgerEntry) {
     }
 }
 
+// One tile on the home panel. Held in a list so the layout cannot put two tiles in the same place.
+private class HomeTile(
+    val title: String,
+    val subtitle: String,
+    val colors: List<Color>,
+    val onClick: () -> Unit,
+    val onPress: (() -> Unit)? = null,
+)
+
 @Composable
 fun DashboardScreen(vm: AppViewModel) {
     val s = LocalStr.current
@@ -453,57 +462,39 @@ fun DashboardScreen(vm: AppViewModel) {
             }
         }
         SectionTitle(s.earn)
-        // Both tiles open a page from the site inside the app, on a one-time session of its own, so
-        // a tap never leaves for a browser.
-        Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.weight(1f)) {
-                Tile(
-                    s.games,
-                    s.gamesSub,
-                    listOf(Color(0xFF5B21B6), Color(0xFF2E1065)),
-                    onClick = { vm.openGames() },
-                    onPress = { vm.prefetchEmbed(EmbedPage.Games) },
-                )
-            }
+        // The tiles in one list, laid out two to a row. They used to be hand-placed rows, and the game
+        // tile was stacked inside the same Box as Withdraw, which draws children on top of each other:
+        // the Play tile existed and was completely covered by the Withdraw tile. A list cannot do that.
+        val homeTiles = buildList {
+            // Both of these open a page from the site inside the app, on a one-time session of its own,
+            // so a tap never leaves for a browser.
+            add(HomeTile(s.games, s.gamesSub, listOf(Color(0xFF5B21B6), Color(0xFF2E1065)), { vm.openGames() }, { vm.prefetchEmbed(EmbedPage.Games) }))
             // The Surveys tile exists only while the site serves a surveys tab. It used to be drawn
             // always, which put a section on the panel that the server had switched off.
             if (vm.surveysOffered()) {
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f)) {
-                    Tile(
-                        s.surveys,
-                        s.surveysTileSub,
-                        listOf(Color(0xFF065F46), Color(0xFF022C22)),
-                        onClick = { vm.openSurveysEntry() },
-                        onPress = { vm.prefetchEmbed(EmbedPage.Surveys) },
-                    )
-                }
+                add(HomeTile(s.surveys, s.surveysTileSub, listOf(Color(0xFF065F46), Color(0xFF022C22)), { vm.openSurveysEntry() }, { vm.prefetchEmbed(EmbedPage.Surveys) }))
+            }
+            add(HomeTile(s.withdraw, money(vm.balanceCents), listOf(Color(0xFF92400E), Color(0xFF451A03)), { vm.go(Screen.Withdraw) }))
+            add(HomeTile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF9D174D), Color(0xFF500724)), { vm.go(Screen.Referral) }))
+            add(HomeTile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF991B1B), Color(0xFF450A0A)), { vm.go(Screen.Profile) }))
+            add(HomeTile(s.history, "", listOf(Color(0xFF334155), Color(0xFF0F172A)), { vm.go(Screen.Ledger) }))
+            // The in-app game appears only while the site has it switched on, and it comes after the
+            // earning routes because it pays far less per minute than any of them.
+            if (vm.config.game?.enabled == true) {
+                add(HomeTile(s.game.play, s.game.title, listOf(Color(0xFF0F766E), Color(0xFF042F2E)), { vm.openGame() }))
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.weight(1f)) {
-                // The in-app game appears only while the site has it switched on, and it sits after
-                // the earning routes because it pays far less per minute than any of them.
-                if (vm.config.game?.enabled == true) {
-                    Tile(s.game.play, "", listOf(Color(0xFF0F766E), Color(0xFF042F2E))) { vm.openGame() }
+        Column(Modifier.fillMaxWidth()) {
+            homeTiles.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEachIndexed { index, tile ->
+                        if (index > 0) Spacer(Modifier.width(12.dp))
+                        Box(if (row.size == 1) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
+                            Tile(tile.title, tile.subtitle, tile.colors, onPress = tile.onPress, onClick = tile.onClick)
+                        }
+                    }
                 }
-                Tile(s.withdraw, money(vm.balanceCents), listOf(Color(0xFF92400E), Color(0xFF451A03))) { vm.go(Screen.Withdraw) }
-            }
-            Spacer(Modifier.width(12.dp))
-            Box(Modifier.weight(1f)) {
-                Tile(s.referral, vm.referral?.code ?: "", listOf(Color(0xFF9D174D), Color(0xFF500724))) { vm.go(Screen.Referral) }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.weight(1f)) {
-                Tile(s.profile, vm.user?.username ?: "", listOf(Color(0xFF991B1B), Color(0xFF450A0A))) { vm.go(Screen.Profile) }
-            }
-            Spacer(Modifier.width(12.dp))
-            Box(Modifier.weight(1f)) {
-                // The history, in the same shape as the other tiles and in the site's slate.
-                Tile(s.history, "", listOf(Color(0xFF334155), Color(0xFF0F172A))) { vm.go(Screen.Ledger) }
+                Spacer(Modifier.height(12.dp))
             }
         }
         // Below the tiles, above everything else: an ad the user can scroll past, never in the way
