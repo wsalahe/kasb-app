@@ -165,6 +165,7 @@ fun KasbApp(vm: AppViewModel) {
             is Screen.Surveys -> SurveysScreen(vm)
             is Screen.SurveyWall -> SurveyWallScreen(vm)
             is Screen.NoticeLink -> us.ci.kasb.app.ui.screens.NoticeLinkScreen(vm)
+            is Screen.Game -> us.ci.kasb.app.ui.screens.GameScreen(vm)
             is Screen.Embed -> EmbedScreen(vm, current.page)
             is Screen.Wall -> WallScreen(vm, current.slug, current.title)
             is Screen.Withdraw -> WithdrawScreen(vm)

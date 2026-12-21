@@ -170,12 +170,25 @@ data class AppConfig(
     val labels: Map<String, Localized> = emptyMap(),
     val ads: AppAds? = null,
     @SerialName("surveys_wall") val surveysWall: AppSurveysWall? = null,
+    // The in-app game, off unless the site sends it switched on.
+    val game: AppGame? = null,
 )
 
 // The survey network's own wall. The address template is the network's own, from its documentation;
 // the site supplies the public api key and chooses how the wall is opened, so the switch is a config
 // value and not baked into a build. No api key, no wall.
 @Serializable
+// The in-app game's switch and its limits. The site states the award and the caps; the app never
+// picks its own numbers, and a payload without this object leaves the game switched off.
+@Serializable
+data class AppGame(
+    val enabled: Boolean = false,
+    @SerialName("points_per_board") val pointsPerBoard: Long = 0,
+    @SerialName("daily_cap") val dailyCap: Int = 0,
+    @SerialName("move_limit") val moveLimit: Int = 0,
+    @SerialName("seconds_limit") val secondsLimit: Int = 0,
+)
+
 data class AppSurveysWall(
     val enabled: Boolean = false,
     // The public key from the network's panel. Safe to ship; it identifies the app, it does not sign.
@@ -216,6 +229,7 @@ data class RemoteConfig(
     // screen then says nothing about a fee.
     val withdrawFeeCents: Long = 0,
     val surveysWall: AppSurveysWall? = null,
+    val game: AppGame? = null,
 ) {
     // The banner is only ever our own host, only where the payload allows it, and only when it is
     // switched on. Everything else returns null and the screen draws nothing at all.
@@ -379,6 +393,7 @@ data class RemoteConfig(
                 withdrawWindow = cfg.withdrawWindow,
                 withdrawFeeCents = cfg.withdrawFeeCents,
                 surveysWall = app?.surveysWall,
+                game = app?.game,
             )
         }
     }

@@ -25,6 +25,8 @@ import us.ci.kasb.app.ui.screens.difficultyLabel
 import us.ci.kasb.app.ui.screens.feePercentText
 import us.ci.kasb.app.ui.screens.heldText
 import us.ci.kasb.app.ui.screens.minimumLine
+import us.ci.kasb.app.ui.screens.memoryBoard
+import us.ci.kasb.app.ui.screens.GameScreen
 import us.ci.kasb.app.ui.screens.offerName
 import us.ci.kasb.app.ui.screens.pointsValue
 import us.ci.kasb.app.ui.screens.ratingText
@@ -159,6 +161,15 @@ class ScreenshotTest {
         val model = vm()
         render { VerifyScreen(model, "you@example.com") }
         capture("05_verify")
+    }
+
+    // The game board, with the site's limits and award on it.
+    @Test
+    fun gameBoard() {
+        val model = vm()
+        model.previewGame()
+        render { GameScreen(model) }
+        capture("68_game_board")
     }
 
     // The dashboard with a notice the site sent: the credit that landed, as the site words it.
@@ -797,6 +808,11 @@ class ScreenshotTest {
         // Nothing says "unlock" any more: the only threshold is the site's minimum.
         assertEquals("100% of the $15.00 minimum", minimumLine(100, 0, 1500, StrEn))
         assertEquals("$3.00 to the $15.00 minimum", minimumLine(80, 300, 1500, StrEn))
+        // A memory board is twelve cards, six of them pairs, whatever the shuffle.
+        val board = memoryBoard(kotlin.random.Random(7))
+        assertEquals(12, board.size)
+        assertEquals(6, board.groupingBy { it }.eachCount().size)
+        assertEquals(listOf(2, 2, 2, 2, 2, 2), board.groupingBy { it }.eachCount().values.sorted())
     }
 
     @Test

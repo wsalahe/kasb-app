@@ -337,6 +337,39 @@ data class NoticeDto(
     fun link(arabic: Boolean): String = (if (arabic) linkAr else link).ifBlank { link }
 }
 
+// GET /api/v1/games/today. The server issues the round, so a claim can be refused when it is
+// replayed, and it states the day's allowance so the app can show it rather than guess.
+@Serializable
+data class GameTodayDto(
+    val game: String = "memory",
+    @SerialName("round_id") val roundId: String = "",
+    @SerialName("played_today") val playedToday: Int = 0,
+    val cap: Int = 0,
+    @SerialName("points_today") val pointsToday: Long = 0,
+    @SerialName("points_per_board") val pointsPerBoard: Long = 0,
+    @SerialName("move_limit") val moveLimit: Int = 0,
+    @SerialName("seconds_limit") val secondsLimit: Int = 0,
+)
+
+@Serializable
+data class GameClaimRequest(
+    val game: String = "memory",
+    @SerialName("round_id") val roundId: String = "",
+    val result: String = "won",
+    val moves: Int = 0,
+    val seconds: Int = 0,
+)
+
+// What the server says after a claim. `credited` is the only number the app may show as earned.
+@Serializable
+data class GameClaimDto(
+    val credited: Long = 0,
+    @SerialName("played_today") val playedToday: Int = 0,
+    val cap: Int = 0,
+    @SerialName("points_today") val pointsToday: Long = 0,
+    val reason: String = "",
+)
+
 @Serializable
 data class NoticesResponse(
     val ok: Boolean = false,

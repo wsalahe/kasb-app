@@ -188,6 +188,18 @@ class Api(private val base: String, private val prefs: Prefs) {
         }
     }
 
+    // The game's round and the day's allowance, both from the server. Without a round from here the
+    // app has nothing to claim against, so a missing endpoint simply leaves the game switched off.
+    suspend fun gameToday(): Res<GameTodayDto> = call("GET", "/games/today", null, true) {
+        json.decodeFromString(GameTodayDto.serializer(), it)
+    }
+
+    suspend fun claimGame(req: GameClaimRequest): Res<GameClaimDto> = call(
+        "POST", "/games/claim", json.encodeToString(GameClaimRequest.serializer(), req), true
+    ) {
+        json.decodeFromString(GameClaimDto.serializer(), it)
+    }
+
     // Notices are asked for as the app, always: without client=app the server treats the caller as
     // the site and the same notice keeps coming back.
     suspend fun notices(limit: Int = 20): Res<NoticesResponse> =

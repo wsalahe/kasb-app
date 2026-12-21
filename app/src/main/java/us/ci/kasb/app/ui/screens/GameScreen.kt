@@ -1,0 +1,198 @@
+package us.ci.kasb.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import us.ci.kasb.app.AppViewModel
+import us.ci.kasb.app.ui.GhostButton
+import us.ci.kasb.app.ui.Kasb
+import us.ci.kasb.app.ui.KasbScaffold
+import us.ci.kasb.app.ui.LocalStr
+import us.ci.kasb.app.ui.Panel
+
+// The memory board. Six pairs, and a board only counts when it is finished inside the move limit and
+// the time limit, so the award depends on playing well rather than on how long somebody is willing
+// to sit there. The limits, the award and the daily cap are the site's, from the config, and the
+// round is the server's, so a finished board is reported rather than believed.
+private const val PAIRS = 6
+private const val COLUMNS = 4
+private const val ROWS = 3
+
+// A board of card ids: two of each pair, shuffled. A pure function, so the same board can be built
+// for a capture as for a round.
+internal fun memoryBoard(random: kotlin.random.Random = kotlin.random.Random): List<Int> {
+    val cards = (0 until PAIRS).flatMap { listOf(it, it) }
+    return cards.shuffled(random)
+}
+
+@Composable
+fun GameScreen(vm: AppViewModel) {
+    val s = LocalStr.current
+    val game = vm.config.game
+    val pointsPerBoard = game?.pointsPerBoard ?: 0L
+    val moveLimit = game?.moveLimit ?: 0
+    val secondsLimit = game?.secondsLimit ?: 0
+
+    var board by remember { mutableStateOf(memoryBoard()) }
+    var first by remember { mutableStateOf<Int?>(null) }
+    var second by remember { mutableStateOf<Int?>(null) }
+    var matched by remember { mutableStateOf(setOf<Int>()) }
+    var moves by remember { mutableIntStateOf(0) }
+    var secondsLeft by remember { mutableIntStateOf(secondsLimit) }
+    var started by remember { mutableStateOf(false) }
+    var outcome by remember { mutableStateOf(GameOutcome.Playing) }
+
+    val won = matched.size == PAIRS
+    val outOfMoves = moveLimit > 0 && moves >= moveLimit && !won
+    val outOfTime = secondsLimit > 0 && secondsLeft <= 0 && !won
+
+    // The clock starts on the first card and stops the moment the board is decided.
+    LaunchedEffect(started, outcome) {
+        if (!started || outcome != GameOutcome.Playing) return@LaunchedEffect
+        while (secondsLeft > 0 && outcome == GameOutcome.Playing) {
+            delay(1000)
+            secondsLeft -= 1
+        }
+    }
+    // A pair that does not match stays visible for a moment, then turns back over.
+    LaunchedEffect(second) {
+        val shown = second ?: return@LaunchedEffect
+        delay(650)
+        if (!matched.contains(board[shown])) {
+            first = null
+            second = null
+        }
+    }
+    LaunchedEffect(won, outOfMoves, outOfTime) {
+        if (outcome != GameOutcome.Playing) return@LaunchedEffect
+        when {
+            won -> {
+                outcome = GameOutcome.Won
+                vm.claimGame(moves, secondsLimit - secondsLeft)
+            }
+            outOfMoves -> outcome = GameOutcome.OutOfMoves
+            outOfTime -> outcome = GameOutcome.OutOfTime
+        }
+    }
+
+    KasbScaffold(title = s.gameTitle, onBack = { vm.back() }) {
+        Text(s.gameIntro, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
+        Spacer(Modifier.height(12.dp))
+        Panel {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    s.gameMoves + " " + moves + if (moveLimit > 0) " / " + moveLimit else "",
+                    color = Kasb.Text,
+                )
+                Text(s.gameTime + " " + secondsLeft + "s", color = Kasb.Text)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                (if (pointsPerBoard > 0) pointsPerBoard.toString() + " " + s.points + " · " else "") +
+                    s.gameCapLine + " " + vm.gamePlayedToday + " / " + vm.gameCap,
+                style = MaterialTheme.typography.bodySmall,
+                color = Kasb.Muted,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        for (row in 0 until ROWS) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (col in 0 until COLUMNS) {
+                    val index = row * COLUMNS + col
+                    val card = board[index]
+                    val open = first == index || second == index || matched.contains(card)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (open) Kasb.Card2 else Kasb.Card)
+                            .clickable(enabled = outcome == GameOutcome.Playing && !open) {
+                                started = true
+                                when {
+                                    first == null -> first = index
+                                    second == null -> {
+                                        second = index
+                                        moves += 1
+                                        if (board[first!!] == card) {
+                                            matched = matched + card
+                                            first = null
+                                            second = null
+                                        }
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (open) s.gameCardMarks.getOrElse(card) { "" } else "",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Kasb.Text,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        when (outcome) {
+            GameOutcome.Won -> {
+                val credited = vm.gameLastCredit
+                Text(
+                    when {
+                        credited == null -> s.gameSending
+                        credited > 0L -> s.gameWon + " +" + credited + " " + s.points
+                        else -> s.gameWonNoCredit
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Kasb.Text,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            GameOutcome.OutOfMoves -> Text(s.gameOutOfMoves, color = Kasb.Text)
+            GameOutcome.OutOfTime -> Text(s.gameOutOfTime, color = Kasb.Text)
+            GameOutcome.Playing -> Text(
+                s.gameHowTo,
+                style = MaterialTheme.typography.bodySmall,
+                color = Kasb.Muted,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        GhostButton(s.gameNewBoard) {
+            board = memoryBoard()
+            first = null
+            second = null
+            matched = emptySet()
+            moves = 0
+            secondsLeft = secondsLimit
+            started = false
+            outcome = GameOutcome.Playing
+            vm.loadGameToday()
+        }
+    }
+}
+
+private enum class GameOutcome { Playing, Won, OutOfMoves, OutOfTime }

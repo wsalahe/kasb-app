@@ -66,6 +66,8 @@ sealed class Screen {
     data class Embed(val page: EmbedPage) : Screen()
     // A notice's own link, opened as the site sent it, inside the app's web view.
     data object NoticeLink : Screen()
+    // The in-app game. Only reachable while the site has it switched on.
+    data object Game : Screen()
     data class Wall(val slug: String, val title: String) : Screen()
     data object Withdraw : Screen()
     data object Referral : Screen()
@@ -98,6 +100,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // opened. Both come from the server; the app never invents a notice.
     var notices by mutableStateOf<List<us.ci.kasb.app.data.NoticeDto>>(emptyList()); private set
     var noticeLinkUrl by mutableStateOf(""); private set
+    // The round the server issued and the day's allowance. Both are the server's: the app plays the
+    // board and reports the result, and never decides what it is worth.
+    var gameRoundId by mutableStateOf(""); private set
+    var gamePlayedToday by mutableStateOf(0); private set
+    var gameCap by mutableStateOf(0); private set
+    var gamePointsToday by mutableStateOf(0L); private set
+    var gameLoading by mutableStateOf(false); private set
+    var gameLastCredit by mutableStateOf<Long?>(null); private set
     var heldUntil by mutableStateOf(0L); private set
     // The site's flat withdrawal fee, in cents, straight from the config. Zero means it stated
     // none, and the withdraw screen then says nothing about a fee.
@@ -693,6 +703,62 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Opens the game: the server issues the round that a claim is checked against, and states the
+    // day's allowance. A payload without a round means there is nothing honest to play for yet.
+    fun openGame() {
+        go(Screen.Game)
+        loadGameToday()
+    }
+
+    fun loadGameToday() {
+        gameLoading = true
+        viewModelScope.launch {
+            when (val res = api.gameToday()) {
+                is Api.Res.Ok -> {
+                    gameRoundId = res.value.roundId
+                    gamePlayedToday = res.value.playedToday
+                    gameCap = res.value.cap
+                    gamePointsToday = res.value.pointsToday
+                    gameLastCredit = null
+                }
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code)
+            }
+            gameLoading = false
+        }
+    }
+
+    // A finished board is reported with its moves and seconds. The server decides whether it counts
+    // and what it pays; the app shows exactly what came back.
+    fun claimGame(moves: Int, seconds: Int) {
+        val round = gameRoundId
+        if (round.isBlank() || gameLoading) return
+        gameLoading = true
+        viewModelScope.launch {
+            val res = api.claimGame(
+                us.ci.kasb.app.data.GameClaimRequest(
+                    game = "memory",
+                    roundId = round,
+                    result = "won",
+                    moves = moves,
+                    seconds = seconds,
+                ),
+            )
+            when (res) {
+                is Api.Res.Ok -> {
+                    gameLastCredit = res.value.credited
+                    gamePlayedToday = res.value.playedToday
+                    gameCap = res.value.cap
+                    gamePointsToday = res.value.pointsToday
+                    if (res.value.credited > 0) sync(force = true)
+                    // A new round for the next board, from the server as before.
+                    loadGameToday()
+                }
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code)
+            }
+            gameLoading = false
+        }
+    }
+
     fun chooseSort(sort: String) {
         if (sort == offersSort) return
         offersSort = sort
@@ -1283,6 +1349,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // capture shows the row shapes rather than a shape invented here. A release build does nothing.
     // Debug builds only: the dashboard with the notices the site sent, so the banner can be looked
     // at in a capture rather than only asserted.
+    // Debug builds only: the game screen with the site's own numbers, so the board can be captured
+    // without a live round.
+    fun previewGame(
+        pointsPerBoard: Long = 10,
+        cap: Int = 3,
+        moveLimit: Int = 10,
+        secondsLimit: Int = 75,
+    ) {
+        if (!BuildConfig.DEBUG) return
+        config = config.copy(
+            game = us.ci.kasb.app.data.AppGame(
+                enabled = true,
+                pointsPerBoard = pointsPerBoard,
+                dailyCap = cap,
+                moveLimit = moveLimit,
+                secondsLimit = secondsLimit,
+            ),
+        )
+        gameCap = cap
+        gamePlayedToday = 1
+        gamePointsToday = pointsPerBoard
+        applyPreviewState(Screen.Game)
+    }
+
     fun previewNotices(payload: String) {
         if (!BuildConfig.DEBUG) return
         applyPreviewState(Screen.Dashboard)
