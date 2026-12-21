@@ -368,6 +368,10 @@ data class GameClaimDto(
     val cap: Int = 0,
     @SerialName("points_today") val pointsToday: Long = 0,
     val reason: String = "",
+    // The site's own sentence for a refusal, in both languages. The app shows it as sent rather than
+    // writing its own explanation of why a board did not count.
+    val message: String = "",
+    @SerialName("message_ar") val messageAr: String = "",
 )
 
 @Serializable

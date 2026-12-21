@@ -188,7 +188,9 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
                     when {
                         credited == null -> s.gameSending
                         credited > 0L -> s.gameWon + " +" + credited + " " + s.points
-                        else -> s.gameWonNoCredit
+                        // The site's own sentence when it refused, and only the app's wording when
+                        // the server sent none.
+                        else -> vm.gameRefusal ?: s.gameWonNoCredit
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = Kasb.Text,

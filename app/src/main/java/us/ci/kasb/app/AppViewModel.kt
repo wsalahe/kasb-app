@@ -108,6 +108,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var gamePointsToday by mutableStateOf(0L); private set
     var gameLoading by mutableStateOf(false); private set
     var gameLastCredit by mutableStateOf<Long?>(null); private set
+    // The site's own sentence when a board was refused, in the app's language.
+    var gameRefusal by mutableStateOf<String?>(null); private set
     var heldUntil by mutableStateOf(0L); private set
     // The site's flat withdrawal fee, in cents, straight from the config. Zero means it stated
     // none, and the withdraw screen then says nothing about a fee.
@@ -720,6 +722,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     gameCap = res.value.cap
                     gamePointsToday = res.value.pointsToday
                     gameLastCredit = null
+                    gameRefusal = null
                 }
                 is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code)
             }
@@ -746,6 +749,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when (res) {
                 is Api.Res.Ok -> {
                     gameLastCredit = res.value.credited
+                    gameRefusal = res.value.run {
+                        (if (lang.arabic) messageAr.ifBlank { message } else message.ifBlank { messageAr })
+                            .takeIf { it.isNotBlank() }
+                    }
                     gamePlayedToday = res.value.playedToday
                     gameCap = res.value.cap
                     gamePointsToday = res.value.pointsToday
