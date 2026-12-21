@@ -23,6 +23,7 @@ import us.ci.kasb.app.data.NetworkDto
 import us.ci.kasb.app.ui.screens.deviceName
 import us.ci.kasb.app.ui.screens.difficultyLabel
 import us.ci.kasb.app.ui.screens.feePercentText
+import us.ci.kasb.app.ui.screens.heldText
 import us.ci.kasb.app.ui.screens.offerName
 import us.ci.kasb.app.ui.screens.pointsValue
 import us.ci.kasb.app.ui.screens.ratingText
@@ -157,6 +158,17 @@ class ScreenshotTest {
         val model = vm()
         render { VerifyScreen(model, "you@example.com") }
         capture("05_verify")
+    }
+
+    // The balance with a credit the site is holding: the line under it says what is held and when
+    // it clears, and the balance itself does not count it.
+    @Test
+    fun dashboardHeldCredit() {
+        val model = vm()
+        val now = System.currentTimeMillis() / 1000L
+        model.applyPreviewState(sampleHeldPoints = 1_200, sampleHeldUntil = now + 6 * 3600)
+        render { DashboardScreen(model) }
+        capture("66_dashboard_held")
     }
 
     @Test
@@ -766,6 +778,12 @@ class ScreenshotTest {
         assertEquals("Highest reward", sortLabel(OFFERS_SORT_HIGHEST, StrEn))
         assertEquals("Newest", sortLabel(OFFERS_SORT_NEWEST, StrEn))
         assertEquals("3,200", pointsValue(3200L))
+        // Held credits: the points, then when they clear, and never a zero-length sentence.
+        val now = 1_000_000L
+        assertEquals("1,200 points on hold · clears in 6 hours", heldText(1200, now + 6 * 3600, now, StrEn))
+        assertEquals("1,200 points on hold · clears in 1 hour", heldText(1200, now + 3600, now, StrEn))
+        assertEquals("1,200 points on hold · clears within the hour", heldText(1200, now + 60, now, StrEn))
+        assertEquals("1,200 points on hold", heldText(1200, 0, now, StrEn))
     }
 
     @Test

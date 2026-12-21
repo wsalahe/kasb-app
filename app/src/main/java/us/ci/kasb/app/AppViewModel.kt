@@ -88,7 +88,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var points by mutableStateOf(0L); private set
     // The site's own minimum, and the number the app draws before the config lands: a first paint
     // that showed a different figure would be the app inventing a rule the site does not have.
-    var minWithdrawCents by mutableStateOf(2000L); private set
+    var minWithdrawCents by mutableStateOf(1500L); private set
+    // Credits the site is still holding, and when the last of them releases itself. Both come from
+    // the server; nothing here is worked out locally.
+    var heldPoints by mutableStateOf(0L); private set
+    var heldUntil by mutableStateOf(0L); private set
     // The site's flat withdrawal fee, in cents, straight from the config. Zero means it stated
     // none, and the withdraw screen then says nothing about a fee.
     var withdrawFeeCents by mutableStateOf(0L); private set
@@ -199,7 +203,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (!tokenRejected) {
                     when (val me = api.me()) {
                         is Api.Res.Ok -> {
-                            applyMe(me.value.user, me.value.balanceCents, me.value.points)
+                            applyMe(me.value.user, me.value.balanceCents, me.value.points, me.value.heldPoints, me.value.heldUntil)
                             if (loadAll()) lastSyncAt = System.currentTimeMillis()
                         }
                         is Api.Res.Err -> if (endsSession(me.code)) endSession(me.code)
@@ -755,7 +759,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when (val result = api.verify(request)) {
                 is Api.Res.Ok -> {
                     prefs.token = result.value.token
-                    applyMe(result.value.user, result.value.balanceCents, result.value.points)
+                    applyMe(result.value.user, result.value.balanceCents, result.value.points, result.value.heldPoints, result.value.heldUntil)
                     signedIn = true
                     screen = Screen.Dashboard
                     considerGift(result.value.pendingGift)
@@ -789,7 +793,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when (val result = api.login(request)) {
                 is Api.Res.Ok -> {
                     prefs.token = result.value.token
-                    applyMe(result.value.user, result.value.balanceCents, result.value.points)
+                    applyMe(result.value.user, result.value.balanceCents, result.value.points, result.value.heldPoints, result.value.heldUntil)
                     signedIn = true
                     screen = Screen.Dashboard
                     loadAll()
@@ -992,7 +996,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (me is Api.Res.Ok) {
             hasPassword = me.value.hasPassword
-            applyMe(me.value.user, me.value.balanceCents, me.value.points)
+            applyMe(me.value.user, me.value.balanceCents, me.value.points, me.value.heldPoints, me.value.heldUntil)
             // No gift on a launch: the card belongs to the signup flow alone. A pending_gift the
             // site still reports is not shown again here, not after a login and not after a
             // reinstall; the report retry below only tells the site it was already shown.
@@ -1012,6 +1016,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             balanceCents = balance.value.balanceCents
             points = balance.value.points
             minWithdrawCents = balance.value.minWithdrawCents
+            heldPoints = balance.value.heldPoints
+            heldUntil = balance.value.heldUntil
             reached = true
         }
         val entries = api.ledger()
@@ -1043,7 +1049,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Screenshot runs need every screen filled in without touching a live account. This is the
     // only place sample values enter the app, and it is never called from the normal flow.
-    fun applyPreviewState(screenToShow: Screen = Screen.Dashboard) {
+    fun applyPreviewState(
+        screenToShow: Screen = Screen.Dashboard,
+        // Debug only: a sample held credit, so the line that says what the site is holding can be
+        // seen in a capture instead of only in an assertion.
+        sampleHeldPoints: Long = 0,
+        sampleHeldUntil: Long = 0,
+    ) {
         // Debug builds only. A release APK carries this function but it does nothing, so sample
         // data can never reach a real user's screen.
         if (!BuildConfig.DEBUG) return
@@ -1063,7 +1075,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // capture that looks like somebody's real balance is a trap.
         balanceCents = 2500
         points = 25000
-        minWithdrawCents = 2000
+        heldPoints = sampleHeldPoints
+        heldUntil = sampleHeldUntil
+        minWithdrawCents = 1500
         ledger = listOf(
             LedgerEntry(1, "offer_credit", 0, 25000, "Sample offer", 1797085000),
         )
@@ -1292,8 +1306,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         referral = null
         if (withdrawForm) {
             config = us.ci.kasb.app.data.RemoteConfig.from(previewConfig(windowOpen = true))
-            balanceCents = 2000
-            points = 20000
+            balanceCents = 1500
+            points = 15000
         } else {
             balanceCents = 0
             points = 0
@@ -1348,7 +1362,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The shape the live /api/v1/config returns today, used only for debug screenshots.
     private fun previewConfig(windowOpen: Boolean = false): ConfigResponse = ConfigResponse(
         pointsPerDollar = 1000,
-        minWithdrawCents = 2000,
+        minWithdrawCents = 1500,
         // The site charges a flat dollar per withdrawal; the config field for it is not served yet,
         // so this sample is what the screen will draw once it is.
         withdrawFeeCents = 100,
@@ -1360,7 +1374,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Mirrors /api/v1/config today: one method, because PayPal and bank transfer cannot pay.
         // A capture that shows three choices is the overpromise that got a listing rejected.
         payoutMethods = listOf(
-            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 2000, 0.0, 100),
+            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 1500, 0.0, 100),
         ),
         app = us.ci.kasb.app.data.AppConfig(
             configVersion = 2,
@@ -1440,9 +1454,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val MIN_SYNC_GAP_MS = 10_000L
     }
 
-    private fun applyMe(fresh: UserDto, cents: Long, pts: Long) {
+    private fun applyMe(fresh: UserDto, cents: Long, pts: Long, held: Long? = null, until: Long? = null) {
         user = fresh
         balanceCents = cents
         points = pts
+        // A response that does not carry the held fields leaves what the app already knows alone.
+        if (held != null) heldPoints = held
+        if (until != null) heldUntil = until
     }
 }

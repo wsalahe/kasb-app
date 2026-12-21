@@ -381,6 +381,16 @@ fun DashboardScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = Kasb.Muted,
             )
+            // A credit the site is still holding is not spendable yet, so it is said here rather
+            // than added to the balance. Both numbers are the server's.
+            if (vm.heldPoints > 0) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    heldText(vm.heldPoints, vm.heldUntil, System.currentTimeMillis() / 1000L, s),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Kasb.Muted,
+                )
+            }
             // The same cash-out progress the site shows, from the server's minimum and the balance
             // the app already receives. Nothing here is worked out from anything else.
             if (vm.minWithdrawCents > 0) {
@@ -834,6 +844,18 @@ internal fun sortLabel(sort: String, s: Str): String = when (sort) {
     OFFERS_SORT_HIGHEST -> s.sortHighest
     OFFERS_SORT_NEWEST -> s.sortNewest
     else -> s.sortRecommended
+}
+
+// What the site is holding, in one line: the points, and when they release themselves. Nothing is
+// said when the server stated no release time.
+internal fun heldText(points: Long, until: Long, now: Long, s: Str): String {
+    val base = pointsValue(points) + " " + s.points + " " + s.pointsHeld
+    if (until <= 0L) return base
+    val seconds = until - now
+    if (seconds <= 0L) return base
+    if (seconds < 3600L) return base + " · " + s.clearsWithinHour
+    val hours = ((seconds + 3599L) / 3600L).toInt()
+    return base + " · " + s.clearsIn + " " + hours + " " + if (hours == 1) s.hourSingular else s.hourShort
 }
 
 // A whole number of points with thousands separators, as the server stated it.
