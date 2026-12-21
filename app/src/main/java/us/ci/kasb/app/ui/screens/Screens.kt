@@ -611,7 +611,6 @@ private fun NetworkCard(
     }
 }
 
-@Composable
 // One notice from the site about this account. Its title and body are drawn exactly as sent, and
 // the row of actions is the app's: follow it, or dismiss it.
 @Composable
@@ -648,6 +647,7 @@ private fun NoticeBanner(
     }
 }
 
+@Composable
 private fun NoticePanel(text: String, level: String) {
     Panel(Modifier.padding(bottom = 12.dp)) {
         Text(
