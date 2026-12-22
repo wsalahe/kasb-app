@@ -1170,12 +1170,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             id = 42,
             email = "sample@example.com",
             username = "sample",
-            dob = "1998-06-04",
+            // An invented date of birth. The one this used to carry was the owner's real birthday.
+            dob = "1990-01-01",
             country = "EG",
             // Masked, not a dialable number: this phone reaches the withdraw form and the profile in
             // debug captures, and a filled field in a store screenshot reads as somebody's real number.
             phone = "01xxxxxxxxx",
-            referralCode = "K7Q2M9XZ",
+            referralCode = "SAMPLE01",
             verified = true,
             createdAt = 1797085000,
             avatarUrl = "",
@@ -1259,7 +1260,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // history, and a placeholder address on a store screenshot reads as careless.
         withdrawals = emptyList()
         referral = ReferralResponse(
-            code = "K7Q2M9XZ",
+            code = "SAMPLE01",
             username = "sample",
             link = "https://kasb.us.ci/sample",
             installLink = "https://kasb.us.ci/install/sample",
