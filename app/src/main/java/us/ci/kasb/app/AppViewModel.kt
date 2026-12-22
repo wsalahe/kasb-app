@@ -1172,7 +1172,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             username = "sample",
             dob = "1998-06-04",
             country = "EG",
-            phone = "01012345678",
+            // Masked, not a dialable number: this phone reaches the withdraw form and the profile in
+            // debug captures, and a filled field in a store screenshot reads as somebody's real number.
+            phone = "01xxxxxxxxx",
             referralCode = "K7Q2M9XZ",
             verified = true,
             createdAt = 1797085000,
