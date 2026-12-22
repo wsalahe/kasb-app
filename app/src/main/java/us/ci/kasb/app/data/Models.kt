@@ -80,7 +80,7 @@ data class BalanceResponse(
     @SerialName("held_until") val heldUntil: Long = 0,
     // The site states this on every response; the compiled fallback matches what it states today,
     // fifteen dollars, so a payload that ever omitted it could not show a stale twenty.
-    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
+    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 2000,
     // The flat fee the site takes out of a withdrawal, in cents. Zero or absent means the site
     // stated none, and the app then shows no fee line at all rather than inventing a number.
     @SerialName("withdraw_fee_cents") val withdrawFeeCents: Long = 0,
@@ -251,7 +251,7 @@ data class ConfigResponse(
     val ok: Boolean = false,
     @SerialName("base_url") val baseUrl: String = "",
     @SerialName("points_per_dollar") val pointsPerDollar: Long = 1000,
-    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 1500,
+    @SerialName("min_withdraw_cents") val minWithdrawCents: Long = 2000,
     // The flat fee the site takes out of a withdrawal, in cents. Zero or absent means the site
     // stated none, and the withdraw screen then shows no fee line rather than inventing a number.
     @SerialName("withdraw_fee_cents") val withdrawFeeCents: Long = 0,

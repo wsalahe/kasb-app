@@ -92,7 +92,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var points by mutableStateOf(0L); private set
     // The site's own minimum, and the number the app draws before the config lands: a first paint
     // that showed a different figure would be the app inventing a rule the site does not have.
-    var minWithdrawCents by mutableStateOf(1500L); private set
+    var minWithdrawCents by mutableStateOf(2000L); private set
     // Credits the site is still holding, and when the last of them releases itself. Both come from
     // the server; nothing here is worked out locally.
     var heldPoints by mutableStateOf(0L); private set
@@ -1184,14 +1184,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         points = 25000
         heldPoints = sampleHeldPoints
         heldUntil = sampleHeldUntil
-        minWithdrawCents = 1500
+        minWithdrawCents = 2000
         ledger = listOf(
             LedgerEntry(1, "offer_credit", 0, 25000, "Sample offer", 1797085000),
             // The site's referral credit: +250 points when an invited account verifies its email.
             // Here so a capture shows the name the site gives it, not the raw type.
             LedgerEntry(2, "referral_credit", 0, 250, "Sample invite", 1797088000),
             // A withdrawal, so the capture shows that kind named too rather than raw.
-            LedgerEntry(3, "withdrawal", -1500, -15000, "Sample withdrawal", 1797092000),
+            LedgerEntry(3, "withdrawal", -2000, -20000, "Sample withdrawal", 1797092000),
         )
         // The same shape the API returns today: CPX is the only network in the table that is
         // enabled, and it has no wall URL until its publisher review clears, so nothing here is
@@ -1454,8 +1454,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         referral = null
         if (withdrawForm) {
             config = us.ci.kasb.app.data.RemoteConfig.from(previewConfig(windowOpen = true))
-            balanceCents = 1500
-            points = 15000
+            // Above the $20 minimum, so the capture shows a withdrawal that can actually be sent.
+            balanceCents = 2500
+            points = 25000
         } else {
             balanceCents = 0
             points = 0
@@ -1510,7 +1511,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The shape the live /api/v1/config returns today, used only for debug screenshots.
     private fun previewConfig(windowOpen: Boolean = false): ConfigResponse = ConfigResponse(
         pointsPerDollar = 1000,
-        minWithdrawCents = 1500,
+        minWithdrawCents = 2000,
         // The site charges a flat dollar per withdrawal; the config field for it is not served yet,
         // so this sample is what the screen will draw once it is.
         withdrawFeeCents = 100,
@@ -1522,7 +1523,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Mirrors /api/v1/config today: one method, because PayPal and bank transfer cannot pay.
         // A capture that shows three choices is the overpromise that got a listing rejected.
         payoutMethods = listOf(
-            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 1500, 0.0, 100),
+            us.ci.kasb.app.data.PayoutMethodDto("vodafone_cash", 2000, 0.0, 100),
         ),
         app = us.ci.kasb.app.data.AppConfig(
             configVersion = 2,

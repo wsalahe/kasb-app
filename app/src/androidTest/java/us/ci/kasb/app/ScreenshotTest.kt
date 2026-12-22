@@ -870,8 +870,8 @@ class ScreenshotTest {
         assertEquals("1,200 points on hold · clears within the hour", heldText(1200, now + 60, now, StrEn))
         assertEquals("1,200 points on hold", heldText(1200, 0, now, StrEn))
         // Nothing says "unlock" any more: the only threshold is the site's minimum.
-        assertEquals("100% of the $15.00 minimum", minimumLine(100, 0, 1500, StrEn))
-        assertEquals("$3.00 to the $15.00 minimum", minimumLine(80, 300, 1500, StrEn))
+        assertEquals("100% of the $20.00 minimum", minimumLine(100, 0, 2000, StrEn))
+        assertEquals("$4.00 to the $20.00 minimum", minimumLine(80, 400, 2000, StrEn))
         // A memory board is twelve cards, six of them pairs, whatever the shuffle.
         val board = memoryBoard(kotlin.random.Random(7))
         assertEquals(12, board.size)
@@ -1176,7 +1176,7 @@ class ScreenshotTest {
         val pending = androidx.compose.runtime.mutableStateOf(false)
         render {
             DeleteAccountScreen(arabic = false, hasPassword = true, onKeep = {}, onDelete = {
-                if (pending.value) DeleteAccountResult.Pending(1500, 1, "You have a withdrawal waiting to be reviewed. It will be paid or rejected first, then the account can be deleted.")
+                if (pending.value) DeleteAccountResult.Pending(2000, 1, "You have a withdrawal waiting to be reviewed. It will be paid or rejected first, then the account can be deleted.")
                 else DeleteAccountResult.Failed("credentials_invalid")
             })
         }
@@ -1189,7 +1189,7 @@ class ScreenshotTest {
         rule.runOnIdle { pending.value = true }
         rule.onNode(hasSetTextAction()).performTextInput("synthetic-test-password")
         rule.onNodeWithText("Delete my account").performClick()
-        rule.onNodeWithText("Pending amount: $15.00").assertIsDisplayed()
+        rule.onNodeWithText("Pending amount: $20.00").assertIsDisplayed()
         rule.onNodeWithText("Delete my account").assertDoesNotExist()
         capture("29_delete_pending_withdrawal")
     }
