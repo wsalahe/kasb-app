@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.62
+
+- The memory board is the site's board. The deck comes from the server and is drawn exactly as it arrives, and a board opened in the browser is the board the phone shows, so the three-a-day limit is three boards a day in total rather than three on each surface. A claim carries the board's id, the site applies the same move and time guards, and a refusal is shown in its own words. A site that deals no boards still gets the old round-and-claim path.
+
 ## 1.2.15
 
 - The debug-only session seed is gone. It existed so a capture run could put a token in place; the capture runs now sign in through the real login screen, so nothing carries a credential in the build any more.

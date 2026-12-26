@@ -40,27 +40,19 @@ private const val PAIRS = 6
 private const val COLUMNS = 4
 private const val ROWS = 3
 
-// A board of card ids: two of each pair, shuffled. A pure function, so the same board can be built
-// for a capture as for a round.
-internal fun memoryBoard(random: kotlin.random.Random = kotlin.random.Random): List<Int> {
-    val cards = (0 until PAIRS).flatMap { listOf(it, it) }
-    return cards.shuffled(random)
-}
+// A board dealt on the phone, used only when the site deals none: twelve cards of six pairs, shuffled.
+// A pure function, so the same board can be built for a capture as for a round.
+internal fun localBoard(
+    marks: List<String>,
+    random: kotlin.random.Random = kotlin.random.Random,
+): List<String> = marks.take(PAIRS).flatMap { listOf(it, it) }.shuffled(random)
 
-// The board the site dealt, as the app's own card ids. The letters are the site's, but only the
-// pairing matters here: the screen draws its own marks, so an Arabic board stays Arabic. Null when the
-// deck is not twelve cards of six pairs, and the app then deals its own as before.
-internal fun boardFromDeck(deck: List<String>): List<Int>? {
+// The site's deck, exactly as it arrived: twelve cards of six pairs. Null when it is not that, and the
+// app then deals its own board, which is how every build before the site dealt them behaved.
+internal fun validDeck(deck: List<String>): List<String>? {
     if (deck.size != PAIRS * 2) return null
-    val order = LinkedHashMap<String, Int>()
-    for (label in deck) {
-        if (!order.containsKey(label)) {
-            if (order.size == PAIRS) return null
-            order[label] = order.size
-        }
-    }
-    if (order.size != PAIRS) return null
-    return deck.map { order.getValue(it) }
+    if (deck.distinct().size != PAIRS) return null
+    return deck
 }
 
 // Test-only: a board in a given state, so a capture can show what a cleared or a failed board looks
@@ -82,12 +74,16 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
     val secondsLimit = game?.secondsLimit ?: 0
 
     // The site's board when it sends one, so the phone plays the board the site dealt and the day's
-    // allowance is the same on both.
-    var board by remember { mutableStateOf(boardFromDeck(vm.gameDeck) ?: memoryBoard()) }
+    // allowance is the same on both. Its letters are drawn as they arrive, never reshuffled.
+    var board by remember {
+        mutableStateOf(validDeck(vm.gameDeck) ?: localBoard(s.game.cardMarks))
+    }
     var first by remember { mutableStateOf<Int?>(null) }
     var second by remember { mutableStateOf<Int?>(null) }
     var matched by remember {
-        mutableStateOf(if (preview != null) (0 until preview.matchedPairs).toSet() else emptySet<Int>())
+        mutableStateOf(
+            if (preview != null) board.distinct().take(preview.matchedPairs).toSet() else emptySet<String>(),
+        )
     }
     var moves by remember { mutableIntStateOf(preview?.moves ?: 0) }
     var secondsLeft by remember { mutableIntStateOf(preview?.secondsLeft ?: secondsLimit) }
@@ -106,7 +102,7 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
     // A board that arrives from the site replaces whatever is on the screen, and starts it clean:
     // that is a new deal, either the first one or the next after a claim.
     LaunchedEffect(vm.gameBoardId, vm.gameDeck) {
-        val dealt = boardFromDeck(vm.gameDeck) ?: return@LaunchedEffect
+        val dealt = validDeck(vm.gameDeck) ?: return@LaunchedEffect
         if (vm.gameBoardId.isBlank()) return@LaunchedEffect
         board = dealt
         first = null
@@ -203,7 +199,7 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (open) s.game.cardMarks.getOrElse(card) { "" } else "",
+                            text = if (open) card else "",
                             style = MaterialTheme.typography.headlineMedium,
                             color = Kasb.Text,
                             fontWeight = FontWeight.Bold,
@@ -242,7 +238,7 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
         GhostButton(s.game.newBoard, {
             // A site that deals boards answers with the board it already has open rather than a new
             // one, and that answer rebuilds the screen through the effect above.
-            if (vm.gameDeck.isEmpty()) board = memoryBoard()
+            if (vm.gameDeck.isEmpty()) board = localBoard(s.game.cardMarks)
             first = null
             second = null
             matched = emptySet()

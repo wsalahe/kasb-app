@@ -107,6 +107,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // plays its own as it always did.
     var gameBoardId by mutableStateOf(""); private set
     var gameDeck by mutableStateOf<List<String>>(emptyList()); private set
+    var gameMinSeconds by mutableStateOf(0); private set
     var gamePlayedToday by mutableStateOf(0); private set
     var gameCap by mutableStateOf(0); private set
     var gamePointsToday by mutableStateOf(0L); private set
@@ -722,10 +723,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when (val res = api.gameToday()) {
                 is Api.Res.Ok -> {
                     gameRoundId = res.value.roundId
-                    gameBoardId = res.value.boardId
-                    gameDeck = res.value.deck
-                    // boards_used is the shared count; played_today is what the old payload carried.
-                    gamePlayedToday = if (res.value.boardsUsed >= 0) res.value.boardsUsed else res.value.playedToday
+                    gameBoardId = res.value.board?.id.orEmpty()
+                    gameDeck = res.value.board?.deck.orEmpty()
+                    gameMinSeconds = res.value.board?.minSeconds ?: 0
+                    // The shared count when the site sends one; the plain one when it does not.
+                    gamePlayedToday = res.value.board?.usedToday ?: res.value.playedToday
                     gameCap = res.value.cap
                     gamePointsToday = res.value.pointsToday
                     gameLastCredit = null
@@ -749,7 +751,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val res = api.claimGame(
                 us.ci.kasb.app.data.GameClaimRequest(
                     game = "memory",
-                    roundId = round,
+                    // A shared board is claimed by its id alone; the old path takes the round.
+                    roundId = if (board.isBlank()) round else "",
                     boardId = board,
                     result = "won",
                     moves = moves,

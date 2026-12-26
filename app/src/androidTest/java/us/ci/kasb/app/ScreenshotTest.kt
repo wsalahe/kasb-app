@@ -24,8 +24,9 @@ import us.ci.kasb.app.ui.screens.deviceName
 import us.ci.kasb.app.ui.screens.difficultyLabel
 import us.ci.kasb.app.ui.screens.feePercentText
 import us.ci.kasb.app.ui.screens.heldText
+import us.ci.kasb.app.ui.screens.localBoard
 import us.ci.kasb.app.ui.screens.minimumLine
-import us.ci.kasb.app.ui.screens.memoryBoard
+import us.ci.kasb.app.ui.screens.validDeck
 import us.ci.kasb.app.ui.screens.GameScreen
 import us.ci.kasb.app.ui.screens.GamePreview
 import us.ci.kasb.app.ui.screens.offerName
@@ -873,10 +874,16 @@ class ScreenshotTest {
         assertEquals("100% of the $20.00 minimum", minimumLine(100, 0, 2000, StrEn))
         assertEquals("$4.00 to the $20.00 minimum", minimumLine(80, 400, 2000, StrEn))
         // A memory board is twelve cards, six of them pairs, whatever the shuffle.
-        val board = memoryBoard(kotlin.random.Random(7))
+        val board = localBoard(StrEn.game.cardMarks, kotlin.random.Random(7))
         assertEquals(12, board.size)
         assertEquals(6, board.groupingBy { it }.eachCount().size)
         assertEquals(listOf(2, 2, 2, 2, 2, 2), board.groupingBy { it }.eachCount().values.sorted())
+        // The site's deck is played exactly as it arrives, and a malformed one is refused rather than
+        // reshuffled, so the phone can never deal a board the site did not.
+        val dealt = listOf("A", "C", "B", "F", "F", "E", "E", "D", "A", "D", "C", "B")
+        assertEquals(dealt, validDeck(dealt))
+        assertEquals(null, validDeck(dealt.drop(1)))
+        assertEquals(null, validDeck(List(12) { "A" }))
     }
 
     @Test

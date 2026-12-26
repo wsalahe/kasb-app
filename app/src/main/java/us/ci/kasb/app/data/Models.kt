@@ -339,15 +339,26 @@ data class NoticeDto(
 
 // GET /api/v1/games/today. The server issues the round, so a claim can be refused when it is
 // replayed, and it states the day's allowance so the app can show it rather than guess.
+// The board the site dealt. The phone draws this deck as it arrives, so the board in the app is the
+// board in the browser and the day's allowance is spent once, on whichever surface it was opened.
+// Null at the cap: the site deals nothing more today and says so by leaving this out.
+@Serializable
+data class GameBoardDto(
+    val id: String = "",
+    val deck: List<String> = emptyList(),
+    val pairs: Int = 0,
+    @SerialName("points_per_board") val pointsPerBoard: Long = 0,
+    @SerialName("used_today") val usedToday: Int = 0,
+    val cap: Int = 0,
+    @SerialName("dealt_at") val dealtAt: Long = 0,
+    @SerialName("min_seconds") val minSeconds: Int = 0,
+)
+
 @Serializable
 data class GameTodayDto(
     val game: String = "memory",
     @SerialName("round_id") val roundId: String = "",
-    // The board the site dealt, when the site is the one dealing. The phone and the browser then play
-    // the same board and share the day's allowance, instead of each counting three of their own.
-    @SerialName("board_id") val boardId: String = "",
-    val deck: List<String> = emptyList(),
-    @SerialName("boards_used") val boardsUsed: Int = -1,
+    val board: GameBoardDto? = null,
     @SerialName("played_today") val playedToday: Int = 0,
     val cap: Int = 0,
     @SerialName("points_today") val pointsToday: Long = 0,
