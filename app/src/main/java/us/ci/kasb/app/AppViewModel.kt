@@ -103,6 +103,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The round the server issued and the day's allowance. Both are the server's: the app plays the
     // board and reports the result, and never decides what it is worth.
     var gameRoundId by mutableStateOf(""); private set
+    // The board the site dealt and its deck. Empty when the site deals no boards, and the app then
+    // plays its own as it always did.
+    var gameBoardId by mutableStateOf(""); private set
+    var gameDeck by mutableStateOf<List<String>>(emptyList()); private set
     var gamePlayedToday by mutableStateOf(0); private set
     var gameCap by mutableStateOf(0); private set
     var gamePointsToday by mutableStateOf(0L); private set
@@ -718,7 +722,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when (val res = api.gameToday()) {
                 is Api.Res.Ok -> {
                     gameRoundId = res.value.roundId
-                    gamePlayedToday = res.value.playedToday
+                    gameBoardId = res.value.boardId
+                    gameDeck = res.value.deck
+                    // boards_used is the shared count; played_today is what the old payload carried.
+                    gamePlayedToday = if (res.value.boardsUsed >= 0) res.value.boardsUsed else res.value.playedToday
                     gameCap = res.value.cap
                     gamePointsToday = res.value.pointsToday
                     gameLastCredit = null
@@ -734,13 +741,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // and what it pays; the app shows exactly what came back.
     fun claimGame(moves: Int, seconds: Int) {
         val round = gameRoundId
-        if (round.isBlank() || gameLoading) return
+        val board = gameBoardId
+        // A shared board is claimed by its own id; a site that deals no boards still takes the round.
+        if ((board.isBlank() && round.isBlank()) || gameLoading) return
         gameLoading = true
         viewModelScope.launch {
             val res = api.claimGame(
                 us.ci.kasb.app.data.GameClaimRequest(
                     game = "memory",
                     roundId = round,
+                    boardId = board,
                     result = "won",
                     moves = moves,
                     seconds = seconds,

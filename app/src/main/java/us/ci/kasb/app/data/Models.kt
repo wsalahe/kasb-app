@@ -343,6 +343,11 @@ data class NoticeDto(
 data class GameTodayDto(
     val game: String = "memory",
     @SerialName("round_id") val roundId: String = "",
+    // The board the site dealt, when the site is the one dealing. The phone and the browser then play
+    // the same board and share the day's allowance, instead of each counting three of their own.
+    @SerialName("board_id") val boardId: String = "",
+    val deck: List<String> = emptyList(),
+    @SerialName("boards_used") val boardsUsed: Int = -1,
     @SerialName("played_today") val playedToday: Int = 0,
     val cap: Int = 0,
     @SerialName("points_today") val pointsToday: Long = 0,
@@ -355,6 +360,7 @@ data class GameTodayDto(
 data class GameClaimRequest(
     val game: String = "memory",
     @SerialName("round_id") val roundId: String = "",
+    @SerialName("board_id") val boardId: String = "",
     val result: String = "won",
     val moves: Int = 0,
     val seconds: Int = 0,

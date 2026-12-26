@@ -47,6 +47,22 @@ internal fun memoryBoard(random: kotlin.random.Random = kotlin.random.Random): L
     return cards.shuffled(random)
 }
 
+// The board the site dealt, as the app's own card ids. The letters are the site's, but only the
+// pairing matters here: the screen draws its own marks, so an Arabic board stays Arabic. Null when the
+// deck is not twelve cards of six pairs, and the app then deals its own as before.
+internal fun boardFromDeck(deck: List<String>): List<Int>? {
+    if (deck.size != PAIRS * 2) return null
+    val order = LinkedHashMap<String, Int>()
+    for (label in deck) {
+        if (!order.containsKey(label)) {
+            if (order.size == PAIRS) return null
+            order[label] = order.size
+        }
+    }
+    if (order.size != PAIRS) return null
+    return deck.map { order.getValue(it) }
+}
+
 // Test-only: a board in a given state, so a capture can show what a cleared or a failed board looks
 // like without twelve taps through the harness. Nothing in the app passes one.
 data class GamePreview(
@@ -65,7 +81,9 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
     val moveLimit = game?.moveLimit ?: 0
     val secondsLimit = game?.secondsLimit ?: 0
 
-    var board by remember { mutableStateOf(memoryBoard()) }
+    // The site's board when it sends one, so the phone plays the board the site dealt and the day's
+    // allowance is the same on both.
+    var board by remember { mutableStateOf(boardFromDeck(vm.gameDeck) ?: memoryBoard()) }
     var first by remember { mutableStateOf<Int?>(null) }
     var second by remember { mutableStateOf<Int?>(null) }
     var matched by remember {
@@ -83,6 +101,21 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
                 else -> GameOutcome.Playing
             },
         )
+    }
+
+    // A board that arrives from the site replaces whatever is on the screen, and starts it clean:
+    // that is a new deal, either the first one or the next after a claim.
+    LaunchedEffect(vm.gameBoardId, vm.gameDeck) {
+        val dealt = boardFromDeck(vm.gameDeck) ?: return@LaunchedEffect
+        if (vm.gameBoardId.isBlank()) return@LaunchedEffect
+        board = dealt
+        first = null
+        second = null
+        matched = emptySet()
+        moves = 0
+        secondsLeft = secondsLimit
+        started = false
+        outcome = GameOutcome.Playing
     }
 
     val won = matched.size == PAIRS
@@ -207,7 +240,9 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
         }
         Spacer(Modifier.height(12.dp))
         GhostButton(s.game.newBoard, {
-            board = memoryBoard()
+            // A site that deals boards answers with the board it already has open rather than a new
+            // one, and that answer rebuilds the screen through the effect above.
+            if (vm.gameDeck.isEmpty()) board = memoryBoard()
             first = null
             second = null
             matched = emptySet()
