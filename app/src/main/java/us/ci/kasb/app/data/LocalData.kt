@@ -31,6 +31,13 @@ object LocalData {
             // holds pictures of this one's screens.
             deleteTree(File(context.cacheDir, "updates"))
             deleteTree(File(context.cacheDir, "image_cache"))
+            // The WebView's own directory keeps what the calls above do not reach: service worker
+            // scripts and their cached pages, which are rendered with the account's own numbers
+            // when the page was served. The directory itself stays, so the next page has somewhere
+            // to go.
+            val webViewDir = File(context.filesDir.parentFile, "app_webview")
+            listOf("Service Worker", "CacheStorage", "databases", "Local Storage", "IndexedDB")
+                .forEach { deleteTree(File(webViewDir, it)) }
         }
     }
 
