@@ -71,6 +71,7 @@ import us.ci.kasb.app.data.PartnerDto
 import us.ci.kasb.app.data.WithdrawalDto
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
+import us.ci.kasb.app.ui.AppUserAgent
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.KasbField
 import us.ci.kasb.app.ui.KasbMark
@@ -1239,6 +1240,9 @@ fun WallScreen(vm: AppViewModel, slug: String, title: String) {
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
                         WebView(context).apply {
+                            // The wall is reached through the site's own /go redirect, so this
+                            // request is where an app visit is attributed.
+                            AppUserAgent.applyTo(this)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             // The wall is a third-party page. It gets no file access, no content

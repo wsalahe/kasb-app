@@ -55,6 +55,7 @@ import org.junit.Rule
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import us.ci.kasb.app.ui.AppUserAgent
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.KasbTheme
 import us.ci.kasb.app.ui.LocalArabic
@@ -1157,6 +1158,18 @@ class ScreenshotTest {
         rule.onNodeWithText("Update required").assertIsDisplayed()
         rule.onNodeWithText("Underlying account screen").assertDoesNotExist()
         capture("24_required_update")
+    }
+
+    @Test
+    fun theUserAgentKeepsChromeAndCarriesTheAppToken() {
+        val chrome = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/120.0.0.0 Mobile Safari/537.36"
+        val ua = AppUserAgent.withSuffix(chrome, "1.2.63")
+        assertEquals(chrome + " KasbApp/1.2.63", ua)
+        assertTrue(ua.startsWith("Mozilla/5.0 (Linux; Android 14; Pixel 7)"))
+        assertTrue(ua.contains("Chrome/120.0.0.0 Mobile Safari/537.36"))
+        // A base that already ends with a separator does not grow a second one.
+        assertEquals("Chrome/120 KasbApp/1.2.63", AppUserAgent.withSuffix("Chrome/120; ", "1.2.63"))
     }
     @Test
     fun deleteAccountDisclosures() {

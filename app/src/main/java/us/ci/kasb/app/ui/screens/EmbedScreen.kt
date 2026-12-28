@@ -47,6 +47,7 @@ import us.ci.kasb.app.EmbedPage
 import us.ci.kasb.app.ads.exitWithAd
 import us.ci.kasb.app.ui.ErrorNote
 import us.ci.kasb.app.ui.GhostButton
+import us.ci.kasb.app.ui.AppUserAgent
 import us.ci.kasb.app.ui.Kasb
 import us.ci.kasb.app.ui.LocalStr
 
@@ -144,8 +145,10 @@ fun EmbedScreen(vm: AppViewModel, page: EmbedPage) {
                                     settings.loadWithOverviewMode = true
                                     settings.useWideViewPort = true
                                     settings.setSupportZoom(false)
-                                    // The user agent is left alone on purpose: the pages read it to
-                                    // decide what a phone is shown.
+                                    // The pages read the user agent to decide what a phone is
+                                    // shown, so the browser's own string stays in front and only a
+                                    // KasbApp/ suffix is added for the site's attribution.
+                                    AppUserAgent.applyTo(this)
                                     CookieManager.getInstance().setAcceptCookie(true)
                                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                                     webChromeClient = WebChromeClient()

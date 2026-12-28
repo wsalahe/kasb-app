@@ -455,6 +455,8 @@ fun AdBanner(slot: BannerSlot, onFill: ((Boolean) -> Unit)? = null) {
                 }
                 view.apply {
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    // The site reads the user agent to tell an app visit from a browser visit.
+                    AppUserAgent.applyTo(this)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = false
