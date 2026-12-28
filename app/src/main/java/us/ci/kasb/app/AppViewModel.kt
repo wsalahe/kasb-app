@@ -18,6 +18,7 @@ import us.ci.kasb.app.data.ConfigResponse
 import us.ci.kasb.app.data.EmailRequest
 import us.ci.kasb.app.data.DeleteAccountResult
 import us.ci.kasb.app.data.LedgerEntry
+import us.ci.kasb.app.data.LocalData
 import us.ci.kasb.app.data.LoginRequest
 import us.ci.kasb.app.data.NetworkDto
 import us.ci.kasb.app.data.ForgotRequest
@@ -35,6 +36,7 @@ import us.ci.kasb.app.data.VerifyRequest
 import us.ci.kasb.app.data.WithdrawRequest
 import us.ci.kasb.app.data.WithdrawalDto
 import us.ci.kasb.app.ui.Lang
+import us.ci.kasb.app.ui.screens.EmbedCache
 import kotlin.math.roundToLong
 
 // The three orders the site sorts the offers list in. The values are the site's parameter values.
@@ -943,9 +945,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return response
     }
 
-    private fun clearAccountAfterDeletion() {
+    // Everything this account left on the phone, in one place: the session token and its Keystore
+    // key, the WebViews the app keeps warm and all they stored, the image and update caches, and the
+    // prefs file apart from the language and whether onboarding was seen.
+    private suspend fun clearLocalAccountData() {
         prefs.token = null
-        prefs.pendingInvite = ""
+        EmbedCache.clear()
+        LocalData.clear(getApplication<Application>())
+        prefs.wipe()
+    }
+
+    private suspend fun clearAccountAfterDeletion() {
+        clearLocalAccountData()
         pendingInvite = ""
         signedIn = false
         user = null
@@ -964,7 +975,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun logout() {
         viewModelScope.launch {
             api.logout()
-            prefs.token = null
+            clearLocalAccountData()
             signedIn = false
             user = null
             balanceCents = 0

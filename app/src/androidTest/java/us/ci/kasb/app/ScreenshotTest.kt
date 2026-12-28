@@ -37,6 +37,7 @@ import us.ci.kasb.app.ui.screens.surveyName
 import us.ci.kasb.app.ui.screens.SurveysScreen
 import us.ci.kasb.app.ui.screens.kindLabel
 import us.ci.kasb.app.data.ConfigResponse
+import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.ui.screens.SurveyWallScreen
 import us.ci.kasb.app.data.AppSurveysWall
 import us.ci.kasb.app.data.RemoteConfig
@@ -1170,6 +1171,29 @@ class ScreenshotTest {
         assertTrue(ua.contains("Chrome/120.0.0.0 Mobile Safari/537.36"))
         // A base that already ends with a separator does not grow a second one.
         assertEquals("Chrome/120 KasbApp/1.2.63", AppUserAgent.withSuffix("Chrome/120; ", "1.2.63"))
+    }
+
+    @Test
+    fun signingOutLeavesOnlyTheLanguageAndOnboardingBehind() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = Prefs(context)
+        prefs.lang = "ar"
+        prefs.onboarded = true
+        prefs.pendingInvite = "INVITE1"
+        prefs.token = "session-token"
+        val firstDeviceToken = prefs.deviceToken
+        assertEquals("session-token", prefs.token)
+        prefs.wipe()
+        assertNull(prefs.token)
+        assertEquals("ar", prefs.lang)
+        assertTrue(prefs.onboarded)
+        assertEquals("", prefs.pendingInvite)
+        // The device token is account state too, so the next sign-in makes a fresh one.
+        assertTrue(prefs.deviceToken != firstDeviceToken)
+        // Leave the device the way the capture run expects to find it.
+        prefs.wipe()
+        prefs.lang = "en"
+        prefs.onboarded = false
     }
     @Test
     fun deleteAccountDisclosures() {

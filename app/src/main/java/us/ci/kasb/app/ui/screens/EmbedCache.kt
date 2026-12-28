@@ -11,6 +11,12 @@ internal object EmbedCache {
 
     fun get(page: EmbedPage, create: () -> WebView): WebView = views.getOrPut(page) { create() }
 
+    // Every page at once, for a sign-out or a deleted account: a kept WebView holds the site's
+    // cookies and its signed-in state in memory as well as on disk.
+    fun clear() {
+        views.keys.toList().forEach { drop(it) }
+    }
+
     fun drop(page: EmbedPage) {
         views.remove(page)?.let { view ->
             runCatching {

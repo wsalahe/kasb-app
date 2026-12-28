@@ -33,6 +33,8 @@ class Prefs(context: Context) {
             val editor = sp.edit()
             if (value == null) {
                 editor.remove("token_sealed")
+                // The key that sealed the session has nothing left to open, so it goes with it.
+                forgetSessionKey()
             } else {
                 try {
                     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -47,6 +49,24 @@ class Prefs(context: Context) {
             // instant after sign-in, so it is committed rather than applied asynchronously.
             editor.commit()
         }
+
+    // Signing out or deleting an account leaves nothing of the account behind. The language and
+    // whether onboarding was seen belong to the phone, not to the account, so they stay; everything
+    // else goes, including the device token and the Keystore key that sealed the session.
+    fun wipe() {
+        val keptLang = sp.getString("lang", "en") ?: "en"
+        val keptOnboarded = sp.getBoolean("onboarded", false)
+        sp.edit().clear().commit()
+        sp.edit().putString("lang", keptLang).putBoolean("onboarded", keptOnboarded).commit()
+        forgetSessionKey()
+    }
+
+    private fun forgetSessionKey() {
+        runCatching {
+            val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            if (store.containsAlias(KEY_ALIAS)) store.deleteEntry(KEY_ALIAS)
+        }
+    }
 
     private fun keyStoreKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
