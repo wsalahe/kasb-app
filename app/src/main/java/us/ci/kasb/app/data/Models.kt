@@ -68,6 +68,20 @@ data class MeResponse(
     @SerialName("held_count") val heldCount: Int = 0,
     @SerialName("held_until") val heldUntil: Long = 0,
     val referrals: ReferralsDto = ReferralsDto(),
+    // The site's earning gate. An account with no date of birth or country can sign in, browse and
+    // read its balance, and earns nothing until it answers. The app shows this as a state with the
+    // site's own sentence, never as an error and never with a sentence of its own.
+    @SerialName("profile_required") val profileRequired: Boolean = false,
+    val note: String = "",
+    @SerialName("note_ar") val noteAr: String = "",
+)
+
+@Serializable
+// The details step: the two fields the gate asks for, and nothing else. The site takes a partial
+// update, so a screen that only knows these two never has to send a username with them.
+data class ProfilePatch(
+    val dob: String,
+    val country: String,
 )
 
 @Serializable

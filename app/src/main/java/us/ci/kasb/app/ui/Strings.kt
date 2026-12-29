@@ -275,6 +275,13 @@ data class Str(
     val errPhoneIntl: String = "Enter the number in international form, starting with + and the country code.",
     val errUsername: String = "That username is not allowed or already taken.",
     val errDob: String = "Enter your date of birth correctly. You must be 18 or older.",
+    // The site's own sentence for a country it does not support, printed as sent.
+    val errCountry: String = "That country is not supported yet",
+    // The details step the earning gate asks for. Title and sentence are the site's /dob page,
+    // word for word, so the app and the site cannot drift on what a person is being asked.
+    val confirmAgeTitle: String = "Confirm your age",
+    val confirmAgeSub: String = "Kasb accounts are for adults 18 and over. Add your date of birth once and you can carry on.",
+    val addDetails: String = "Add details",
     val errDevice: String = "An account already exists on this phone.",
     val errAmount: String = "Enter an amount at or above the minimum.",
     val errBalance: String = "That is more than your balance.",
@@ -305,6 +312,10 @@ val StrAr = Str(
     password = "كلمة السر",
     username = "اسم المستخدم",
     dateOfBirth = "تاريخ الميلاد",
+    errCountry = "الدولة غير مدعومة",
+    confirmAgeTitle = "أكّد عمرك",
+    confirmAgeSub = "Kasb للحسابات اللي فوق 18 سنة. اكتب تاريخ ميلادك مرة واحدة ونكمل.",
+    addDetails = "ضيف البيانات",
     dateOfBirthHint = "اختار تاريخ الميلاد",
     country = "الدولة",
     phone = "رقم الموبايل",
@@ -568,7 +579,8 @@ fun Str.errorFor(code: String?): String = when (code) {
     "username_taken" -> errUsernameTaken
     "phone_taken", "device_used" -> errAccountExists
     "username_invalid", "username_reserved" -> errUsername
-    "dob_invalid" -> errDob
+    "dob_invalid", "dob_underage" -> errDob
+    "country_invalid" -> errCountry
     "device_required" -> errDevice
     "amount_below_minimum", "amount_over_balance" -> if (code == "amount_over_balance") errBalance else errAmount
     "verify_required" -> errVerifyRequired

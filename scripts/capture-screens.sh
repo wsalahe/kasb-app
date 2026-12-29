@@ -171,4 +171,17 @@ adb shell input swipe 540 1500 540 1100 300 >/dev/null 2>&1 || true
 sleep 2
 adb exec-out screencap -p > captures/05_offers_card.png
 
+# The earning gate: the sentence on the offers list, and the details step it opens.
+adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" sh -c "echo offersgated > files/preview" >/dev/null 2>&1 || true
+adb shell am start -W -n "$PKG/.MainActivity" --es preview offersgated >/dev/null
+sleep 5
+adb exec-out screencap -p > captures/06_offers_gated.png
+
+adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" sh -c "echo details > files/preview" >/dev/null 2>&1 || true
+adb shell am start -W -n "$PKG/.MainActivity" --es preview details >/dev/null
+sleep 5
+adb exec-out screencap -p > captures/07_details.png
+
 ls -la captures

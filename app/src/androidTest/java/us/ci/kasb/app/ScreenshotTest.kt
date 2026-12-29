@@ -36,6 +36,8 @@ import us.ci.kasb.app.ui.screens.sortLabel
 import us.ci.kasb.app.ui.screens.surveyName
 import us.ci.kasb.app.ui.screens.SurveysScreen
 import us.ci.kasb.app.ui.screens.kindLabel
+import us.ci.kasb.app.data.Api
+import us.ci.kasb.app.ui.screens.detailsErrorText
 import us.ci.kasb.app.data.ConfigResponse
 import us.ci.kasb.app.data.Prefs
 import us.ci.kasb.app.ui.screens.SurveyWallScreen
@@ -1194,6 +1196,32 @@ class ScreenshotTest {
         prefs.wipe()
         prefs.lang = "en"
         prefs.onboarded = false
+    }
+
+    @Test
+    fun theGateIsReadFromBothRefusalsTheSiteSends() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val api = Api("https://kasb.us.ci", Prefs(context))
+        // A click refusal and a claim refusal say the same thing in two shapes; both are the gate.
+        val click = "{\"ok\":false,\"note\":\"Add your date of birth and country to start earning.\"," +
+            "\"note_ar\":\"ضيف تاريخ ميلادك وبلدك.\",\"profile_required\":true}"
+        val claim = "{\"credited\":0,\"reason\":\"profile_required\",\"profile_required\":true," +
+            "\"message\":\"Add your date of birth and country to start earning.\"," +
+            "\"message_ar\":\"ضيف تاريخ ميلادك وبلدك.\"}"
+        val expected = "Add your date of birth and country to start earning." to "ضيف تاريخ ميلادك وبلدك."
+        assertEquals(expected, api.gateFrom(click))
+        assertEquals(expected, api.gateFrom(claim))
+        // A refusal that is not the gate stays an error, and a body that is not JSON does not throw.
+        assertNull(api.gateFrom("{\"error\":\"locked\"}"))
+        assertNull(api.gateFrom(""))
+    }
+
+    @Test
+    fun theDetailsStepPrintsTheSitesOwnReason() {
+        assertEquals(StrEn.errDob, detailsErrorText(StrEn, "dob_underage"))
+        assertEquals(StrEn.errDob, detailsErrorText(StrEn, "dob_invalid"))
+        assertEquals(StrAr.errCountry, detailsErrorText(StrAr, "country_invalid"))
+        assertEquals(StrEn.errGeneric, detailsErrorText(StrEn, "a_code_from_the_future"))
     }
     @Test
     fun deleteAccountDisclosures() {

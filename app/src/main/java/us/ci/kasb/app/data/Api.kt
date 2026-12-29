@@ -4,6 +4,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -63,8 +67,23 @@ class Api(private val base: String, private val prefs: Prefs) {
             }
         }
 
+    // A refusal that says the account still needs its date of birth and country. It arrives in two
+    // shapes, one from a click and one from a claim, and both mean the same state to the app.
+    fun gateFrom(body: String): Pair<String, String>? = runCatching {
+        val root = json.parseToJsonElement(body).jsonObject
+        if (root["profile_required"]?.jsonPrimitive?.booleanOrNull != true) return null
+        val note = root["note"]?.jsonPrimitive?.contentOrNull
+            ?: root["message"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val noteAr = root["note_ar"]?.jsonPrimitive?.contentOrNull
+            ?: root["message_ar"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        note to noteAr
+    }.getOrNull()
+
     private fun errorCode(status: Int, body: String): String {
         if (status == 0) return "network"
+        // The gate is a state the screens draw, so it gets its own code rather than a status number
+        // the app would show as a raw failure.
+        if (status == 403 && gateFrom(body) != null) return "profile_required"
         return try {
             val parsed = json.decodeFromString(ErrorBody.serializer(), body)
             parsed.error.ifBlank { "http_$status" }
@@ -234,6 +253,13 @@ class Api(private val base: String, private val prefs: Prefs) {
     suspend fun webSession(): Res<WebSessionDto> = call("POST", "/web-session", "{}", true) {
         json.decodeFromString(WebSessionDto.serializer(), it)
     }
+
+    // The details step. The site takes a partial update and answers with the fresh profile, so the
+    // app reads the gate's new state from the response instead of guessing that it cleared.
+    suspend fun patchProfile(dob: String, country: String): Res<MeResponse> = call(
+        "PATCH", "/me",
+        json.encodeToString(ProfilePatch.serializer(), ProfilePatch(dob, country)), true
+    ) { json.decodeFromString(MeResponse.serializer(), it) }
 
     // A survey marked click=true hands back its wall address per tap, for this user, and it is
     // short lived. Nothing about the address is rebuilt in the app.

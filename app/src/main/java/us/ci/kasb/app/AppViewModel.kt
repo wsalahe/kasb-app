@@ -78,6 +78,8 @@ sealed class Screen {
     data object DeleteAccount : Screen()
     data object Ledger : Screen()
     data object Forgot : Screen()
+    // The details step the earning gate asks for: date of birth and country, posted to the site.
+    data object Details : Screen()
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -89,6 +91,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
     var notice by mutableStateOf<String?>(null); private set
+    // The site's earning gate: an account with no date of birth or country can browse and read its
+    // balance, and earns nothing until it answers. The screens draw it as a state, with the site's
+    // own sentence, and offer the details step. It is never shown as an error.
+    var profileRequired by mutableStateOf(false); private set
+    var gateNote by mutableStateOf(""); private set
+    var gateNoteAr by mutableStateOf(""); private set
+    // The code the site refused a details save with, so the screen can print the site's sentence
+    // for it rather than a code.
+    var detailsError by mutableStateOf<String?>(null); private set
+    private var detailsFrom: Screen? = null
     var user by mutableStateOf<UserDto?>(null); private set
     var balanceCents by mutableStateOf(0L); private set
     var points by mutableStateOf(0L); private set
@@ -395,7 +407,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 is Api.Res.Ok -> partnersPage = res.value
                 is Api.Res.Err -> when {
                     endsSession(res.code) -> endSession(res.code)
-                    else -> error = res.code
+                    else -> fail(res.code, res.body)
                 }
             }
             partnersLoading = false
@@ -566,7 +578,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     surveyHasMore = res.value.hasMore
                     surveyLockNote = res.value.lockNote
                 }
-                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else error = res.code
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else fail(res.code, res.body)
             }
             surveysLoading = false
         }
@@ -588,7 +600,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     surveyPage = next
                     surveyHasMore = res.value.hasMore
                 }
-                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else error = res.code
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else fail(res.code, res.body)
             }
             surveysLoading = false
         }
@@ -683,7 +695,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         closeSurveyWall()
                     }
                 }
-                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else error = res.code
+                is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code) else fail(res.code, res.body)
             }
             wallRefreshing = false
         }
@@ -776,6 +788,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     loadGameToday()
                 }
                 is Api.Res.Err -> if (endsSession(res.code)) endSession(res.code)
+                    // A refused claim can be the gate rather than a lost board: the site sends the
+                    // same sentence it sends everywhere, so the board screen shows it the same way.
+                    else noteGate(res.code, res.body)
             }
             gameLoading = false
         }
@@ -861,7 +876,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     pendingInvite = ""
                     screen = Screen.Verify(request.email.lowercase())
                 }
-                is Api.Res.Err -> error = result.code
+                is Api.Res.Err -> fail(result.code, result.body)
             }
             busy = false
         }
@@ -883,7 +898,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     bindPendingReferral()
                     loadAll()
                 }
-                is Api.Res.Err -> error = result.code
+                is Api.Res.Err -> fail(result.code, result.body)
             }
             busy = false
         }
@@ -896,7 +911,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             error = null
             when (val result = api.resend(EmailRequest(email, lang.code))) {
                 is Api.Res.Ok -> notice = "resend_done"
-                is Api.Res.Err -> error = result.code
+                is Api.Res.Err -> fail(result.code, result.body)
             }
             busy = false
         }
@@ -915,7 +930,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     screen = Screen.Dashboard
                     loadAll()
                 }
-                is Api.Res.Err -> error = result.code
+                is Api.Res.Err -> fail(result.code, result.body)
             }
             busy = false
         }
@@ -932,7 +947,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (screen != Screen.Forgot) return@launch
             when (result) {
                 is Api.Res.Ok -> notice = "reset_requested"
-                is Api.Res.Err -> error = result.code
+                is Api.Res.Err -> fail(result.code, result.body)
             }
         }
     }
@@ -1002,8 +1017,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return override ?: config.bannerFor("dashboard", "end_of_content")
     }
 
+    // The site's own walls (CPAGrip, Mylead) are pages that need a session the app does not hold, so
+    // they are opened with a one-time code inside the app's WebView. A /go/ link, or anything on
+    // another host, still goes to the phone's own browser: those need its cookies and its redirects.
+    private fun siteWall(url: String): Boolean {
+        val parsed = Uri.parse(url)
+        if (parsed.host != "kasb.us.ci") return false
+        val path = parsed.path.orEmpty().trimEnd('/')
+        return path == "/offers/wall" || (path.startsWith("/offers/") && path.endsWith("/wall"))
+    }
+
+    private fun openSiteWall(url: String, title: String) {
+        wallUrl = ""
+        screen = Screen.Wall("site", title)
+        viewModelScope.launch {
+            when (val res = api.webSession()) {
+                is Api.Res.Ok -> {
+                    val sep = if (url.contains("?")) "&" else "?"
+                    wallUrl = url + sep + "wsc=" + res.value.code
+                }
+                is Api.Res.Err -> {
+                    fail(res.code, res.body)
+                    screen = Screen.Offers
+                }
+            }
+        }
+    }
+
     fun openWall(slug: String, title: String, external: Boolean = false, knownUrl: String = "") {
         error = null
+        if (external && knownUrl.startsWith("https://") && siteWall(knownUrl)) {
+            openSiteWall(knownUrl, title)
+            return
+        }
         if (external) {
             // The network needs the phone's own browser: it has to follow redirects and set cookies
             // that an in-app frame cannot carry. If the offers list already handed us the URL, use
@@ -1018,11 +1064,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         val url = result.value.wallUrl
                         if (!url.startsWith("https://")) {
                             error = "offer_unavailable"
+                        } else if (siteWall(url)) {
+                            openSiteWall(url, title)
                         } else if (!openExternally(url)) {
                             error = "no_browser"
                         }
                     }
-                    is Api.Res.Err -> error = result.code
+                    is Api.Res.Err -> fail(result.code, result.body)
                 }
             }
             return
@@ -1032,7 +1080,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             when (val result = api.wall(slug)) {
                 is Api.Res.Ok -> wallUrl = result.value.wallUrl
-                is Api.Res.Err -> error = result.code
+                is Api.Res.Err -> fail(result.code, result.body)
             }
         }
     }
@@ -1044,6 +1092,63 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         true
     } catch (e: Exception) {
         false
+    }
+
+    // The gate's sentence in the language the app is in. The site sends both, and the app prints one
+    // of them rather than writing its own.
+    fun gateLine(): String? {
+        if (!profileRequired) return null
+        val line = if (lang.arabic) gateNoteAr.ifBlank { gateNote } else gateNote.ifBlank { gateNoteAr }
+        return line.ifBlank { null }
+    }
+
+    private fun applyGate(required: Boolean, note: String, noteAr: String) {
+        profileRequired = required
+        gateNote = note
+        gateNoteAr = noteAr
+    }
+
+    // A refusal that is the gate is not an error: it sets the state the screens already know how to
+    // draw. Returns true when it was the gate, so the caller can stop before writing an error.
+    private fun noteGate(code: String, body: String): Boolean {
+        if (code != "profile_required") return false
+        val gate = api.gateFrom(body)
+        if (gate != null) applyGate(true, gate.first, gate.second) else profileRequired = true
+        return true
+    }
+
+    // The one way an error reaches a screen: the gate becomes state, anything else becomes an error.
+    private fun fail(code: String, body: String = "") {
+        if (!noteGate(code, body)) error = code
+    }
+
+    fun openDetails() {
+        detailsError = null
+        error = null
+        detailsFrom = screen
+        go(Screen.Details)
+    }
+
+    // The details step posts the two fields the gate asks for and reads the answer, so the app never
+    // assumes the gate cleared: the site says whether it did.
+    fun saveDetails(dob: String, country: String) {
+        if (busy) return
+        detailsError = null
+        busy = true
+        viewModelScope.launch {
+            when (val res = api.patchProfile(dob.trim(), country.trim().uppercase())) {
+                is Api.Res.Ok -> {
+                    applyMe(res.value.user, res.value.balanceCents, res.value.points, res.value.heldPoints, res.value.heldUntil)
+                    applyGate(res.value.profileRequired, res.value.note, res.value.noteAr)
+                    val back = detailsFrom ?: Screen.Offers
+                    detailsFrom = null
+                    screen = back
+                    sync(force = true)
+                }
+                is Api.Res.Err -> detailsError = res.code
+            }
+            busy = false
+        }
     }
 
     fun requestWithdraw(amountDollars: String, method: String, details: Map<String, String>) {
@@ -1067,7 +1172,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     (api.withdrawals() as? Api.Res.Ok)?.let { withdrawals = it.value.withdrawals }
                     (api.ledger() as? Api.Res.Ok)?.let { ledger = it.value.entries }
                 }
-                is Api.Res.Err -> error = result.code
+                is Api.Res.Err -> fail(result.code, result.body)
             }
             busy = false
         }
@@ -1092,7 +1197,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     notice = "password_changed"
                     screen = Screen.Login
                 }
-                is Api.Res.Err -> error = result.code
+                is Api.Res.Err -> fail(result.code, result.body)
             }
             busy = false
         }
@@ -1107,7 +1212,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     user = me.value.user
                     onDone()
                 }
-                is Api.Res.Err -> error = me.code
+                is Api.Res.Err -> fail(me.code, me.body)
             }
             busy = false
         }
@@ -1122,6 +1227,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (me is Api.Res.Ok) {
             hasPassword = me.value.hasPassword
+            applyGate(me.value.profileRequired, me.value.note, me.value.noteAr)
             applyMe(me.value.user, me.value.balanceCents, me.value.points, me.value.heldPoints, me.value.heldUntil)
             // No gift on a launch: the card belongs to the signup flow alone. A pending_gift the
             // site still reports is not shown again here, not after a login and not after a
@@ -1449,6 +1555,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Debug builds only: shows an embed page on its public URL, with no session and no mint, so a
     // capture can show the site's own page without a real account.
+    // A capture run can open the gate without an account. The sentence is the site's own, copied
+    // from the response the app reads in production, so a picture cannot claim something the gate
+    // does not say.
+    private fun previewGate() {
+        if (!BuildConfig.DEBUG) return
+        profileRequired = true
+        gateNote = "Add your date of birth and country to start earning. Offers, surveys and the board stay locked until then."
+        gateNoteAr = "ضيف تاريخ ميلادك وبلدك عشان تبدأ تكسب. العروض والاستبيانات واللعبة مقفولة لحد ساعتها."
+    }
+
+    fun previewDetails() {
+        applyPreviewState(Screen.Details)
+        previewGate()
+    }
+
+    fun previewGatedOffers() {
+        applyPreviewState(Screen.Offers)
+        previewGate()
+    }
+
     fun previewEmbed(page: EmbedPage, arabic: Boolean = false) {
         if (!BuildConfig.DEBUG) return
         embedPage = page

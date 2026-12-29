@@ -2,6 +2,7 @@ package us.ci.kasb.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -113,6 +114,21 @@ private fun Messages(vm: AppViewModel) {
             },
         )
         Spacer(Modifier.height(10.dp))
+    }
+}
+
+// The site's earning gate, drawn the same way on every screen that earns: one sentence in the
+// reader's language, and one button that opens the details step. The sentence is the site's; the app
+// never explains the gate in its own words.
+@Composable
+fun GateNotice(vm: AppViewModel) {
+    val s = LocalStr.current
+    val line = vm.gateLine() ?: return
+    Column(Modifier.fillMaxWidth()) {
+        NoticeNote(line.ifBlank { s.confirmAgeSub })
+        Spacer(Modifier.height(10.dp))
+        PrimaryButton(s.addDetails, { vm.openDetails() })
+        Spacer(Modifier.height(14.dp))
     }
 }
 
@@ -801,6 +817,7 @@ fun OffersScreen(vm: AppViewModel) {
         )
         Spacer(Modifier.height(14.dp))
         Messages(vm)
+        GateNotice(vm)
         val now = System.currentTimeMillis() / 1000
         vm.config.activeNotice("offers", arabic, now)?.let { notice ->
             NoticePanel(notice.text.text(arabic), notice.level)
@@ -990,6 +1007,7 @@ fun SurveysScreen(vm: AppViewModel) {
         Text(s.surveysSub, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
         Spacer(Modifier.height(14.dp))
         Messages(vm)
+        GateNotice(vm)
         val lockNote = vm.surveyLockNote
         if (lockNote != null) {
             // The site's own sentence, in the app's language, in place of the rows it locks.
@@ -1243,6 +1261,10 @@ fun WallScreen(vm: AppViewModel, slug: String, title: String) {
                             // The wall is reached through the site's own /go redirect, so this
                             // request is where an app visit is attributed.
                             AppUserAgent.applyTo(this)
+                            // The site's own walls (CPAGrip, Mylead) hand back a session cookie on
+                            // their first load, so the frame accepts cookies before anything else.
+                            CookieManager.getInstance().setAcceptCookie(true)
+                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             // The wall is a third-party page. It gets no file access, no content

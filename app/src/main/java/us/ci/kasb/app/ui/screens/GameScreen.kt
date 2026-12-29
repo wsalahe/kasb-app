@@ -150,6 +150,12 @@ fun GameScreen(vm: AppViewModel, preview: GamePreview? = null) {
     }
 
     KasbScaffold(title = s.game.title, onBack = { vm.back() }) {
+        // A gated account cannot count a board, so the board is not dealt: the screen says why, in
+        // the site's words, and offers the details step instead of a minute that would not pay.
+        if (vm.gateLine() != null) {
+            GateNotice(vm)
+            return@KasbScaffold
+        }
         Text(s.game.intro, style = MaterialTheme.typography.bodyMedium, color = Kasb.Muted)
         Spacer(Modifier.height(12.dp))
         Panel {
