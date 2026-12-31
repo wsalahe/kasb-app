@@ -88,6 +88,13 @@ data class ProfilePatch(
 data class BalanceResponse(
     @SerialName("balance_cents") val balanceCents: Long = 0,
     val points: Long = 0,
+    // The site now splits the balance: only what was earned can be withdrawn, and the signup gift
+    // shows in the total without counting toward the minimum. Nullable on purpose: a payload that
+    // does not carry the split is read as all-earnings, which is what it was before the split, so an
+    // older server can never make a withdrawable balance look like a gift.
+    @SerialName("earned_cents") val earnedCents: Long? = null,
+    @SerialName("earned_points") val earnedPoints: Long? = null,
+    @SerialName("gift_points") val giftPoints: Long? = null,
     // Same three fields as /me: what the site is holding and when it clears.
     @SerialName("held_points") val heldPoints: Long = 0,
     @SerialName("held_count") val heldCount: Int = 0,

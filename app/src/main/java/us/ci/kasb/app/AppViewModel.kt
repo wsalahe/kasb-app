@@ -104,6 +104,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var user by mutableStateOf<UserDto?>(null); private set
     var balanceCents by mutableStateOf(0L); private set
     var points by mutableStateOf(0L); private set
+    // The split the site states: earnings are what can be withdrawn, the signup gift shows in the
+    // total and never counts toward the minimum. Both numbers are the server's, never worked out here.
+    var earnedCents by mutableStateOf(0L); private set
+    var earnedPoints by mutableStateOf(0L); private set
+    var giftPoints by mutableStateOf(0L); private set
     // The site's own minimum, and the number the app draws before the config lands: a first paint
     // that showed a different figure would be the app inventing a rule the site does not have.
     var minWithdrawCents by mutableStateOf(2000L); private set
@@ -298,6 +303,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         user = null
         balanceCents = 0
         points = 0
+        earnedCents = 0
+        earnedPoints = 0
+        giftPoints = 0
         ledger = emptyList()
         networks = emptyList()
         withdrawals = emptyList()
@@ -977,6 +985,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         user = null
         balanceCents = 0
         points = 0
+        earnedCents = 0
+        earnedPoints = 0
+        giftPoints = 0
         ledger = emptyList()
         networks = emptyList()
         withdrawals = emptyList()
@@ -1151,6 +1162,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // The site's own code for asking for more than is withdrawable. The screen uses it for an amount
+    // above earnings, so the refusal reads the same whether the app or the server caught it.
+    fun refuseAmountOverEarnings() {
+        error = "amount_over_balance"
+    }
+
     fun requestWithdraw(amountDollars: String, method: String, details: Map<String, String>) {
         val cents = (amountDollars.trim().toDoubleOrNull() ?: 0.0).times(100).roundToLong()
         // The site states a minimum per method. Below it the request is refused here rather than
@@ -1247,6 +1264,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (balance is Api.Res.Ok) {
             balanceCents = balance.value.balanceCents
             points = balance.value.points
+            // No split in the payload means the whole balance is earnings, which is what it was
+            // before the site split it.
+            earnedCents = balance.value.earnedCents ?: balance.value.balanceCents
+            earnedPoints = balance.value.earnedPoints ?: balance.value.points
+            giftPoints = balance.value.giftPoints ?: 0
             minWithdrawCents = balance.value.minWithdrawCents
             heldPoints = balance.value.heldPoints
             heldUntil = balance.value.heldUntil
@@ -1313,16 +1335,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
         // A small, obviously-sample account: the numbers here end up in debug captures, and a
         // capture that looks like somebody's real balance is a trap.
-        balanceCents = 2500
-        points = 25000
+        balanceCents = 2550
+        points = 25500
+        earnedCents = 2500
+        earnedPoints = 25000
+        giftPoints = 500
         heldPoints = sampleHeldPoints
         heldUntil = sampleHeldUntil
         minWithdrawCents = 2000
         ledger = listOf(
             LedgerEntry(1, "offer_credit", 0, 25000, "Sample offer", 1797085000),
-            // The site's referral credit: +250 points when an invited account verifies its email.
-            // Here so a capture shows the name the site gives it, not the raw type.
-            LedgerEntry(2, "referral_credit", 0, 250, "Sample invite", 1797088000),
+            // The site's referral credit: +1000 points when the invited person's first offer or
+            // survey is confirmed, not at their signup. Here so a capture shows the name the site
+            // gives it, not the raw type.
+            LedgerEntry(2, "referral_credit", 0, 1000, "Sample invite", 1797088000),
             // A withdrawal, so the capture shows that kind named too rather than raw.
             LedgerEntry(3, "withdrawal", -2000, -20000, "Sample withdrawal", 1797092000),
         )
@@ -1607,12 +1633,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         referral = null
         if (withdrawForm) {
             config = us.ci.kasb.app.data.RemoteConfig.from(previewConfig(windowOpen = true))
-            // Above the $20 minimum, so the capture shows a withdrawal that can actually be sent.
-            balanceCents = 2500
-            points = 25000
+            // Above the $20 minimum, so the capture shows a withdrawal that can actually be sent,
+            // and with a gift line beside it so no capture ever shows a single balance again.
+            balanceCents = 2550
+            points = 25500
+            earnedCents = 2500
+            earnedPoints = 25000
+            giftPoints = 500
         } else {
             balanceCents = 0
             points = 0
+            earnedCents = 0
+            earnedPoints = 0
+            giftPoints = 0
         }
     }
 
@@ -1623,8 +1656,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!BuildConfig.DEBUG) return
         applyPreviewState(Screen.Withdraw)
         config = us.ci.kasb.app.data.RemoteConfig.from(previewConfig(windowOpen = true))
-        balanceCents = 2500
-        points = 25000
+        balanceCents = 2550
+        points = 25500
+        earnedCents = 2500
+        earnedPoints = 25000
+        giftPoints = 500
     }
 
     // Debug builds only: the partners screen with the list the site serves today.

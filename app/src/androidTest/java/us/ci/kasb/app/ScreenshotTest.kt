@@ -37,6 +37,8 @@ import us.ci.kasb.app.ui.screens.surveyName
 import us.ci.kasb.app.ui.screens.SurveysScreen
 import us.ci.kasb.app.ui.screens.kindLabel
 import us.ci.kasb.app.data.Api
+import us.ci.kasb.app.ui.screens.withdrawUnlocked
+import org.junit.Assert.assertFalse
 import us.ci.kasb.app.ui.screens.detailsErrorText
 import us.ci.kasb.app.data.ConfigResponse
 import us.ci.kasb.app.data.Prefs
@@ -449,6 +451,31 @@ class ScreenshotTest {
         model.applyPreviewState()
         render(arabic = true) { LedgerScreen(model) }
         capture("12b_ledger_ar")
+    }
+
+    @Test
+    fun giftPointsNeverUnlockAWithdrawal() {
+        // Twenty dollars of earnings opens the form; a total that only reaches twenty because of
+        // gift points does not.
+        assertTrue(withdrawUnlocked(earnedCents = 2000, minCents = 2000))
+        assertFalse(withdrawUnlocked(earnedCents = 1900, minCents = 2000))
+        assertFalse(withdrawUnlocked(earnedCents = 0, minCents = 2000))
+    }
+
+    @Test
+    fun withdrawArabic() {
+        val model = vm()
+        model.previewWithdrawOpen()
+        render(arabic = true) { WithdrawScreen(model) }
+        capture("46_withdraw_ar")
+    }
+
+    @Test
+    fun referralArabic() {
+        val model = vm()
+        model.applyPreviewState()
+        render(arabic = true) { ReferralScreen(model) }
+        capture("47_referral_ar")
     }
 
     @Test

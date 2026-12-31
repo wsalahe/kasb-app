@@ -427,18 +427,33 @@ fun DashboardScreen(vm: AppViewModel) {
         }
         Messages(vm)
         Panel {
-            Text(s.availableToWithdraw, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            // Two numbers, never one: what was earned is what can be withdrawn, and the gift is its
+            // own line that counts toward nothing. Both are the server's.
+            Text(s.yourEarnings, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Spacer(Modifier.height(4.dp))
             Text(
-                pointsValue(vm.points) + " " + s.points,
+                pointsValue(vm.earnedPoints) + " " + s.points,
                 style = MaterialTheme.typography.displayMedium,
                 color = Kasb.Text,
             )
             Text(
-                money(vm.balanceCents) + " · " + vm.config.rateLabel(vm.lang.arabic, s.pointsRate),
+                money(vm.earnedCents) + " · " + vm.config.rateLabel(vm.lang.arabic, s.pointsRate),
                 style = MaterialTheme.typography.bodySmall,
                 color = Kasb.Muted,
             )
+            if (vm.giftPoints > 0) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    s.giftPoints + ": " + pointsValue(vm.giftPoints) + " " + s.points,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Kasb.Text,
+                )
+                Text(
+                    s.giftNotWithdrawable,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Kasb.Muted,
+                )
+            }
             // A credit the site is still holding is not spendable yet, so it is said here rather
             // than added to the balance. Both numbers are the server's.
             if (vm.heldPoints > 0) {
@@ -452,9 +467,10 @@ fun DashboardScreen(vm: AppViewModel) {
             // The same cash-out progress the site shows, from the server's minimum and the balance
             // the app already receives. Nothing here is worked out from anything else.
             if (vm.minWithdrawCents > 0) {
-                val progress = (vm.balanceCents.toFloat() / vm.minWithdrawCents.toFloat()).coerceIn(0f, 1f)
+                // The minimum applies to earnings alone, so the progress bar is earnings alone.
+                val progress = (vm.earnedCents.toFloat() / vm.minWithdrawCents.toFloat()).coerceIn(0f, 1f)
                 val percent = (progress * 100).toInt()
-                val remaining = (vm.minWithdrawCents - vm.balanceCents).coerceAtLeast(0)
+                val remaining = (vm.minWithdrawCents - vm.earnedCents).coerceAtLeast(0)
                 Spacer(Modifier.height(10.dp))
                 LinearProgressIndicator(
                     progress = progress,
@@ -491,7 +507,8 @@ fun DashboardScreen(vm: AppViewModel) {
             if (vm.surveysOffered()) {
                 add(HomeTile(s.surveys, s.surveysTileSub, listOf(Color(0xFF065F46), Color(0xFF022C22)), { vm.openSurveysEntry() }, { vm.prefetchEmbed(EmbedPage.Surveys) }))
             }
-            add(HomeTile(s.withdraw, money(vm.balanceCents), listOf(Color(0xFF92400E), Color(0xFF451A03)), { vm.go(Screen.Withdraw) }))
+            // The tile states what can actually be taken out, which is earnings, not the total.
+            add(HomeTile(s.withdraw, money(vm.earnedCents), listOf(Color(0xFF92400E), Color(0xFF451A03)), { vm.go(Screen.Withdraw) }))
             // The in-app game appears only while the site has it switched on, and it comes after the
             // earning routes because it pays far less per minute than any of them. It sits above the
             // profile and history tiles so it is on the first screen instead of under the fold.
@@ -1313,6 +1330,10 @@ fun WallScreen(vm: AppViewModel, slug: String, title: String) {
     }
 }
 
+// Whether a withdrawal can be sent at all: the site's minimum applies to earnings alone. Gift points
+// show in the balance and can never open this, however large they make the total look.
+internal fun withdrawUnlocked(earnedCents: Long, minCents: Long): Boolean = earnedCents >= minCents
+
 @Composable
 fun WithdrawScreen(vm: AppViewModel) {
     val s = LocalStr.current
@@ -1363,19 +1384,29 @@ fun WithdrawScreen(vm: AppViewModel) {
         vm.config.activeNotice("withdraw", vm.lang.arabic, now)?.let { notice ->
             NoticePanel(notice.text.text(vm.lang.arabic), notice.level)
         }
-        val unlocked = vm.balanceCents >= vm.minWithdrawCents
+        // The minimum applies to earnings alone: gift points show in the balance and can never be
+        // withdrawn, so they are not counted here and never unlock the form.
+        val unlocked = withdrawUnlocked(vm.earnedCents, vm.minWithdrawCents)
         val progress = if (vm.minWithdrawCents > 0) {
-            (vm.balanceCents.toFloat() / vm.minWithdrawCents.toFloat()).coerceIn(0f, 1f)
+            (vm.earnedCents.toFloat() / vm.minWithdrawCents.toFloat()).coerceIn(0f, 1f)
         } else 1f
         val percent = (progress * 100).toInt()
-        val remaining = (vm.minWithdrawCents - vm.balanceCents).coerceAtLeast(0)
+        val remaining = (vm.minWithdrawCents - vm.earnedCents).coerceAtLeast(0)
         Panel {
-            Text(s.availableToWithdraw, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
+            Text(s.yourEarnings, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
             Text(
-                pointsValue(vm.points) + " " + s.points + " · " + money(vm.balanceCents),
+                pointsValue(vm.earnedPoints) + " " + s.points + " · " + money(vm.earnedCents),
                 style = MaterialTheme.typography.titleLarge,
                 color = Kasb.Text,
             )
+            if (vm.giftPoints > 0) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    s.giftPoints + ": " + pointsValue(vm.giftPoints) + " " + s.points + " · " + s.giftNotWithdrawable,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Kasb.Muted,
+                )
+            }
             KeyValue(s.minWithdrawal, money(vm.minWithdrawCents))
             Spacer(Modifier.height(10.dp))
             LinearProgressIndicator(
@@ -1495,7 +1526,13 @@ fun WithdrawScreen(vm: AppViewModel) {
                         "country" to bankCountry,
                     )
                 }
-                vm.requestWithdraw(amount, method, details)
+                // The request can only take earnings, so an amount over them is refused here rather
+                // than sent and refused by the server.
+                if (requestedCents > vm.earnedCents) {
+                    vm.refuseAmountOverEarnings()
+                } else {
+                    vm.requestWithdraw(amount, method, details)
+                }
             },
             busy = vm.busy,
         )

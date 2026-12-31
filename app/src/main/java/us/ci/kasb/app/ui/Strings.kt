@@ -96,7 +96,14 @@ data class Str(
     val signupGiftTitle: String = "Your signup gift",
     val signupGiftClose: String = "Start earning",
     // One number in one sentence: the site sends the points, the app never invents the figure.
-    val signupGiftBody: String = "{points} points added to your balance as a signup gift.",
+    // The site's own sentence for the gift, with its two numbers filled from the server's response.
+    // A gift is gift points: it shows in the balance and is never withdrawable.
+    val signupGiftBody: String =
+        "A verified signup adds {points} points ({dollars}) as gift points: they show on your balance and cannot be withdrawn."
+    // The two numbers the balance is now always shown as, never one.
+    val yourEarnings: String = "Your earnings"
+    val giftPoints: String = "Gift points"
+    val giftNotWithdrawable: String = "Gift points show in your balance and cannot be withdrawn.",
     val withdrawSentNet: String = "Requested. You receive {amount} once it is approved.",
     val noActivity: String = "No activity yet. Your first reward will show up here.",
     val open: String = "Open",
@@ -230,7 +237,8 @@ data class Str(
     val statusPaid: String = "Sent",
     val statusRejected: String = "Rejected",
     val referralTitle: String = "Invite a friend",
-    val referralSub: String = "Share your link. When a friend joins and completes their first offer, you both get points.",
+    val referralSub: String =
+        "You earn 1000 points for each friend who joins with your code and has their first offer or survey confirmed.",
     val yourCode: String = "Your code",
     val yourLink: String = "Your link",
     val copy: String = "Copy",
@@ -358,7 +366,10 @@ val StrAr = Str(
     history = "السجل",
     signupGiftTitle = "هدية التسجيل",
     signupGiftClose = "ابدأ تكسب",
-    signupGiftBody = "{points} نقطة اتضافت لرصيدك كهدية تسجيل.",
+    signupGiftBody = "تأكيد الإيميل بيضيف {points} نقطة ({dollars}) كنقاط هدية بتظهر في رصيدك ومش بتتسحب.",
+    yourEarnings = "أرباحك",
+    giftPoints = "نقاط الهدية",
+    giftNotWithdrawable = "نقاط الهدية بتظهر في رصيدك ومش بتتسحب.",
     withdrawSentNet = "اتطلب. هتستلم {amount} بعد الموافقة.",
     noActivity = "مفيش حركات لسه. أول مكافأة هتظهر هنا.",
     open = "افتح",
@@ -497,7 +508,7 @@ val StrAr = Str(
     statusPaid = "تم التحويل",
     statusRejected = "مرفوض",
     referralTitle = "ادعُ صاحبك",
-    referralSub = "شارك اللينك بتاعك. لما صاحبك يشترك ويكمّل أول عرض، انت وهو بتاخدوا نقاط.",
+    referralSub = "بتاخد 1000 نقطة عن كل صاحب يسجل بكودك ويتأكد أول عرض أو استبيان ليه.",
     yourCode = "الكود بتاعك",
     yourLink = "اللينك بتاعك",
     copy = "نسخ",
