@@ -1632,8 +1632,10 @@ fun ReferralScreen(vm: AppViewModel) {
                     Text("${ref?.qualified ?: 0}", style = MaterialTheme.typography.titleLarge, color = Kasb.Text)
                 }
             }
-            // The site explains its own two counters, and it sends the words in both languages.
-            val how = if (vm.lang.arabic) ref?.how?.ar else ref?.how?.en
+            // The site explains its own two counters, and it sends the words in both languages. The
+            // language is read from the screen's own composition, like every other string on it, so
+            // an Arabic screen can never print the English half of the server's payload.
+            val how = if (LocalArabic.current) ref?.how?.ar else ref?.how?.en
             how?.invited?.takeIf { it.isNotBlank() }?.let { line ->
                 Spacer(Modifier.height(8.dp))
                 Text(line, style = MaterialTheme.typography.bodySmall, color = Kasb.Muted)
