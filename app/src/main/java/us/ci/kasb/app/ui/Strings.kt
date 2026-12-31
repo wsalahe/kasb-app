@@ -101,8 +101,8 @@ data class Str(
     val signupGiftBody: String =
         "A verified signup adds {points} points ({dollars}) as gift points: they show on your balance and cannot be withdrawn.",
     // The two numbers the balance is now always shown as, never one.
-    val yourEarnings: String = "Your earnings"
-    val giftPoints: String = "Gift points"
+    val yourEarnings: String = "Your earnings",
+    val giftPoints: String = "Gift points",
     val giftNotWithdrawable: String = "Gift points show in your balance and cannot be withdrawn.",
     val withdrawSentNet: String = "Requested. You receive {amount} once it is approved.",
     val noActivity: String = "No activity yet. Your first reward will show up here.",
