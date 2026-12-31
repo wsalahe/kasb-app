@@ -99,7 +99,7 @@ data class Str(
     // The site's own sentence for the gift, with its two numbers filled from the server's response.
     // A gift is gift points: it shows in the balance and is never withdrawable.
     val signupGiftBody: String =
-        "A verified signup adds {points} points ({dollars}) as gift points: they show on your balance and cannot be withdrawn."
+        "A verified signup adds {points} points ({dollars}) as gift points: they show on your balance and cannot be withdrawn.",
     // The two numbers the balance is now always shown as, never one.
     val yourEarnings: String = "Your earnings"
     val giftPoints: String = "Gift points"
